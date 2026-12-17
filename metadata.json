@@ -1,0 +1,6 @@
+{
+  "name": "MUZAVE",
+  "description": "Contemporary clothing and modern streetwear storefront and frontend management dashboard for MUZAVE.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
