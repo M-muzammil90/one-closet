@@ -60,10 +60,12 @@ cd D:\MUZAVE\frontend; npm run lint; npm run build
 - **Optional (local/admin seed only, not required on Vercel):** `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME`
 
 ### 2. Frontend Vercel Project (`one-closet`)
-- **Root Directory:** `frontend`
-- **Framework Preset:** `Vite`
-- **Build Command:** `npm run build`
+- **Root Directory:** `frontend` (required — do not leave this blank)
+- **Framework Preset:** `Vite` or `Other`
+- **Install Command:** `npm install`
+- **Build Command:** `npm run build` (do **not** use `vite build`; that fails with `vite: command not found`)
 - **Output Directory:** `dist`
+- If Root Directory cannot be set, the repo-root `vercel.json` installs and builds `frontend/` automatically. Keep the **backend** project Root Directory as `Backend` so it does not use that file.
 - **Required Environment Variables (must be set before the production build; Vite inlines them):**
   - `VITE_API_URL=https://YOUR-BACKEND-DOMAIN.vercel.app/api/v1` (full backend URL; do not use `/api/v1` on this SPA project)
   - `VITE_SITE_URL=https://YOUR-FRONTEND-DOMAIN` (canonical origin for OG, canonical links, sitemap, and robots.txt)
