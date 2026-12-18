@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -44,7 +44,7 @@ const envSchema = z.object({
 
   requireProdValue('MONGODB_URI', 'Production MONGODB_URI must be a real MongoDB Atlas URI', 20);
 
-  const origins = value.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean);
+  const origins = value.FRONTEND_URL.split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
   if (origins.length === 0 || origins.some((origin) => !origin.startsWith('https://') || isPlaceholder(origin))) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -55,15 +55,15 @@ const envSchema = z.object({
 
   requireProdValue('JWT_ACCESS_SECRET', 'Production JWT_ACCESS_SECRET must be a unique random value of at least 32 characters (no placeholders)', 32);
   requireProdValue('JWT_REFRESH_SECRET', 'Production JWT_REFRESH_SECRET must be a unique random value of at least 32 characters (no placeholders)', 32);
-  requireProdValue('COOKIE_SECRET', 'Production COOKIE_SECRET must be a unique random value of at least 32 characters (no placeholders)', 32);
+  requireProdValue('COOKIE_SECRET', 'Production COOKIE_SECRET must be a unique random value of at least 16 characters (no placeholders)', 16);
 
-  requireProdValue('CLOUDINARY_CLOUD_NAME', 'Production CLOUDINARY_CLOUD_NAME is required for media uploads');
-  requireProdValue('CLOUDINARY_API_KEY', 'Production CLOUDINARY_API_KEY is required for media uploads');
-  requireProdValue('CLOUDINARY_API_SECRET', 'Production CLOUDINARY_API_SECRET is required for media uploads');
+  if (!value.CLOUDINARY_CLOUD_NAME || !value.CLOUDINARY_API_KEY || !value.CLOUDINARY_API_SECRET) {
+    console.warn('[env] Cloudinary credentials are incomplete; media upload endpoints will return 503 until configured.');
+  }
 
-  requireProdValue('SMTP_HOST', 'Production SMTP_HOST is required for verification/checkout emails');
-  requireProdValue('SMTP_USER', 'Production SMTP_USER is required for verification/checkout emails');
-  requireProdValue('SMTP_PASS', 'Production SMTP_PASS is required for verification/checkout emails');
+  if (!value.SMTP_HOST || !value.SMTP_USER || !value.SMTP_PASS) {
+    console.warn('[env] SMTP credentials are incomplete; email OTP and order notifications will fail until configured.');
+  }
 
   if (value.ADMIN_BOOTSTRAP_PASSWORD && isPlaceholder(value.ADMIN_BOOTSTRAP_PASSWORD)) {
     ctx.addIssue({

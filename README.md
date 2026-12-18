@@ -1,4 +1,4 @@
-﻿# MUZAVE (Frontend + Backend)
+# MUZAVE (Frontend + Backend)
 
 This repo contains:
 - `frontend/` — existing React + Vite + TypeScript + Tailwind storefront/admin UI (unchanged visual design/routes)

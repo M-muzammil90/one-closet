@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const variantSchema = new Schema({
   size: { type: String, required: true },

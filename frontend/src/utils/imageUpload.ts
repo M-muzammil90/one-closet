@@ -1,3 +1,5 @@
+import { uploadMedia } from '../services/media.service';
+
 /**
  * Reads an uploaded image File and returns a temporary local preview data URL.
  * Use for instant UI preview only. For permanent storage, upload via uploadImageFile().
@@ -65,7 +67,6 @@ export async function uploadImageFile(file: File, opts?: { category?: string; fo
   if (file.size > 5 * 1024 * 1024) {
     throw new Error('Image must be 5 MB or smaller.');
   }
-  const { uploadMedia } = await import('../services/media.service');
   const item = await uploadMedia(file, opts);
   return { url: item.url, publicId: item.publicId, name: item.name, sizeLabel: item.sizeLabel || '' };
 }

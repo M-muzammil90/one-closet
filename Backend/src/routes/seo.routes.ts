@@ -4,9 +4,10 @@ import { Category } from '../models/Category.js';
 import { Collection } from '../models/Collection.js';
 import { env } from '../config/env.js';
 
-function getBaseUrl() {
+function getBaseUrl(req?: Request) {
   const first = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean)[0];
-  return (first || 'https://muzave.com').replace(/\/+$/, '').replace(/[\r\n]/g, '');
+  const candidate = first && !/localhost/i.test(first) ? first : (req?.headers['x-forwarded-host'] ? `https://${req.headers['x-forwarded-host']}` : first || 'https://muzave.com');
+  return candidate.replace(/\/+$/, '').replace(/[\r\n]/g, '');
 }
 
 function esc(v: string) {
@@ -30,8 +31,8 @@ const PRIVATE_PATHS = [
   '/reset-password', '/track-order', '/api',
 ];
 
-export function robotsTxt(_req: Request, res: Response) {
-  const base = getBaseUrl();
+export function robotsTxt(req: Request, res: Response) {
+  const base = getBaseUrl(req);
   const body = [
     'User-agent: *',
     'Allow: /',
@@ -45,8 +46,8 @@ export function robotsTxt(_req: Request, res: Response) {
   return res.status(200).send(body);
 }
 
-export async function sitemapXml(_req: Request, res: Response) {
-  const base = getBaseUrl();
+export async function sitemapXml(req: Request, res: Response) {
+  const base = getBaseUrl(req);
   try {
     const [products, categories, collections] = await Promise.all([
       Product.find({ status: 'active' }).select('slug updatedAt').lean(),

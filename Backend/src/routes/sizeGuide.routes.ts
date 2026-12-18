@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { SizeGuide } from '../models/SizeGuide.js';
 import { ok, p } from '../utils/http.js';

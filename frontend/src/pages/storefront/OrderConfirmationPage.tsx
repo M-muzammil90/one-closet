@@ -37,6 +37,7 @@ export function OrderConfirmationPage() {
   if (!order) {
     return (
       <div className="mz-container py-20 text-center">
+        <Seo title="Order Confirmation" description="Your order confirmation receipt." noindex />
         <h1 className="font-display text-2xl font-medium text-[#171717]">Order confirmation</h1>
         <p className="mt-2 text-sm text-[#666663]">
           We couldn&apos;t load this order in this browser session. If you just placed it, check your email confirmation or use Track Order.
@@ -56,6 +57,11 @@ export function OrderConfirmationPage() {
 
   return (
     <div className="bg-[#F5F5F2]/65 py-8 md:py-12 print:bg-white print:py-0">
+      <Seo
+        title={`Order ${order.orderNumber || 'Confirmation'}`}
+        description="Private order confirmation receipt."
+        noindex
+      />
       <div className="mz-container max-w-3xl">
         <div className="print-hide mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8E8E5] bg-white px-5 py-4">
           <div className="flex items-center gap-3.5">

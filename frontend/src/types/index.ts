@@ -75,6 +75,10 @@ export interface Product {
   newArrival: boolean;
   displayOrder: number;
   sizeGuideId?: string;
+  seo?: {
+    title?: string;
+    description?: string;
+  };
   createdAt: string;
 }
 

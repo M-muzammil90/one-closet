@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const bannerSchema = new Schema({
   name: { type: String, default: '' },

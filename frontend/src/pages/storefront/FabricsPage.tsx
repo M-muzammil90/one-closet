@@ -18,7 +18,7 @@ import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import type { Fabric, FabricCategory, Product } from '../../types';
 import { cn, formatPrice, getSafeLink } from '../../utils/format';
-import { Seo } from '../../components/common/Seo';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 const CATEGORY_TABS: Array<'All' | FabricCategory> = [
   'All',
@@ -169,7 +169,19 @@ export function FabricsPage() {
 
   return (
     <div className="bg-white">
-      <Seo title="Fabrics" description="Explore MUZAVE fabric stories, textures, and material details." canonicalPath="/fabrics" />
+      <Seo
+        title="Fabrics"
+        description="Explore signature textile construction, fabric weights, and material craft."
+        canonicalPath="/fabrics"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+            { '@type': 'ListItem', position: 2, name: 'Fabrics', item: seoSiteUrl ? `${seoSiteUrl}/fabrics` : '/fabrics' },
+          ],
+        }}
+      />
       {/* 1. Fabrics Page Hero Slider (Admin-controlled) */}
       {sliderBanners.length > 0 && <HeroSlider slides={sliderBanners} />}
 

@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { ok, p } from '../utils/http.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';

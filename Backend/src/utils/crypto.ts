@@ -1,4 +1,4 @@
-﻿import crypto from 'crypto';
+import crypto from 'crypto';
 import { env } from '../config/env.js';
 
 export function normalizeEmail(email: string): string {

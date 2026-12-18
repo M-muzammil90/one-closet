@@ -82,6 +82,7 @@ export function mapProduct(p: any): Product {
     newArrival: Boolean(p.newArrival),
     displayOrder: Number(p.displayOrder || 0),
     sizeGuideId: p.sizeGuideId ? String(p.sizeGuideId) : undefined,
+    seo: p.seo ? { title: p.seo.title || '', description: p.seo.description || '' } : undefined,
     createdAt: p.createdAt ? String(p.createdAt).slice(0, 10) : '',
   } as Product;
 }

@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const otpSchema = new Schema({
   email: { type: String, required: true, lowercase: true, trim: true, index: true },

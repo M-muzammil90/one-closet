@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const rowSchema = new Schema({ size: String, measurements: { type: Schema.Types.Mixed, default: {} } }, { _id: false });
 const sgSchema = new Schema({

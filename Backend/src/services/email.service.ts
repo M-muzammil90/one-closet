@@ -1,4 +1,4 @@
-﻿import { sendMail } from '../config/mailer.js';
+import { sendMail } from '../config/mailer.js';
 import { otpEmail, simpleEmail, layout } from '../templates/email.js';
 
 export async function sendRegistrationOtpEmail(to: string, name: string, otp: string) {

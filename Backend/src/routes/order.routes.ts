@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import * as c from '../controllers/order.controller.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 const r = Router();

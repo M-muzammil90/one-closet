@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const homepageSectionSchema = new Schema({
   key: { type: String, default: '' },

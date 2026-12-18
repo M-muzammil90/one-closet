@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 const schema = new Schema({
   key: { type: String, required: true, unique: true },
   count: { type: Number, default: 0 },

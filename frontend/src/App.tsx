@@ -1,4 +1,4 @@
-﻿import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { ToastContainer } from './components/common/ToastContainer';

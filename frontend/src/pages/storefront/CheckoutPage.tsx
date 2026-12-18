@@ -69,6 +69,7 @@ export function CheckoutPage() {
   if (cart.length === 0 && step === 'details') {
     return (
       <div className="mz-container py-20 text-center">
+        <Seo title="Checkout" description="Secure checkout." canonicalPath="/checkout" noindex />
         <h1 className="font-display text-2xl font-medium text-[#171717]">Your bag is empty</h1>
         <p className="mt-2 text-sm text-[#666663]">Add at least one item before entering checkout.</p>
         <Link to="/shop" className="mt-6 inline-flex h-10 items-center bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#343B2E]">Shop All Products</Link>

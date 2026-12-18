@@ -1,4 +1,4 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import * as svc from '../services/category.service.js';
 import { ok, p } from '../utils/http.js';
 

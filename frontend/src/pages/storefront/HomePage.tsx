@@ -1,19 +1,43 @@
 import { HomepageRenderer } from '../../components/storefront/HomepageRenderer';
-import { Seo } from '../../components/common/Seo';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
+import { useCmsStore } from '../../store/useCmsStore';
 
 export function HomePage() {
+  const settings = useCmsStore((s) => s.settings);
+  const brandName = (settings.brandName || 'MUZAVE').trim();
+  const baseUrl = seoSiteUrl || 'https://muzave.com';
+
   return (
     <>
       <Seo
         title="Contemporary Clothing & Modern Streetwear"
-        description="Shop MUZAVE contemporary menswear and womenswear. Premium everyday essentials, clean silhouettes, and Cash on Delivery across Pakistan."
+        description={`Shop ${brandName} contemporary menswear and womenswear. Premium everyday essentials, clean silhouettes, and Cash on Delivery across Pakistan.`}
         canonicalPath="/"
         jsonLd={{
           '@context': 'https://schema.org',
           '@graph': [
-            { '@type': 'Organization', name: 'MUZAVE', url: 'https://muzave.com', logo: 'https://muzave.com/assets/muzave-logo.png' },
-            { '@type': 'WebSite', name: 'MUZAVE', url: 'https://muzave.com' }
-          ]
+            {
+              '@type': 'Organization',
+              name: brandName,
+              url: baseUrl,
+              logo: `${baseUrl}/assets/muzave-logo.png`,
+              ...(settings.contactEmail ? { email: settings.contactEmail } : {}),
+              ...(settings.contactPhone ? { telephone: settings.contactPhone } : {}),
+            },
+            {
+              '@type': 'WebSite',
+              name: brandName,
+              url: baseUrl,
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: {
+                  '@type': 'EntryPoint',
+                  urlTemplate: `${baseUrl}/shop?q={search_term_string}`,
+                },
+                'query-input': 'required name=search_term_string',
+              },
+            },
+          ],
         }}
       />
       <HomepageRenderer />

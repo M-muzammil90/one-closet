@@ -1,8 +1,15 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
+let connectPromise: Promise<typeof mongoose> | null = null;
+
 export async function connectDb(): Promise<void> {
   if (mongoose.connection.readyState === 1) return;
+
+  if (connectPromise) {
+    await connectPromise;
+    return;
+  }
 
   mongoose.set('strictQuery', true);
 
@@ -18,8 +25,15 @@ export async function connectDb(): Promise<void> {
     });
   }
 
-  await mongoose.connect(env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 10000,
-    autoIndex: env.NODE_ENV !== 'production',
-  });
+  connectPromise = mongoose
+    .connect(env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 10000,
+      maxPoolSize: 10,
+      autoIndex: env.NODE_ENV !== 'production',
+    })
+    .finally(() => {
+      connectPromise = null;
+    });
+
+  await connectPromise;
 }

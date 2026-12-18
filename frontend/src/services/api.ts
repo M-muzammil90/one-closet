@@ -1,7 +1,29 @@
 import axios from 'axios';
 
-const rawApiBase = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/$/, '');
-const API_BASE = rawApiBase || (import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '/api/v1');
+function resolveApiBase(): string {
+  let raw = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  const isProdBrowser =
+    !import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1';
+
+  // Never allow a localhost API URL to leak into a live non-localhost deployment
+  if (isProdBrowser && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(raw)) {
+    raw = '';
+  }
+
+  if (raw) {
+    if (/^https?:\/\//i.test(raw) && !/\/api\/v1$/i.test(raw)) {
+      return `${raw.replace(/\/api$/i, '')}/api/v1`;
+    }
+    return raw;
+  }
+
+  return import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '/api/v1';
+}
+
+const API_BASE = resolveApiBase();
 
 export const api = axios.create({
   baseURL: API_BASE,

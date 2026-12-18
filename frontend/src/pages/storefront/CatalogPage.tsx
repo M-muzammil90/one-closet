@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { ColorSwatch } from '../../components/common/ColorSwatch';
@@ -13,7 +13,7 @@ import { ALL_SIZES, type Department, type SizeCode } from '../../types';
 import { cn, formatPrice } from '../../utils/format';
 import { withRetry } from '../../services/api';
 import { getBanners, getCategories, getCollections, getProducts } from '../../services/catalog.service';
-import { Seo } from '../../components/common/Seo';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 interface CatalogPageProps {
   mode: 'all' | 'men' | 'women' | 'category' | 'collection';
@@ -25,7 +25,7 @@ type SortOption = 'featured' | 'newest' | 'price_asc' | 'price_desc';
 const PRICE_RANGES = [
   { id: 'all', label: 'All prices', min: 0, max: Infinity },
   { id: 'under_5000', label: 'Under 5,000', min: 0, max: 5000 },
-  { id: '5000_8000', label: '5,000 â€“ 8,000', min: 5000, max: 8000 },
+  { id: '5000_8000', label: '5,000 – 8,000', min: 5000, max: 8000 },
   { id: '8000_plus', label: '8,000 and above', min: 8000, max: Infinity },
 ] as const;
 
@@ -53,6 +53,7 @@ function adaptProduct(p: any) {
     featured: Boolean(p.featured),
     newArrival: Boolean(p.newArrival),
     displayOrder: Number(p.displayOrder || 0),
+    seo: p.seo ? { title: p.seo.title || '', description: p.seo.description || '' } : undefined,
     createdAt: p.createdAt ? String(p.createdAt).slice(0, 10) : '',
   };
 }
@@ -477,7 +478,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
   const isMissingEntity = (mode === 'category' && !loading && !activeCategory) || (mode === 'collection' && !loading && !activeCollection);
 
   const seoTitle = pageTitle;
-  const seoDesc = pageDescription || "Shop MUZAVE contemporary clothing.";
+  const seoDesc = pageDescription || `Shop ${settings.brandName || 'MUZAVE'} contemporary clothing.`;
   const seoPath =
     mode === 'all' ? '/shop' :
     mode === 'men' ? '/men' :
@@ -485,9 +486,52 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
     mode === 'category' && activeCategory ? `/category/${activeCategory.slug}` :
     mode === 'collection' && activeCollection ? `/collections/${activeCollection.slug}` :
     '/shop';
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+    ...(mode === 'collection'
+      ? [{ '@type': 'ListItem', position: 2, name: 'Collections', item: seoSiteUrl ? `${seoSiteUrl}/collections` : '/collections' }]
+      : []),
+    {
+      '@type': 'ListItem',
+      position: mode === 'collection' ? 3 : 2,
+      name: pageTitle,
+      item: seoSiteUrl ? `${seoSiteUrl}${seoPath}` : seoPath,
+    },
+  ];
+  const catalogJsonLd = isMissingEntity || urlQuery
+    ? undefined
+    : {
+        '@context': 'https://schema.org',
+        '@graph': [
+          { '@type': 'BreadcrumbList', itemListElement: breadcrumbItems },
+          {
+            '@type': 'CollectionPage',
+            name: pageTitle,
+            description: seoDesc,
+            url: seoSiteUrl ? `${seoSiteUrl}${seoPath}` : seoPath,
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: filteredProducts.length,
+              itemListElement: filteredProducts.slice(0, 12).map((p, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                url: seoSiteUrl ? `${seoSiteUrl}/product/${p.slug}` : `/product/${p.slug}`,
+                name: p.title,
+              })),
+            },
+          },
+        ],
+      };
+
   return (
     <div className="bg-white">
-      <Seo title={seoTitle} description={seoDesc.slice(0,160)} canonicalPath={seoPath} />
+      <Seo
+        title={seoTitle}
+        description={seoDesc.slice(0, 160)}
+        canonicalPath={seoPath}
+        noindex={Boolean(urlQuery) || isMissingEntity}
+        jsonLd={catalogJsonLd}
+      />
       {pageBanner ? <BannerBlock banner={pageBanner} variant="page_header" /> : (
         <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
           <div className="mz-container">
@@ -512,7 +556,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
             />
           ) : loading && products.length === 0 ? (
             <div className="space-y-6">
-              <PageLoader variant="inline" delayMs={0} label="Loading ZEVRANO Catalogâ€¦" />
+              <PageLoader variant="inline" delayMs={0} label="Loading Catalog…" />
               <ProductGridSkeleton count={8} />
             </div>
           ) : isMissingEntity ? (

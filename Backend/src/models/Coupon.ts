@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const couponSchema = new Schema({
   code: { type: String, required: true, unique: true, uppercase: true, trim: true, index: true },

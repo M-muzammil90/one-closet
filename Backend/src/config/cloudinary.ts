@@ -1,4 +1,4 @@
-﻿import { v2 as cloudinary } from 'cloudinary';
+import { v2 as cloudinary } from 'cloudinary';
 import { env } from './env.js';
 
 export const cloudinaryConfigured = Boolean(

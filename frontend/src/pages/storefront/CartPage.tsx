@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { ColorSwatch } from '../../components/common/ColorSwatch';

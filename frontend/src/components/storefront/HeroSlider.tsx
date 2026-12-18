@@ -124,6 +124,8 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                       src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.heroCampaign}
                       alt={banner.heading || banner.name}
                       loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding={idx === 0 ? 'sync' : 'async'}
+                      fetchPriority={idx === 0 ? 'high' : 'low'}
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         const img = e.currentTarget;
@@ -144,6 +146,8 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                     src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.heroCampaign}
                     alt={banner.heading || banner.name}
                     loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding={idx === 0 ? 'sync' : 'async'}
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     referrerPolicy="no-referrer"
                     onError={(e) => {
                       const img = e.currentTarget;

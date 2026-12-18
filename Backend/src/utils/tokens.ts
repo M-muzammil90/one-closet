@@ -1,4 +1,4 @@
-﻿import jwt, { type Secret, type SignOptions } from 'jsonwebtoken';
+import jwt, { type Secret, type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env.js';
 
 export interface AccessPayload { sub: string; role: 'admin' | 'customer'; }

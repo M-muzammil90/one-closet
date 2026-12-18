@@ -1,4 +1,4 @@
-﻿import { Response } from 'express';
+import { Response } from 'express';
 import { AuthedRequest } from '../middleware/auth.js';
 import * as svc from '../services/checkout.service.js';
 import { ok, p } from '../utils/http.js';

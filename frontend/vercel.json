@@ -1,11 +1,17 @@
-﻿{
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/robots.txt", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/robots.txt" },
-    { "source": "/sitemap.xml", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/sitemap.xml" },
-    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [

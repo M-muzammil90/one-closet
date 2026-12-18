@@ -7,12 +7,25 @@ import { useCmsStore } from '../../store/useCmsStore';
 import { cmToInches, cn } from '../../utils/format';
 import { submitContactMessage } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
-import { Seo } from '../../components/common/Seo';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 export function AboutPage() {
+  const brandName = useCmsStore((s) => s.settings.brandName) || 'MUZAVE';
   return (
     <div className="bg-white">
-      <Seo title="About MUZAVE" description="Learn about MUZAVE, a contemporary Pakistani clothing brand focused on clean design and premium everyday essentials." canonicalPath="/about" />
+      <Seo
+        title={`About ${brandName}`}
+        description={`Learn about ${brandName}, a contemporary Pakistani clothing brand focused on clean design and premium everyday essentials.`}
+        canonicalPath="/about"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+            { '@type': 'ListItem', position: 2, name: 'About', item: seoSiteUrl ? `${seoSiteUrl}/about` : '/about' },
+          ],
+        }}
+      />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-10 md:py-14">
         <div className="mz-container max-w-3xl">
           <p className="text-xs font-medium text-[#626B55]">About MUZAVE</p>
@@ -85,6 +98,11 @@ export function SizeGuidePage() {
 
   return (
     <div className="bg-white">
+      <Seo
+        title="Size Guide"
+        description="Flat garment measurements in centimeters and inches to help choose the right fit."
+        canonicalPath="/size-guide"
+      />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -196,6 +214,11 @@ export function ContactPage() {
 
   return (
     <div className="bg-white mz-section">
+      <Seo
+        title="Contact"
+        description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations."
+        canonicalPath="/contact"
+      />
       <div className="mz-container max-w-4xl">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="space-y-4 md:col-span-5">

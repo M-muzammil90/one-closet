@@ -1,4 +1,4 @@
-﻿export function layout(title: string, body: string) {
+export function layout(title: string, body: string) {
   return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>${title}</title></head>
   <body style="margin:0;background:#f5f5f2;font-family:Arial,Helvetica,sans-serif;color:#171717;">

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -169,6 +169,7 @@ export function ProductDetailPage() {
   if (!product) {
     return (
       <div className="mz-container py-20 text-center">
+        <Seo title="Product Not Found" description="This garment is not currently available." noindex />
         <h1 className="font-display text-2xl font-medium text-[#171717]">Product not found</h1>
         <p className="mt-2 text-sm text-[#666663]">
           This garment is not currently available in the store.
@@ -255,29 +256,84 @@ export function ProductDetailPage() {
   };
 
   const seoImage = product.images?.[0]?.url;
-  const productJsonLd = {
-    '@context': 'https://schema.org',
+  const brandName = (settings.brandName || 'MUZAVE').trim();
+  const totalProductStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
+  const deptLabel = product.department === 'unisex' ? 'Shop' : product.department.charAt(0).toUpperCase() + product.department.slice(1);
+  const deptPath = product.department === 'unisex' ? '/shop' : `/${product.department}`;
+  const productUrl = `${seoSiteUrl}/product/${product.slug}`;
+
+  const productSchema: Record<string, unknown> = {
     '@type': 'Product',
     name: product.title,
-    description: product.description || 'MUZAVE product',
+    description: product.seo?.description || product.description || `${brandName} garment`,
     image: (product.images || []).map((i: any) => i.url).filter(Boolean),
     sku: selectedVariant?.sku || product.skuPrefix || product.id,
-    brand: { '@type': 'Brand', name: 'MUZAVE' },
+    brand: { '@type': 'Brand', name: brandName },
+    ...(category ? { category: category.name } : {}),
     offers: {
       '@type': 'Offer',
-      url: seoSiteUrl + '/product/' + product.slug,
-      priceCurrency: 'PKR',
+      url: productUrl,
+      priceCurrency: settings.currencyCode || 'PKR',
       price: activePrice,
-      availability: maxStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability:
+        totalProductStock > 0
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
     },
   };
 
+  if (approvedReviews.length > 0 && averageRating) {
+    productSchema.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: Number(averageRating),
+      reviewCount: approvedReviews.length,
+    };
+    productSchema.review = approvedReviews.slice(0, 5).map((rev) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: rev.customerName },
+      datePublished: rev.createdAt,
+      reviewBody: rev.comment,
+      name: rev.title,
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: rev.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }));
+  }
+
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      productSchema,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+          { '@type': 'ListItem', position: 2, name: deptLabel, item: seoSiteUrl ? `${seoSiteUrl}${deptPath}` : deptPath },
+          ...(category
+            ? [{ '@type': 'ListItem', position: 3, name: category.name, item: seoSiteUrl ? `${seoSiteUrl}/category/${category.slug}` : `/category/${category.slug}` }]
+            : []),
+          { '@type': 'ListItem', position: category ? 4 : 3, name: product.title, item: productUrl },
+        ],
+      },
+    ],
+  };
+
+  const resolvedSeoTitle = product.seo?.title?.trim() || product.title;
+  const resolvedSeoDesc = (
+    product.seo?.description?.trim() ||
+    product.description ||
+    `Shop ${product.title} at ${brandName}.`
+  ).slice(0, 160);
+
   return (
     <div className="bg-white pb-20 lg:pb-0">
       <Seo
-        title={product.title}
-        description={(product.description || ('Shop ' + product.title + ' at MUZAVE.')).slice(0, 160)}
+        title={resolvedSeoTitle}
+        description={resolvedSeoDesc}
         canonicalPath={'/product/' + product.slug}
         image={seoImage}
         type="product"
@@ -607,8 +663,8 @@ export function ProductDetailPage() {
                 </div>
 
                 <p className="text-xs text-[#666663]">
-                  Complimentary shipping over {formatPrice(settings.freeShippingThreshold, settings)} Â·
-                  Cash on Delivery available Â· Verified stock
+                  Complimentary shipping over {formatPrice(settings.freeShippingThreshold, settings)} ·
+                  Cash on Delivery available · Verified stock
                 </p>
               </div>
 
@@ -632,7 +688,7 @@ export function ProductDetailPage() {
                         <ul className="space-y-1.5 text-sm text-[#444441]">
                           {product.details.map((line, i) => (
                             <li key={i} className="flex gap-2">
-                              <span className="text-[#777777]" aria-hidden="true">â€“</span>
+                              <span className="text-[#777777]" aria-hidden="true">–</span>
                               <span>{line}</span>
                             </li>
                           ))}
@@ -646,7 +702,7 @@ export function ProductDetailPage() {
                         <ul className="space-y-1.5 text-sm text-[#444441]">
                           {product.care.map((line, i) => (
                             <li key={i} className="flex gap-2">
-                              <span className="text-[#777777]" aria-hidden="true">â€“</span>
+                              <span className="text-[#777777]" aria-hidden="true">–</span>
                               <span>{line}</span>
                             </li>
                           ))}
@@ -751,7 +807,7 @@ export function ProductDetailPage() {
             <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#CBD3C2] bg-[#F1F4EE] px-4 py-3 text-xs text-[#343B2E]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                Thank you â€” your review has been submitted and will appear after Admin approval.
+                Thank you — your review has been submitted and will appear after Admin approval.
               </span>
             </div>
           )}
@@ -923,7 +979,7 @@ export function ProductDetailPage() {
                     <p className="mt-1.5 text-xs leading-relaxed text-[#444441]">{rev.comment}</p>
                   </div>
                   <p className="mt-4 border-t border-[#F0F0EC] pt-3 text-[11px] text-[#666663]">
-                    {rev.customerName} Â· {formatShortDate(rev.createdAt)}
+                    {rev.customerName} · {formatShortDate(rev.createdAt)}
                   </p>
                 </article>
               ))}
@@ -954,7 +1010,7 @@ export function ProductDetailPage() {
           <p className="truncate text-xs font-medium text-[#171717]">{product.title}</p>
           <p className="text-xs text-[#666663] tabular-nums">
             {formatPrice(activePrice, settings)}
-            {selectedSize ? ` Â· ${selectedSize}` : ''}
+            {selectedSize ? ` · ${selectedSize}` : ''}
           </p>
         </div>
         <button
@@ -984,7 +1040,7 @@ export function ProductDetailPage() {
         >
           <div className="flex items-center justify-between px-4 py-3 text-white">
             <span className="text-xs text-white/75 tabular-nums">
-              {activeImageIdx + 1} / {product.images.length} Â· Click image to toggle magnification
+              {activeImageIdx + 1} / {product.images.length} · Click image to toggle magnification
             </span>
             <button
               type="button"

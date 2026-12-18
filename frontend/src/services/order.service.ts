@@ -1,4 +1,4 @@
-﻿import { api } from './api';
+import { api } from './api';
 
 export async function createCheckoutIntent(payload: any) {
   const res = await api.post('/checkout/intent', payload);

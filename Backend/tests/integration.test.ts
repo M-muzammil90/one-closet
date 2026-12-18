@@ -96,7 +96,12 @@ describe('MUZAVE End-to-End Integration (Express + MongoDB Atlas)', () => {
     await mongoose.disconnect();
   }, 20000);
 
-  it('reports healthy database connection on /api/health and /api/v1/health', async () => {
+  it('reports healthy database connection on /health, /api/health, /api/v1/health and serves SEO routes', async () => {
+    const res0 = await request(app).get('/health');
+    expect(res0.status).toBe(200);
+    expect(res0.body.ok).toBe(true);
+    expect(res0.body.database).toBe('connected');
+
     const res1 = await request(app).get('/api/health');
     expect(res1.status).toBe(200);
     expect(res1.body.ok).toBe(true);
@@ -105,6 +110,14 @@ describe('MUZAVE End-to-End Integration (Express + MongoDB Atlas)', () => {
     const res2 = await request(app).get('/api/v1/health');
     expect(res2.status).toBe(200);
     expect(res2.body.ok).toBe(true);
+
+    const robotsRes = await request(app).get('/robots.txt');
+    expect(robotsRes.status).toBe(200);
+    expect(robotsRes.text).toContain('Disallow: /admin');
+
+    const sitemapRes = await request(app).get('/sitemap.xml');
+    expect(sitemapRes.status).toBe(200);
+    expect(sitemapRes.text).toContain('<urlset');
   });
 
   it('registers customer, enforces email OTP, prevents admin role escalation, and logs in', async () => {

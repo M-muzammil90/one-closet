@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import * as c from '../controllers/checkout.controller.js';
 import { optionalAuth } from '../middleware/auth.js';
 const r = Router();

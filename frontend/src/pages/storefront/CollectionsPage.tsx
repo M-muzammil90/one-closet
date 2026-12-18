@@ -4,15 +4,50 @@ import { ArrowUpRight } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { PageLoader } from '../../components/common/ZevranoLoader';
 import { getCollections } from '../../services/catalog.service';
-import { Seo } from '../../components/common/Seo';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 export function CollectionsPage() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => { getCollections().then((r:any)=>setItems(Array.isArray(r)?r:[])).catch(()=>setItems([])).finally(()=>setLoading(false)); }, []);
+  const visibleCollections = items.filter((c: any) => c.visible !== false && c.active !== false);
+  const collectionsJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+          { '@type': 'ListItem', position: 2, name: 'Collections', item: seoSiteUrl ? `${seoSiteUrl}/collections` : '/collections' },
+        ],
+      },
+      {
+        '@type': 'CollectionPage',
+        name: 'Collections',
+        description: 'Explore curated contemporary clothing collections and seasonal edits.',
+        url: seoSiteUrl ? `${seoSiteUrl}/collections` : '/collections',
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: visibleCollections.length,
+          itemListElement: visibleCollections.slice(0, 12).map((c: any, idx: number) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: c.title || c.name,
+            url: seoSiteUrl ? `${seoSiteUrl}/collections/${c.slug}` : `/collections/${c.slug}`,
+          })),
+        },
+      },
+    ],
+  };
+
   return (
     <div className="bg-white">
-      <Seo title="Collections" description="Explore curated MUZAVE collections and seasonal edits." canonicalPath="/collections" />
+      <Seo
+        title="Collections"
+        description="Explore curated contemporary collections and seasonal wardrobe edits."
+        canonicalPath="/collections"
+        jsonLd={collectionsJsonLd}
+      />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Curated Edits</p>

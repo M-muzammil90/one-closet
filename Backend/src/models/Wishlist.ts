@@ -1,4 +1,4 @@
-﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const wishlistSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },

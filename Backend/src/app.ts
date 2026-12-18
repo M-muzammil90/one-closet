@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -8,6 +8,9 @@ import { rateLimit } from 'express-rate-limit';
 import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
 import { env } from './config/env.js';
+import { connectDb } from './config/db.js';
+import { cloudinaryConfigured } from './config/cloudinary.js';
+import { isMailConfigured } from './config/mailer.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { AppError, fail } from './utils/http.js';
 import authRoutes from './routes/auth.routes.js';
@@ -30,12 +33,15 @@ import { robotsTxt, sitemapXml } from './routes/seo.routes.js';
 
 export const app = express();
 
-app.set('trust proxy', 1);
+app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-const allowedOrigins = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean);
+const allowedOrigins = env.FRONTEND_URL.split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'test') {
+    const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
+    if (!cleanOrigin || allowedOrigins.includes(cleanOrigin) || env.NODE_ENV === 'test') {
       return callback(null, true);
     }
     return callback(new AppError(403, 'Origin not allowed by CORS', 'CORS_ORIGIN_DENIED'));
@@ -101,19 +107,44 @@ app.use('/api/v1/reviews', writeLimiter);
 app.use('/api/v1/contact', contactLimiter);
 app.use('/api/v1/orders/track', trackLimiter);
 
-function healthHandler(_req: express.Request, res: express.Response) {
-  const readyState = mongoose.connection.readyState;
-  const dbConnected = readyState === 1;
+async function healthHandler(_req: express.Request, res: express.Response) {
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      await connectDb();
+    } catch {
+      // Ready state stays disconnected and returns 503 cleanly below.
+    }
+  }
+  const dbConnected = mongoose.connection.readyState === 1;
   const status = dbConnected ? 200 : 503;
   return res.status(status).json({
     ok: dbConnected,
     service: 'muzave-backend',
     database: dbConnected ? 'connected' : 'disconnected',
+    services: {
+      cloudinary: cloudinaryConfigured ? 'configured' : 'unconfigured',
+      email: isMailConfigured() ? 'configured' : 'unconfigured',
+    },
   });
 }
 
+app.get('/', (_req, res) => res.status(200).json({ ok: true, service: 'muzave-backend', health: '/health' }));
+app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);
+
+app.use(async (req, _res, next) => {
+  if (req.path === '/health' || req.path === '/api/health' || req.path === '/api/v1/health') {
+    return next();
+  }
+  try {
+    await connectDb();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
+
 app.get('/robots.txt', robotsTxt);
 app.get('/sitemap.xml', seoLimiter, sitemapXml);
 
@@ -136,6 +167,8 @@ app.use('/api/v1/size-guides', sizeGuideRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
+
+export default app;
 
 
 
