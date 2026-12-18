@@ -1,0 +1,111 @@
+﻿import { Cart } from '../models/Cart.js';
+import { Product } from '../models/Product.js';
+import { AppError } from '../utils/http.js';
+import { asObjectId } from '../utils/db.js';
+import crypto from 'crypto';
+
+export function hashCartToken(token: string) { return crypto.createHash('sha256').update(token).digest('hex'); }
+
+async function getOrCreateCart(opts: { userId?: string; cartToken?: string }) {
+  if (opts.userId) {
+    let cart = await Cart.findOne({ user: asObjectId(opts.userId, 'user id') });
+    if (!cart) cart = await Cart.create({ user: opts.userId, items: [] });
+    return cart;
+  }
+  if (opts.cartToken) {
+    const hash = hashCartToken(opts.cartToken);
+    let cart = await Cart.findOne({ anonymousCartTokenHash: hash });
+    if (!cart) cart = await Cart.create({ anonymousCartTokenHash: hash, items: [] });
+    return cart;
+  }
+  throw new AppError(400, 'Cart identity missing');
+}
+
+function computeUnitPrice(product: any, variantId?: string) {
+  // variant price override not modeled; use salePrice/price
+  return Number(product.salePrice ?? product.price ?? 0);
+}
+
+export async function getCart(opts: { userId?: string; cartToken?: string }) {
+  const cart = await getOrCreateCart(opts);
+  await cart.populate({ path: 'items.product', select: 'title slug images price salePrice status variants colors sizes' });
+  // filter out missing/inactive products
+  cart.items = cart.items.filter((it: any) => it.product && it.product.status === 'active') as any;
+  await cart.save();
+  return cart;
+}
+
+export async function addItem(opts: { userId?: string; cartToken?: string; productId: string; variantId?: string; color?: string; size?: string; quantity: number }) {
+  const cart = await getOrCreateCart(opts);
+  const product = await Product.findById(asObjectId(opts.productId, 'product id'));
+  if (!product || product.status !== 'active') throw new AppError(404, 'Product not available');
+  const qty = Math.max(1, Math.min(20, Math.floor(opts.quantity || 1)));
+  // validate variant/stock
+  let variant: any = null;
+  if (opts.variantId) variant = product.variants.id(opts.variantId);
+  if (!variant && opts.color && opts.size) variant = product.variants.find((v: any) => v.color === opts.color && v.size === opts.size);
+  if (product.variants.length > 0 && !variant) throw new AppError(400, 'Please select a valid variant');
+  if (variant && variant.stock < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
+  const keyMatch = (it: any) => String(it.product) === String(product._id) && String(it.variantId || '') === String(variant?._id || opts.variantId || '') && (it.color || '') === (opts.color || variant?.color || '') && (it.size || '') === (opts.size || variant?.size || '');
+  const existing = cart.items.find(keyMatch);
+  if (existing) {
+    const next = existing.quantity + qty;
+    if (variant && variant.stock < next) throw new AppError(400, 'Requested quantity exceeds available stock');
+    existing.quantity = next;
+  } else {
+    cart.items.push({
+      product: product._id as any,
+      variantId: String(variant?._id || opts.variantId || ''),
+      color: opts.color || variant?.color || '',
+      size: opts.size || variant?.size || '',
+      quantity: qty,
+      unitPriceSnapshot: computeUnitPrice(product, opts.variantId),
+    } as any);
+  }
+  await cart.save();
+  return getCart(opts);
+}
+
+export async function updateItem(opts: { userId?: string; cartToken?: string; itemId: string; quantity: number }) {
+  const cart = await getOrCreateCart(opts);
+  const item: any = cart.items.id(opts.itemId);
+  if (!item) throw new AppError(404, 'Cart item not found');
+  const qty = Math.floor(opts.quantity);
+  if (qty <= 0) { item.deleteOne(); await cart.save(); return getCart(opts); }
+  const product = await Product.findById(item.product);
+  if (!product) { item.deleteOne(); await cart.save(); return getCart(opts); }
+  const variant = item.variantId ? product.variants.id(item.variantId) : null;
+  if (variant && variant.stock < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
+  item.quantity = Math.min(20, qty);
+  await cart.save();
+  return getCart(opts);
+}
+
+export async function removeItem(opts: { userId?: string; cartToken?: string; itemId: string }) {
+  const cart = await getOrCreateCart(opts);
+  const item: any = cart.items.id(opts.itemId);
+  if (item) { item.deleteOne(); await cart.save(); }
+  return getCart(opts);
+}
+
+export async function clearCart(opts: { userId?: string; cartToken?: string }) {
+  const cart = await getOrCreateCart(opts);
+  cart.items = [] as any;
+  await cart.save();
+  return cart;
+}
+
+export async function mergeGuestCart(userId: string, cartToken?: string) {
+  if (!cartToken) return;
+  const guestHash = hashCartToken(cartToken);
+  const guest = await Cart.findOne({ anonymousCartTokenHash: guestHash });
+  if (!guest || guest.items.length === 0) return;
+  const userCart = await getOrCreateCart({ userId });
+  for (const gi of guest.items) {
+    const existing: any = userCart.items.find((it: any) => String(it.product) === String(gi.product) && String(it.variantId||'') === String(gi.variantId||'') && it.color===gi.color && it.size===gi.size);
+    if (existing) existing.quantity = Math.min(20, existing.quantity + gi.quantity);
+    else userCart.items.push({ product: gi.product, variantId: gi.variantId, color: gi.color, size: gi.size, quantity: gi.quantity, unitPriceSnapshot: gi.unitPriceSnapshot } as any);
+  }
+  await userCart.save();
+  await guest.deleteOne();
+}

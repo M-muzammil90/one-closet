@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import * as c from '../controllers/product.controller.js';
+import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
+const r = Router();
+r.get('/', optionalAuth, c.list);
+r.get('/id/:id', requireAuth, requireAdmin, c.getById);
+r.get('/:slug', optionalAuth, c.getBySlug);
+r.post('/', requireAuth, requireAdmin, c.create);
+r.patch('/:id', requireAuth, requireAdmin, c.update);
+r.patch('/:id/variants/:variantId/stock', requireAuth, requireAdmin, c.updateVariantStock);
+r.delete('/:id', requireAuth, requireAdmin, c.remove);
+export default r;

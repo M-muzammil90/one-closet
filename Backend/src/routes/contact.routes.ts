@@ -1,0 +1,23 @@
+﻿import { Router } from 'express';
+import { ContactMessage } from '../models/ContactMessage.js';
+import { ok, p } from '../utils/http.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
+import { asObjectId } from '../utils/db.js';
+
+const r = Router();
+r.post('/', async (req, res) => {
+  const { name, email, subject, message } = req.body || {};
+  if (!name || !email || !message) return res.status(400).json({ ok: false, error: { message: 'Name, email and message are required.' } });
+  const item = await ContactMessage.create({ name: String(name).slice(0,120), email: String(email).slice(0,200), subject: String(subject||'').slice(0,200), message: String(message).slice(0,4000) });
+  return ok(res, { item, message: 'Message received.' }, 201);
+});
+r.get('/', requireAuth, requireAdmin, async (_req, res) => {
+  const items = await ContactMessage.find().sort({ createdAt: -1 }).limit(500);
+  return ok(res, { items });
+});
+r.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
+  const item = await ContactMessage.findByIdAndUpdate(asObjectId(p(req.params.id as any)), { status: req.body.status }, { new: true });
+  return ok(res, { item });
+});
+export default r;
+

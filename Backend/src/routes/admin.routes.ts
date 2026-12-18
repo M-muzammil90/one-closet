@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import * as order from '../controllers/order.controller.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
+const r = Router();
+r.use(requireAuth, requireAdmin);
+r.get('/dashboard', order.adminDashboard);
+r.get('/customers', order.adminCustomers);
+r.get('/customers/:id', order.adminCustomerDetail);
+r.patch('/customers/:id', order.adminUpdateCustomer);
+r.get('/inventory', order.adminInventory);
+r.get('/orders', order.adminList);
+r.get('/orders/:id', order.adminGet);
+r.patch('/orders/:id/status', order.adminUpdateStatus);
+export default r;

@@ -1,0 +1,138 @@
+import axios from 'axios';
+
+const API_BASE = import.meta.env?.VITE_API_URL || 'http://localhost:5000/api/v1';
+
+export const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 10000,
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+let accessToken: string | null = null;
+export function setAccessToken(token: string | null) { accessToken = token; }
+export function getAccessToken() { return accessToken; }
+
+api.interceptors.request.use((config) => {
+  if (accessToken) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
+  const cartToken = localStorage.getItem('muzave_cart_token');
+  if (cartToken) {
+    config.headers = config.headers || {};
+    (config.headers as any)['x-cart-token'] = cartToken;
+  }
+  return config;
+});
+
+let refreshing: Promise<string | null> | null = null;
+async function refresh() {
+  if (!refreshing) {
+    refreshing = api.post('/auth/refresh', {}, { withCredentials: true })
+      .then((res) => {
+        const token = res.data?.data?.accessToken || null;
+        setAccessToken(token);
+        return token;
+      })
+      .catch(() => { setAccessToken(null); return null; })
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+api.interceptors.response.use(
+  (r) => {
+    if (typeof r.data === 'string' && r.data.trim()) {
+      try {
+        r.data = JSON.parse(r.data);
+      } catch {
+        throw new Error('Invalid JSON response from server.');
+      }
+    }
+    return r;
+  },
+  async (error) => {
+    const original = error.config;
+    if (
+      error?.response?.status === 401 &&
+      original &&
+      !original._retry &&
+      !String(original.url || '').includes('/auth/refresh') &&
+      !String(original.url || '').includes('/auth/login')
+    ) {
+      original._retry = true;
+      const token = await refresh();
+      if (token) {
+        original.headers = original.headers || {};
+        original.headers.Authorization = `Bearer ${token}`;
+        return api(original);
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export function isRetryableError(err: any): boolean {
+  if (!err) return false;
+  if (err.code === 'ERR_CANCELED' || err.name === 'CanceledError' || err.name === 'AbortError') {
+    return false;
+  }
+  const status = err?.response?.status;
+  if (typeof status === 'number') {
+    // Only retry transient gateway/rate-limit/timeout status codes
+    return status === 408 || status === 429 || status === 502 || status === 503 || status === 504;
+  }
+  // Network down / connection refused / timeout -> retryable unless browser is offline
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  opts: { retries?: number; baseDelayMs?: number; signal?: AbortSignal } = {}
+): Promise<T> {
+  const retries = opts.retries ?? 2;
+  const baseDelayMs = opts.baseDelayMs ?? 550;
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (opts.signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (attempt >= retries || !isRetryableError(err)) {
+        throw err;
+      }
+      const delay = baseDelayMs * Math.pow(2, attempt);
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(() => {
+          opts.signal?.removeEventListener('abort', onAbort);
+          resolve();
+        }, delay);
+        const onAbort = () => {
+          window.clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        };
+        opts.signal?.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+  }
+  throw lastError;
+}
+
+export function getErrorMessage(err: any, fallback = 'Some content is temporarily unavailable.') {
+  const details = err?.response?.data?.error?.details;
+  if (details?.fieldErrors) {
+    const firstField = Object.values(details.fieldErrors).flat().find(Boolean);
+    if (typeof firstField === 'string') return firstField;
+  }
+  const raw = err?.response?.data?.error?.message || err?.message;
+  if (!raw || typeof raw !== 'string') return fallback;
+  if (/ECONNREFUSED|Network Error|timeout of|Invalid JSON/i.test(raw)) {
+    return fallback;
+  }
+  return raw;
+}

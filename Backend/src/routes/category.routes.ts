@@ -1,0 +1,10 @@
+﻿import { Router } from 'express';
+import * as c from '../controllers/category.controller.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
+const r = Router();
+r.get('/', c.list);
+r.get('/:slug', c.getBySlug);
+r.post('/', requireAuth, requireAdmin, c.create);
+r.patch('/:id', requireAuth, requireAdmin, c.update);
+r.delete('/:id', requireAuth, requireAdmin, c.remove);
+export default r;

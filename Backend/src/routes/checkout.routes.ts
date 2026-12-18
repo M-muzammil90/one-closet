@@ -1,0 +1,10 @@
+﻿import { Router } from 'express';
+import * as c from '../controllers/checkout.controller.js';
+import { optionalAuth } from '../middleware/auth.js';
+const r = Router();
+r.use(optionalAuth);
+r.post('/intent', c.createIntent);
+r.post('/send-otp', c.sendOtp);
+r.post('/verify-otp', c.verifyOtp);
+r.get('/status/:intentId', c.getStatus);
+export default r;
