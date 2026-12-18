@@ -10,4 +10,8 @@
   <url><loc>https://zevrano.com/size-guide</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://zevrano.com/contact</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://zevrano.com/faq</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://zevrano.com/shipping-policy</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://zevrano.com/returns</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://zevrano.com/privacy-policy</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://zevrano.com/terms</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>
