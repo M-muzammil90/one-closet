@@ -112,8 +112,8 @@ const SECTION_TEMPLATES: {
     defaults: {
       eyebrow: 'Brand Identity',
       heading: 'Restraint, weight, and proportion',
-      body: 'MUZAVE builds everyday clothing around clean garment geometry, durable cotton fabrics, and a cohesive neutral palette.',
-      buttonText: 'Read about MUZAVE',
+      body: 'ZEVRANO builds everyday clothing around clean garment geometry, durable cotton fabrics, and a cohesive neutral palette.',
+      buttonText: 'Read about ZEVRANO',
       buttonLink: '/about',
       image: STUDIO_ASSETS.womenEditorial,
       secondaryImage: STUDIO_ASSETS.shirtTrousers,
@@ -151,7 +151,7 @@ const SECTION_TEMPLATES: {
     description: 'Tall visual branding statement above footer (no newsletter form).',
     defaults: {
       eyebrow: 'Restrained. Architectural. Unhurried.',
-      heading: 'MUZAVE',
+      heading: 'ZEVRANO',
       buttonText: 'Explore Collections',
       buttonLink: '/collections',
       image: STUDIO_ASSETS.brandBanner,

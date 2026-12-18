@@ -108,7 +108,7 @@ export function CartDrawer() {
                 Your bag is empty
               </p>
               <p className="mt-1 max-w-[240px] text-xs text-[#666663]">
-                Explore MUZAVE essentials across jersey, shirting, trousers, and fleece.
+                Explore ZEVRANO essentials across jersey, shirting, trousers, and fleece.
               </p>
               <Link
                 to="/shop"

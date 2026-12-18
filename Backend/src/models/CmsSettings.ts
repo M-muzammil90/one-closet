@@ -2,10 +2,10 @@ import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const cmsSchema = new Schema({
   key: { type: String, required: true, unique: true, default: 'main' },
-  brandName: { type: String, default: 'MUZAVE' },
-  storeName: { type: String, default: 'MUZAVE' },
+  brandName: { type: String, default: 'ZEVRANO' },
+  storeName: { type: String, default: 'ZEVRANO' },
   tagline: { type: String, default: 'Contemporary Menswear & Womenswear' },
-  logoText: { type: String, default: 'MUZAVE' },
+  logoText: { type: String, default: 'ZEVRANO' },
   logo: { type: String, default: '' },
   currency: { type: String, default: 'PKR' },
   currencyCode: { type: String, default: 'PKR' },

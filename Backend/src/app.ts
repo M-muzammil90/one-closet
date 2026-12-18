@@ -119,7 +119,7 @@ async function healthHandler(_req: express.Request, res: express.Response) {
   const status = dbConnected ? 200 : 503;
   return res.status(status).json({
     ok: dbConnected,
-    service: 'muzave-backend',
+    service: 'zevrano-backend',
     database: dbConnected ? 'connected' : 'disconnected',
     services: {
       cloudinary: cloudinaryConfigured ? 'configured' : 'unconfigured',
@@ -128,7 +128,7 @@ async function healthHandler(_req: express.Request, res: express.Response) {
   });
 }
 
-app.get('/', (_req, res) => res.status(200).json({ ok: true, service: 'muzave-backend', health: '/health' }));
+app.get('/', (_req, res) => res.status(200).json({ ok: true, service: 'zevrano-backend', health: '/health' }));
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);

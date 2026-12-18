@@ -67,9 +67,13 @@ interface ShopState {
   resetShop: () => void;
 }
 
+const CART_TOKEN_KEY = 'zevrano_cart_token';
+const LEGACY_CART_TOKEN_KEY = 'muzave_cart_token';
+
 function ensureCartToken() {
-  let t = localStorage.getItem('muzave_cart_token');
-  if (!t) { t = uid('cart'); localStorage.setItem('muzave_cart_token', t); }
+  let t = localStorage.getItem(CART_TOKEN_KEY) || localStorage.getItem(LEGACY_CART_TOKEN_KEY);
+  if (!t) t = uid('cart');
+  localStorage.setItem(CART_TOKEN_KEY, t);
   return t;
 }
 
@@ -268,6 +272,6 @@ export const useShopStore = create<ShopState>()(
       updateCustomerNotes: async () => {},
       resetShop: () => { set({ cart: [], wishlist: [], orders: [] }); },
     }),
-    { name: 'muzave-shop-v2', partialize: (state) => ({ announcementDismissed: state.announcementDismissed, cartDrawerOpen: false, searchOpen: false }) }
+    { name: 'zevrano-shop-v2', partialize: (state) => ({ announcementDismissed: state.announcementDismissed, cartDrawerOpen: false, searchOpen: false }) }
   )
 );

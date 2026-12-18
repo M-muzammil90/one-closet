@@ -41,7 +41,7 @@ api.interceptors.request.use((config) => {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
-  const cartToken = localStorage.getItem('muzave_cart_token');
+  const cartToken = localStorage.getItem('zevrano_cart_token') || localStorage.getItem('muzave_cart_token');
   if (cartToken) {
     config.headers = config.headers || {};
     (config.headers as any)['x-cart-token'] = cartToken;

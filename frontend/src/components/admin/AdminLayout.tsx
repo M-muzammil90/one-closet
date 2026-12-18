@@ -180,7 +180,7 @@ export function AdminLayout() {
             to="/admin"
             className="font-display text-sm font-semibold tracking-[0.22em] text-[#171717] whitespace-nowrap"
           >
-            {settings.brandName || 'MUZAVE'}
+            {settings.brandName || 'ZEVRANO'}
           </Link>
           <span className="hidden rounded-full bg-[#F1F4EE] px-2 py-0.5 text-[10px] font-medium text-[#343B2E] lg:inline">
             Studio

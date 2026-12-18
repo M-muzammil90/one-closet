@@ -30,7 +30,7 @@ const forgotSchema = z.object({ email: z.string().trim().email('Enter a valid em
 type AuthMode = 'login' | 'register' | 'forgot';
 
 function AuthShell({ mode, title, subtitle, image, imageAlt, children }: { mode: AuthMode; title: string; subtitle: string; image: string; imageAlt: string; children: React.ReactNode; }) {
-  const brandName = useCmsStore((s) => s.settings.brandName) || 'MUZAVE';
+  const brandName = useCmsStore((s) => s.settings.brandName) || 'ZEVRANO';
   return (
     <div className="bg-[#F5F5F2]/55 py-8 md:py-12">
       <div className="mz-container max-w-5xl">
@@ -61,7 +61,7 @@ function AuthShell({ mode, title, subtitle, image, imageAlt, children }: { mode:
                 </div>
               )}
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">MUZAVE Account</p>
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">{brandName} Account</p>
                 <h1 className="mt-1.5 font-display text-2xl font-medium tracking-tight text-[#171717] sm:text-3xl">{title}</h1>
                 <p className="mt-1.5 text-sm text-[#666663]">{subtitle}</p>
               </div>
@@ -92,7 +92,7 @@ export function LoginPage() {
     navigate(to);
   };
   return (
-    <><Seo title="Sign In" description="Sign in to your MUZAVE account." canonicalPath="/login" noindex /><AuthShell mode="login" title="Welcome back" subtitle="Sign in to manage your orders, profile, and wishlist." image={STUDIO_ASSETS.menEditorial} imageAlt="MUZAVE Menswear editorial portrait">
+    <><Seo title="Sign In" description="Sign in to your ZEVRANO account." canonicalPath="/login" noindex /><AuthShell mode="login" title="Welcome back" subtitle="Sign in to manage your orders, profile, and wishlist." image={STUDIO_ASSETS.menEditorial} imageAlt="ZEVRANO Menswear editorial portrait">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div>
@@ -120,7 +120,7 @@ export function LoginPage() {
             <span className="inline-flex items-center gap-2"><span>Sign In</span><ArrowRight className="h-3.5 w-3.5" /></span>
           </ButtonLoader>
         </button>
-        <p className="pt-1 text-center text-xs text-[#666663]">New to MUZAVE? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
+        <p className="pt-1 text-center text-xs text-[#666663]">New to ZEVRANO? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
       </form>
     </AuthShell></>
   );
@@ -161,7 +161,7 @@ export function RegisterPage() {
 
   if (step === 'otp') {
     return (
-      <><Seo title="Verify Email" description="Verify your MUZAVE account email." canonicalPath="/register" noindex /><AuthShell mode="register" title="Verify your email" subtitle={`Enter the 6-digit code sent to ${pendingEmail}.`} image={STUDIO_ASSETS.womenEditorial} imageAlt="MUZAVE Womenswear editorial portrait">
+      <><Seo title="Verify Email" description="Verify your ZEVRANO account email." canonicalPath="/register" noindex /><AuthShell mode="register" title="Verify your email" subtitle={`Enter the 6-digit code sent to ${pendingEmail}.`} image={STUDIO_ASSETS.womenEditorial} imageAlt="ZEVRANO Womenswear editorial portrait">
         <form onSubmit={otpForm.handleSubmit(onVerify)} noValidate className="space-y-4">
           {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
           <div className="rounded-lg border border-[#CBD3C2] bg-[#F1F4EE] p-4 text-xs leading-relaxed text-[#343B2E]">We sent a verification code to <strong>{pendingEmail}</strong>. The code expires in 10 minutes.</div>
@@ -183,7 +183,7 @@ export function RegisterPage() {
   }
 
   return (
-    <><Seo title="Create Account" description="Create your MUZAVE account." canonicalPath="/register" noindex /><AuthShell mode="register" title="Create your account" subtitle="Register to place verified orders and track your purchases." image={STUDIO_ASSETS.womenEditorial} imageAlt="MUZAVE Womenswear editorial portrait">
+    <><Seo title="Create Account" description="Create your ZEVRANO account." canonicalPath="/register" noindex /><AuthShell mode="register" title="Create your account" subtitle="Register to place verified orders and track your purchases." image={STUDIO_ASSETS.womenEditorial} imageAlt="ZEVRANO Womenswear editorial portrait">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -238,7 +238,7 @@ export function ForgotPasswordPage() {
     setSubmittedEmail(values.email);
   };
   return (
-    <><Seo title="Reset Password" description="Reset your MUZAVE password." canonicalPath="/forgot-password" noindex /><AuthShell mode="forgot" title="Reset Password" subtitle="We'll send a password reset link to your email if an account exists." image={STUDIO_ASSETS.shirtTrousers} imageAlt="MUZAVE tailored outerwear editorial look">
+    <><Seo title="Reset Password" description="Reset your ZEVRANO password." canonicalPath="/forgot-password" noindex /><AuthShell mode="forgot" title="Reset Password" subtitle="We'll send a password reset link to your email if an account exists." image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZEVRANO tailored outerwear editorial look">
       {submittedEmail ? (
         <div className="space-y-4">
           <div className="rounded-lg border border-[#CBD3C2] bg-[#F1F4EE] p-4 text-xs leading-relaxed text-[#343B2E]">If an account exists for <strong>{submittedEmail}</strong>, a password reset link has been sent. Please check your inbox and spam folder.</div>
@@ -290,7 +290,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <><Seo title="Set New Password" description="Choose a new MUZAVE password." canonicalPath="/reset-password" noindex /><AuthShell mode="forgot" title="Set New Password" subtitle={`Resetting password for ${email || 'your account'}.`} image={STUDIO_ASSETS.shirtTrousers} imageAlt="MUZAVE tailored outerwear editorial look">
+    <><Seo title="Set New Password" description="Choose a new ZEVRANO password." canonicalPath="/reset-password" noindex /><AuthShell mode="forgot" title="Set New Password" subtitle={`Resetting password for ${email || 'your account'}.`} image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZEVRANO tailored outerwear editorial look">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div>

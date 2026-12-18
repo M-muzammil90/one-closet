@@ -27,7 +27,7 @@ export function CartPage() {
 
   return (
     <div className="bg-white">
-      <Seo title="Your Cart" description="Review items in your MUZAVE cart." canonicalPath="/cart" noindex />
+      <Seo title="Your Cart" description="Review items in your ZEVRANO cart." canonicalPath="/cart" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>

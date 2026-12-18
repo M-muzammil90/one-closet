@@ -45,7 +45,7 @@ export function AccountLayout() {
 
   return (
     <div className="bg-white">
-      <Seo title="My Account" description="Your MUZAVE account." noindex />
+      <Seo title="My Account" description="Your ZEVRANO account." noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>

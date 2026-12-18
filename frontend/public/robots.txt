@@ -12,3 +12,5 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /track-order
 Disallow: /api
+
+Sitemap: https://zevrano.com/sitemap.xml

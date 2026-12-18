@@ -119,7 +119,7 @@ export default function App() {
     <BrowserRouter>
       {!bootDismissed && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#F8F8F6]">
-          <ZevranoLoader variant="dark" showWordmark showBar label="Preparing MUZAVE" />
+          <ZevranoLoader variant="dark" showWordmark showBar label="Preparing ZEVRANO" />
         </div>
       )}
       <ScrollToTop />

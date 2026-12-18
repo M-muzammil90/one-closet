@@ -136,7 +136,7 @@ export function AdminBannersPage() {
       setQuickUploading(true);
       const uploaded = await uploadImageFile(file, {
         category: 'campaign',
-        folder: 'muzave/banners',
+        folder: 'zevrano/banners',
         alt: file.name,
       });
       await loadMedia().catch(() => {});
@@ -191,7 +191,7 @@ export function AdminBannersPage() {
       setUploadingField(field);
       const uploaded = await uploadImageFile(file, {
         category: 'campaign',
-        folder: 'muzave/banners',
+        folder: 'zevrano/banners',
         alt: file.name,
       });
       await loadMedia().catch(() => {});

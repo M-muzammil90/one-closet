@@ -6,7 +6,7 @@
  * strictly in the browser via Zustand + localStorage for local demonstration.
  *
  * Replace the local store calls with implementations of these interfaces when
- * connecting your MUZAVE Express / MongoDB / Cloudinary backend.
+ * connecting your ZEVRANO Express / MongoDB / Cloudinary backend.
  */
 
 import type {

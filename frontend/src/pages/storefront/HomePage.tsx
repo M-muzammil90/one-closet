@@ -4,8 +4,8 @@ import { useCmsStore } from '../../store/useCmsStore';
 
 export function HomePage() {
   const settings = useCmsStore((s) => s.settings);
-  const brandName = (settings.brandName || 'MUZAVE').trim();
-  const baseUrl = seoSiteUrl || 'https://muzave.com';
+  const brandName = (settings.brandName || 'ZEVRANO').trim();
+  const baseUrl = seoSiteUrl || 'https://zevrano.com';
 
   return (
     <>
@@ -20,7 +20,7 @@ export function HomePage() {
               '@type': 'Organization',
               name: brandName,
               url: baseUrl,
-              logo: `${baseUrl}/assets/muzave-logo.png`,
+              logo: `${baseUrl}/assets/zevrano-logo.png`,
               ...(settings.contactEmail ? { email: settings.contactEmail } : {}),
               ...(settings.contactPhone ? { telephone: settings.contactPhone } : {}),
             },

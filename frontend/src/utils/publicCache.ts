@@ -1,4 +1,4 @@
-const DB_NAME = 'muzave_public_cache';
+const DB_NAME = 'zevrano_public_cache';
 const DB_VERSION = 1;
 const STORE_NAME = 'resources';
 

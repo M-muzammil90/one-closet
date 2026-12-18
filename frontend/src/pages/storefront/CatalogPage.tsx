@@ -264,7 +264,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
   }, [banners, mode, activeCategory, urlQuery]);
 
   const pageTitle = urlQuery ? `Search: "${urlQuery}"` : mode === 'men' ? 'Men' : mode === 'women' ? 'Women' : mode === 'category' ? activeCategory?.name ?? 'Category not found' : mode === 'collection' ? activeCollection?.title ?? 'Collection not found' : 'All Products';
-  const pageDescription = urlQuery ? 'Showing matching garments across the MUZAVE catalog.' : mode === 'category' ? activeCategory?.description : mode === 'collection' ? activeCollection?.description : mode === 'men' ? 'Structured silhouettes, heavyweight jersey, and relaxed tailoring for men.' : mode === 'women' ? 'Fluid tailoring, crisp shirting, and architectural everyday layers for women.' : 'Explore the complete MUZAVE clothing line across categories, colors, and sizes.';
+  const pageDescription = urlQuery ? `Showing matching garments across the ${settings.brandName || 'ZEVRANO'} catalog.` : mode === 'category' ? activeCategory?.description : mode === 'collection' ? activeCollection?.description : mode === 'men' ? 'Structured silhouettes, heavyweight jersey, and relaxed tailoring for men.' : mode === 'women' ? 'Fluid tailoring, crisp shirting, and architectural everyday layers for women.' : `Explore the complete ${settings.brandName || 'ZEVRANO'} clothing line across categories, colors, and sizes.`;
 
   const activeFilterCount = (selectedCategory !== 'all' ? 1 : 0) + (mode !== 'men' && mode !== 'women' && selectedDept !== 'all' ? 1 : 0) + selectedSizes.length + selectedColors.length + (priceRange !== 'all' ? 1 : 0) + (inStockOnly ? 1 : 0) + (localSearch.trim() ? 1 : 0);
   const clearFilters = () => {
@@ -478,7 +478,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
   const isMissingEntity = (mode === 'category' && !loading && !activeCategory) || (mode === 'collection' && !loading && !activeCollection);
 
   const seoTitle = pageTitle;
-  const seoDesc = pageDescription || `Shop ${settings.brandName || 'MUZAVE'} contemporary clothing.`;
+  const seoDesc = pageDescription || `Shop ${settings.brandName || 'ZEVRANO'} contemporary clothing.`;
   const seoPath =
     mode === 'all' ? '/shop' :
     mode === 'men' ? '/men' :

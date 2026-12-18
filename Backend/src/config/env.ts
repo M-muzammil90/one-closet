@@ -27,10 +27,10 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().optional().default(587),
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
-  EMAIL_FROM: z.string().optional().default('MUZAVE <no-reply@muzave.com>'),
+  EMAIL_FROM: z.string().optional().default('ZEVRANO <no-reply@zevrano.com>'),
   ADMIN_BOOTSTRAP_EMAIL: z.string().optional().default(''),
   ADMIN_BOOTSTRAP_PASSWORD: z.string().optional().default(''),
-  ADMIN_BOOTSTRAP_NAME: z.string().optional().default('MUZAVE Admin'),
+  ADMIN_BOOTSTRAP_NAME: z.string().optional().default('ZEVRANO Admin'),
 }).superRefine((value, ctx) => {
   if (value.NODE_ENV !== 'production') return;
 

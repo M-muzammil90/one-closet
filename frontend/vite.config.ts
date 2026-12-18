@@ -32,6 +32,15 @@ export default defineConfig(() => {
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        transformIndexHtml(html: string) {
+          const rawSite = String(process.env.VITE_SITE_URL || '')
+            .trim()
+            .replace(/\/+$/, '');
+          const origin = rawSite && !/YOUR-|example\.com/i.test(rawSite) ? rawSite : 'https://zevrano.com';
+          return html
+            .replaceAll('https://zevrano.com/assets/zevrano-logo.png', `${origin}/assets/zevrano-logo.png`)
+            .replaceAll('content="https://zevrano.com/"', `content="${origin}/"`);
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;

@@ -40,10 +40,10 @@ function extractOtp(text = ''): string {
   return m ? m[1] : '';
 }
 
-describe('MUZAVE End-to-End Integration (Express + MongoDB Atlas)', () => {
+describe('ZEVRANO End-to-End Integration (Express + MongoDB Atlas)', () => {
   const tag = Date.now().toString(36);
-  const adminEmail = `test-admin-${tag}@muzave.test`;
-  const customerEmail = `test-cust-${tag}@muzave.test`;
+  const adminEmail = `test-admin-${tag}@zevrano.test`;
+  const customerEmail = `test-cust-${tag}@zevrano.test`;
   const password = 'StrongPassword123!';
 
   let adminToken = '';

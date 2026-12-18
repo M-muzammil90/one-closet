@@ -11,14 +11,14 @@ type SeoProps = {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 };
 
-const DEFAULT_SITE_NAME = 'MUZAVE';
+const DEFAULT_SITE_NAME = 'ZEVRANO';
 const rawConfiguredUrl = String(import.meta.env.VITE_SITE_URL || '').trim();
 const configuredSiteUrl =
   rawConfiguredUrl && !/YOUR-|example\.com/i.test(rawConfiguredUrl) ? rawConfiguredUrl : '';
 const SITE_URL = (
   configuredSiteUrl || (typeof window === 'undefined' ? '' : window.location.origin)
 ).replace(/\/+$/, '');
-const DEFAULT_IMAGE = SITE_URL ? `${SITE_URL}/assets/muzave-logo.png` : '/assets/muzave-logo.png';
+const DEFAULT_IMAGE = SITE_URL ? `${SITE_URL}/assets/zevrano-logo.png` : '/assets/zevrano-logo.png';
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
   let el = document.head.querySelector(selector) as HTMLMetaElement | null;

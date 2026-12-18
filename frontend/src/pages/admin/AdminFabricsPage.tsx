@@ -135,7 +135,7 @@ export function AdminFabricsPage() {
       setQuickSlideUploading(true);
       const uploaded = await uploadImageFile(file, {
         category: 'editorial',
-        folder: 'muzave/fabrics',
+        folder: 'zevrano/fabrics',
         alt: file.name,
       });
       await loadMedia().catch(() => {});
@@ -168,7 +168,7 @@ export function AdminFabricsPage() {
       setUploadingSlideImg(true);
       const uploaded = await uploadImageFile(file, {
         category: 'editorial',
-        folder: 'muzave/fabrics',
+        folder: 'zevrano/fabrics',
         alt: file.name,
       });
       await loadMedia().catch(() => {});
@@ -188,7 +188,7 @@ export function AdminFabricsPage() {
       setUploadingFabricImg(true);
       const uploaded = await uploadImageFile(file, {
         category: 'product',
-        folder: 'muzave/fabrics',
+        folder: 'zevrano/fabrics',
         alt: file.name,
       });
       await loadMedia().catch(() => {});
@@ -208,7 +208,7 @@ export function AdminFabricsPage() {
       setUploadingBrandingImg(true);
       const uploaded = await uploadImageFile(file, {
         category: 'editorial',
-        folder: 'muzave/fabrics',
+        folder: 'zevrano/fabrics',
         alt: file.name,
       });
       await loadMedia().catch(() => {});

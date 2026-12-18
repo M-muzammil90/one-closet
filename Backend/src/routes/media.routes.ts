@@ -9,6 +9,9 @@ import { asObjectId } from '../utils/db.js';
 const r = Router();
 
 const ALLOWED_UPLOAD_FOLDERS = new Set([
+  'zevrano/uploads', 'zevrano/products', 'zevrano/categories', 'zevrano/banners',
+  'zevrano/collections', 'zevrano/fabrics', 'zevrano/logos',
+  // Legacy Cloudinary folders from the previous brand name.
   'muzave/uploads', 'muzave/products', 'muzave/categories', 'muzave/banners',
   'muzave/collections', 'muzave/fabrics', 'muzave/logos',
 ]);
@@ -28,8 +31,8 @@ r.post('/upload', requireAuth, requireAdmin, uploadImage.single('file'), async (
   const file = req.file;
   if (!file) throw new AppError(400, 'No file uploaded');
   if (!hasValidImageSignature(file.buffer)) throw new AppError(400, 'The uploaded file is not a recognized image.', 'INVALID_IMAGE');
-  const requestedFolder = String(req.body.folder || 'muzave/uploads');
-  const folder = ALLOWED_UPLOAD_FOLDERS.has(requestedFolder) ? requestedFolder : 'muzave/uploads';
+  const requestedFolder = String(req.body.folder || 'zevrano/uploads');
+  const folder = ALLOWED_UPLOAD_FOLDERS.has(requestedFolder) ? requestedFolder : 'zevrano/uploads';
   let result: any;
   try {
     result = await new Promise<any>((resolve, reject) => {

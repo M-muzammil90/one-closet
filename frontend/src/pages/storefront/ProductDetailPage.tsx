@@ -256,7 +256,7 @@ export function ProductDetailPage() {
   };
 
   const seoImage = product.images?.[0]?.url;
-  const brandName = (settings.brandName || 'MUZAVE').trim();
+  const brandName = (settings.brandName || 'ZEVRANO').trim();
   const totalProductStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
   const deptLabel = product.department === 'unisex' ? 'Shop' : product.department.charAt(0).toUpperCase() + product.department.slice(1);
   const deptPath = product.department === 'unisex' ? '/shop' : `/${product.department}`;

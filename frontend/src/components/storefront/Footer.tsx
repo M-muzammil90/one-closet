@@ -27,7 +27,7 @@ export function Footer() {
               to="/"
               className="inline-block font-display text-lg font-semibold tracking-[0.2em] text-white sm:text-xl sm:tracking-[0.24em]"
             >
-              {settings.brandName || 'MUZAVE'}
+              {settings.brandName || 'ZEVRANO'}
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-white/75">
               Contemporary clothing and modern streetwear shaped around clean proportion, dense
@@ -99,7 +99,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            &copy; {new Date().getFullYear()} {settings.brandName || 'MUZAVE'}. All rights reserved.
+            &copy; {new Date().getFullYear()} {settings.brandName || 'ZEVRANO'}. All rights reserved.
           </p>
           <p className="text-white/55">
             Cash on Delivery nationwide · Verified checkout &amp; order tracking.

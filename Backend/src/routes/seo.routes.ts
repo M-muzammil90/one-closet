@@ -6,7 +6,7 @@ import { env } from '../config/env.js';
 
 function getBaseUrl(req?: Request) {
   const first = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean)[0];
-  const candidate = first && !/localhost/i.test(first) ? first : (req?.headers['x-forwarded-host'] ? `https://${req.headers['x-forwarded-host']}` : first || 'https://muzave.com');
+  const candidate = first && !/localhost/i.test(first) ? first : (req?.headers['x-forwarded-host'] ? `https://${req.headers['x-forwarded-host']}` : first || 'https://zevrano.com');
   return candidate.replace(/\/+$/, '').replace(/[\r\n]/g, '');
 }
 

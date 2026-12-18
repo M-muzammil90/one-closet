@@ -102,7 +102,7 @@ export function AdminDashboardPage() {
       setUploadingHero(true);
       const uploaded = await uploadImageFile(file, {
         category: 'campaign',
-        folder: 'muzave/banners',
+        folder: 'zevrano/banners',
         alt: file.name,
       });
       await loadMedia().catch(() => {});

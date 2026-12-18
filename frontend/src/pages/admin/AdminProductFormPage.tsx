@@ -278,7 +278,7 @@ export function AdminProductFormPage() {
       for (const file of Array.from(files)) {
         const uploaded = await uploadImageFile(file, {
           category: 'product',
-          folder: 'muzave/products',
+          folder: 'zevrano/products',
           alt: file.name,
         });
         setImages((prev) => [

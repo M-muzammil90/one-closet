@@ -5,7 +5,7 @@ import { connectDb } from './config/db.js';
 async function start() {
   await connectDb();
   app.listen(env.PORT, () => {
-    console.log(`[server] MUZAVE API listening on port ${env.PORT} (${env.NODE_ENV})`);
+    console.log(`[server] ZEVRANO API listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 }
 

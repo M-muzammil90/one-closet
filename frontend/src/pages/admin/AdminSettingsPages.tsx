@@ -33,7 +33,7 @@ export function AdminSettingsPage() {
       <div>
         <h1 className="font-display text-2xl font-medium text-[#171717]">Website Settings</h1>
         <p className="mt-1 text-sm text-[#666663]">
-          Configure MUZAVE branding, announcement bar, currency, and shipping thresholds stored in MongoDB Atlas.
+          Configure ZEVRANO branding, announcement bar, currency, and shipping thresholds stored in MongoDB Atlas.
         </p>
       </div>
 
@@ -184,7 +184,7 @@ export function AdminSettingsPage() {
               <input
                 value={draft.instagramHandle}
                 onChange={(e) => setDraft({ ...draft, instagramHandle: e.target.value })}
-                placeholder="@muzave.official"
+                placeholder="@zevrano.official"
                 className="mz-input"
               />
             </div>
@@ -193,7 +193,7 @@ export function AdminSettingsPage() {
               <input
                 value={draft.tiktokHandle}
                 onChange={(e) => setDraft({ ...draft, tiktokHandle: e.target.value })}
-                placeholder="@muzave.studio"
+                placeholder="@zevrano.studio"
                 className="mz-input"
               />
             </div>

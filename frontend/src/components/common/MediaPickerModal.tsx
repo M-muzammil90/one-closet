@@ -55,7 +55,7 @@ export function MediaPickerModal({
       setUploading(true);
       const uploaded = await uploadImageFile(file, {
         category: 'upload',
-        folder: 'muzave/uploads',
+        folder: 'zevrano/uploads',
         alt: file.name,
       });
       await loadMedia().catch(() => {});

@@ -38,7 +38,7 @@ export function AdminMediaPage() {
         try {
           await uploadImageFile(file, {
             category: 'upload',
-            folder: 'muzave/uploads',
+            folder: 'zevrano/uploads',
             alt: file.name,
           });
           pushToast(`Uploaded "${file.name}" to Cloudinary.`, 'olive');

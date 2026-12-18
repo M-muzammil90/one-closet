@@ -192,7 +192,7 @@ export function Header() {
               to="/"
               className="min-w-0 truncate font-display text-[15px] font-semibold tracking-[0.12em] text-[#171717] sm:text-lg sm:tracking-[0.2em] lg:text-xl lg:tracking-[0.22em]"
             >
-              {settings.brandName || 'MUZAVE'}
+              {settings.brandName || 'ZEVRANO'}
             </Link>
           </div>
 
@@ -556,7 +556,7 @@ export function Header() {
           >
             <div className="flex h-14 items-center justify-between border-b border-[#E8E8E5] px-4">
               <span className="truncate pr-2 font-display text-base font-semibold tracking-[0.16em] text-[#171717] sm:tracking-[0.22em]">
-                {settings.brandName || 'MUZAVE'}
+                {settings.brandName || 'ZEVRANO'}
               </span>
               <button
                 type="button"

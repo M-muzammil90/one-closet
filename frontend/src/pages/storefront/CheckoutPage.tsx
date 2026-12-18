@@ -144,7 +144,7 @@ export function CheckoutPage() {
 
   return (
     <div className="bg-white">
-      <Seo title="Checkout" description="Secure MUZAVE checkout." canonicalPath="/checkout" noindex />
+      <Seo title="Checkout" description="Secure ZEVRANO checkout." canonicalPath="/checkout" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8">
         <div className="mz-container flex flex-wrap items-center justify-between gap-4">
           <div>

@@ -6,12 +6,12 @@ export function layout(title: string, body: string) {
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #e8e8e5;">
           <tr><td style="padding:28px 28px 10px 28px;border-bottom:1px solid #e8e8e5;">
-            <div style="font-size:22px;letter-spacing:0.22em;font-weight:700;">MUZAVE</div>
+            <div style="font-size:22px;letter-spacing:0.22em;font-weight:700;">ZEVRANO</div>
             <div style="font-size:11px;color:#666;margin-top:6px;letter-spacing:0.08em;text-transform:uppercase;">Contemporary Pakistani Menswear & Womenswear</div>
           </td></tr>
           <tr><td style="padding:28px;">${body}</td></tr>
           <tr><td style="padding:18px 28px;border-top:1px solid #e8e8e5;font-size:11px;color:#666;line-height:1.6;">
-            This is an automated message from MUZAVE. If you did not request this, you can ignore this email.
+            This is an automated message from ZEVRANO. If you did not request this, you can ignore this email.
           </td></tr>
         </table>
       </td></tr>

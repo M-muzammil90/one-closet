@@ -66,7 +66,7 @@ export function mapSettings(x: any): SiteSettings {
     ...INITIAL_SETTINGS,
     brandName: x.brandName || x.storeName || INITIAL_SETTINGS.brandName,
     tagline: x.tagline ?? INITIAL_SETTINGS.tagline,
-    logoText: x.logoText || x.brandName || x.storeName || 'MUZAVE',
+    logoText: x.logoText || x.brandName || x.storeName || 'ZEVRANO',
     currencyCode: x.currencyCode || x.currency || 'PKR',
     currencySymbol: x.currencySymbol || 'Rs.',
     announcementEnabled: Boolean(x.announcementEnabled),

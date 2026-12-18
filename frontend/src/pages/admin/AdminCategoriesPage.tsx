@@ -94,7 +94,7 @@ export function AdminCategoriesPage() {
       setUploadingImg(true);
       const uploaded = await uploadImageFile(file, {
         category: 'category',
-        folder: 'muzave/categories',
+        folder: 'zevrano/categories',
         alt: file.name,
       });
       await loadMedia().catch(() => {});

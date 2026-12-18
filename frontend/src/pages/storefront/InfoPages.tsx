@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../services/api';
 import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 export function AboutPage() {
-  const brandName = useCmsStore((s) => s.settings.brandName) || 'MUZAVE';
+  const brandName = useCmsStore((s) => s.settings.brandName) || 'ZEVRANO';
   return (
     <div className="bg-white">
       <Seo
@@ -28,12 +28,12 @@ export function AboutPage() {
       />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-10 md:py-14">
         <div className="mz-container max-w-3xl">
-          <p className="text-xs font-medium text-[#626B55]">About MUZAVE</p>
+          <p className="text-xs font-medium text-[#626B55]">About {brandName}</p>
           <h1 className="mt-2 font-display text-3xl font-medium leading-tight tracking-[-0.015em] text-[#171717] md:text-5xl">
             Contemporary clothing grounded in proportion and restraint
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-[#444441] md:text-base">
-            MUZAVE is a contemporary clothing and modern streetwear label focused on clean daily
+            {brandName} is a contemporary clothing and modern streetwear label focused on clean daily
             silhouettes. Our approach prioritizes garment weight, thoughtful tailoring, and calm,
             interchangeable neutrals over loud graphics or disposable trends.
           </p>
@@ -45,7 +45,7 @@ export function AboutPage() {
           <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F2] lg:col-span-8 lg:aspect-auto">
             <BrandImage
               src={STUDIO_ASSETS.brandBanner}
-              alt="MUZAVE editorial silhouettes on a stone terrace"
+              alt={`${brandName} editorial silhouettes on a stone terrace`}
               preset="center"
             />
           </div>
@@ -326,14 +326,14 @@ export function ContactPage() {
 
 export function FAQPage() {
   const faqs = [
-    ['Do you offer Cash on Delivery?', 'Yes. MUZAVE supports Cash on Delivery across Pakistan for eligible orders.'],
+    ['Do you offer Cash on Delivery?', 'Yes. ZEVRANO supports Cash on Delivery across Pakistan for eligible orders.'],
     ['How do I confirm my order?', 'After entering delivery details at checkout, we send a 6-digit email OTP. Your order is placed only after successful verification.'],
     ['How long does delivery take?', 'Delivery timelines vary by city and courier. Track your order using your order number and phone number on the Track Order page.'],
     ['Can I return or exchange an item?', 'Contact support with your order number. Eligible unworn items with tags may be exchanged according to policy.'],
   ];
   return (
     <div className="bg-white">
-      <Seo title="FAQ" description="Answers to common MUZAVE questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
+      <Seo title="FAQ" description="Answers to common ZEVRANO questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Help</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Frequently Asked Questions</h1></div></section>
       <section className="mz-section"><div className="mz-container max-w-3xl space-y-4">{faqs.map(([q,a]) => (<div key={q} className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-5"><h2 className="text-sm font-medium text-[#171717]">{q}</h2><p className="mt-2 text-sm leading-relaxed text-[#444441]">{a}</p></div>))}</div></section>
     </div>
@@ -343,9 +343,9 @@ export function FAQPage() {
 export function ShippingPolicyPage() {
   return (
     <div className="bg-white">
-      <Seo title="Shipping Policy" description="MUZAVE shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." canonicalPath="/shipping-policy" />
+      <Seo title="Shipping Policy" description="ZEVRANO shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." canonicalPath="/shipping-policy" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping Policy</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>MUZAVE ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>ZEVRANO ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
     </div>
   );
 }
@@ -353,9 +353,9 @@ export function ShippingPolicyPage() {
 export function ReturnsPage() {
   return (
     <div className="bg-white">
-      <Seo title="Returns & Exchanges" description="MUZAVE returns and exchanges policy for orders placed online." canonicalPath="/returns" />
+      <Seo title="Returns & Exchanges" description="ZEVRANO returns and exchanges policy for orders placed online." canonicalPath="/returns" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Returns &amp; Exchanges</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact MUZAVE support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact ZEVRANO support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
     </div>
   );
 }
@@ -363,9 +363,9 @@ export function ReturnsPage() {
 export function TermsPage() {
   return (
     <div className="bg-white">
-      <Seo title="Terms & Conditions" description="MUZAVE terms and conditions for using our website and placing orders." canonicalPath="/terms" />
+      <Seo title="Terms & Conditions" description="ZEVRANO terms and conditions for using our website and placing orders." canonicalPath="/terms" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Terms &amp; Conditions</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using MUZAVE, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. MUZAVE may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using ZEVRANO, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. ZEVRANO may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
     </div>
   );
 }
@@ -373,7 +373,7 @@ export function TermsPage() {
 export function PrivacyPolicyPage() {
   return (
     <div className="bg-white">
-      <Seo title="Privacy Policy" description="How MUZAVE collects and uses personal information for orders, accounts, and support." canonicalPath="/privacy-policy" />
+      <Seo title="Privacy Policy" description="How ZEVRANO collects and uses personal information for orders, accounts, and support." canonicalPath="/privacy-policy" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p>
@@ -382,8 +382,8 @@ export function PrivacyPolicyPage() {
       </section>
       <section className="mz-section">
         <div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
-          <p>MUZAVE collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
-          <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; MUZAVE does not collect card details on this website.</p>
+          <p>ZEVRANO collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
+          <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; ZEVRANO does not collect card details on this website.</p>
           <p>We do not sell your personal information. Service providers used for hosting, email delivery, and media storage process data only as needed to operate the store.</p>
         </div>
       </section>

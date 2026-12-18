@@ -9,7 +9,7 @@ async function main() {
   if (!uri) throw new Error('MONGODB_URI is required');
   const email = (process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
   const password = process.env.ADMIN_BOOTSTRAP_PASSWORD || '';
-  const name = process.env.ADMIN_BOOTSTRAP_NAME || 'MUZAVE Admin';
+  const name = process.env.ADMIN_BOOTSTRAP_NAME || 'ZEVRANO Admin';
   if (!email || !password) throw new Error('ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD are required');
   if (password.length < 8) throw new Error('ADMIN_BOOTSTRAP_PASSWORD must be at least 8 characters');
   await connect(uri);
