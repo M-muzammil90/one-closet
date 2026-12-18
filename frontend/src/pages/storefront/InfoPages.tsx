@@ -7,10 +7,12 @@ import { useCmsStore } from '../../store/useCmsStore';
 import { cmToInches, cn } from '../../utils/format';
 import { submitContactMessage } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
+import { Seo } from '../../components/common/Seo';
 
 export function AboutPage() {
   return (
     <div className="bg-white">
+      <Seo title="About MUZAVE" description="Learn about MUZAVE, a contemporary Pakistani clothing brand focused on clean design and premium everyday essentials." canonicalPath="/about" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-10 md:py-14">
         <div className="mz-container max-w-3xl">
           <p className="text-xs font-medium text-[#626B55]">About MUZAVE</p>
@@ -298,58 +300,57 @@ export function ContactPage() {
   );
 }
 
-export function NotFoundPage() {
-  return (
-    <div className="mz-container py-24 text-center">
-      <p className="font-mono text-xs text-[#666663]">404</p>
-      <h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Page not found</h1>
-      <p className="mt-2 text-sm text-[#666663]">
-        The page you requested does not exist in this storefront.
-      </p>
-      <div className="mt-6 flex items-center justify-center gap-3">
-        <Link
-          to="/"
-          className="inline-flex h-10 items-center rounded-full bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#343B2E]"
-        >
-          Back to Home
-        </Link>
-        <Link
-          to="/shop"
-          className="inline-flex h-10 items-center rounded-full border border-[#E8E8E5] px-5 text-xs font-medium text-[#171717] hover:border-[#171717]"
-        >
-          Shop All
-        </Link>
-      </div>
-    </div>
-  );
-}
-export function ShippingReturnsPage() {
+
+export function FAQPage() {
+  const faqs = [
+    ['Do you offer Cash on Delivery?', 'Yes. MUZAVE supports Cash on Delivery across Pakistan for eligible orders.'],
+    ['How do I confirm my order?', 'After entering delivery details at checkout, we send a 6-digit email OTP. Your order is placed only after successful verification.'],
+    ['How long does delivery take?', 'Delivery timelines vary by city and courier. Track your order using your order number and phone number on the Track Order page.'],
+    ['Can I return or exchange an item?', 'Contact support with your order number. Eligible unworn items with tags may be exchanged according to policy.'],
+  ];
   return (
     <div className="bg-white">
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
-        <div className="mz-container">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p>
-          <h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping &amp; Returns</h1>
-        </div>
-      </section>
-      <section className="mz-section">
-        <div className="mz-container max-w-3xl space-y-6">
-          <div className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441]">
-            <h2 className="font-display text-lg font-medium text-[#171717]">Nationwide Cash on Delivery</h2>
-            <p className="mt-2">We ship across Pakistan via verified Cash on Delivery. Once your email verification is complete, orders are dispatched promptly from our studio and can be tracked live under Track Order.</p>
-          </div>
-          <div className="rounded-2xl border border-[#E8E8E5] bg-white p-6 text-sm leading-relaxed text-[#444441]">
-            <h2 className="font-display text-lg font-medium text-[#171717]">Exchange &amp; Support</h2>
-            <p className="mt-2">Need sizing assistance or an exchange on an unworn piece with tags intact? Reach out through the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link> with your order number.</p>
-          </div>
-        </div>
-      </section>
+      <Seo title="FAQ" description="Answers to common MUZAVE questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
+      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Help</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Frequently Asked Questions</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl space-y-4">{faqs.map(([q,a]) => (<div key={q} className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-5"><h2 className="text-sm font-medium text-[#171717]">{q}</h2><p className="mt-2 text-sm leading-relaxed text-[#444441]">{a}</p></div>))}</div></section>
     </div>
   );
 }
+
+export function ShippingPolicyPage() {
+  return (
+    <div className="bg-white">
+      <Seo title="Shipping Policy" description="MUZAVE shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." canonicalPath="/shipping-policy" />
+      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping Policy</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>MUZAVE ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
+    </div>
+  );
+}
+
+export function ReturnsPage() {
+  return (
+    <div className="bg-white">
+      <Seo title="Returns & Exchanges" description="MUZAVE returns and exchanges policy for orders placed online." canonicalPath="/returns" />
+      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Returns &amp; Exchanges</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact MUZAVE support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
+    </div>
+  );
+}
+
+export function TermsPage() {
+  return (
+    <div className="bg-white">
+      <Seo title="Terms & Conditions" description="MUZAVE terms and conditions for using our website and placing orders." canonicalPath="/terms" />
+      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Terms &amp; Conditions</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using MUZAVE, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. MUZAVE may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
+    </div>
+  );
+}
+
 export function PrivacyPolicyPage() {
   return (
     <div className="bg-white">
+      <Seo title="Privacy Policy" description="How MUZAVE collects and uses personal information for orders, accounts, and support." canonicalPath="/privacy-policy" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p>
@@ -357,11 +358,10 @@ export function PrivacyPolicyPage() {
         </div>
       </section>
       <section className="mz-section">
-        <div className="mz-container max-w-3xl">
-          <div className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
-            <p>Your account, wishlist, and order details are stored securely in our encrypted database and used solely to fulfill your orders and keep your account protected.</p>
-            <p>We never sell or share your personal information with third parties except trusted delivery and transactional email providers required to process your order verification codes and parcel updates.</p>
-          </div>
+        <div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
+          <p>MUZAVE collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
+          <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; MUZAVE does not collect card details on this website.</p>
+          <p>We do not sell your personal information. Service providers used for hosting, email delivery, and media storage process data only as needed to operate the store.</p>
         </div>
       </section>
     </div>

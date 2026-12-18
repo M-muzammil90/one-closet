@@ -4,7 +4,7 @@ import { User } from '../models/User.js';
 import { RefreshSession } from '../models/RefreshSession.js';
 import { EmailOtpChallenge } from '../models/EmailOtpChallenge.js';
 import { AppError } from '../utils/http.js';
-import { generateOtp, generateToken, hashSha256, normalizeEmail } from '../utils/crypto.js';
+import { generateOtp, generateToken, hashSha256, hashesEqual, normalizeEmail } from '../utils/crypto.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/tokens.js';
 import { sendPasswordResetConfirmation, sendPasswordResetEmail, sendRegistrationOtpEmail, sendWelcomeEmail } from './email.service.js';
 import { mergeGuestCart } from './cart.service.js';
@@ -40,17 +40,22 @@ export async function register(input: { name: string; email: string; phone?: str
   if (existing && existing.emailVerified) {
     throw new AppError(409, 'An account with this email already exists.', 'EMAIL_EXISTS');
   }
-  const passwordHash = await bcrypt.hash(input.password, 12);
+
+  // A pending account already owns this email. Never let a second registration
+  // overwrite its password/profile; just issue a fresh ownership OTP instead.
   const user = existing || new User();
-  user.name = input.name.trim();
-  user.email = email;
-  (user as any).normalizedEmail = email;
-  user.phone = input.phone || '';
-  (user as any).passwordHash = passwordHash;
-  user.role = 'customer';
-  (user as any).accountStatus = 'pending';
-  (user as any).emailVerified = false;
-  await user.save();
+  if (!existing) {
+    const passwordHash = await bcrypt.hash(input.password, 12);
+    user.name = input.name.trim();
+    user.email = email;
+    (user as any).normalizedEmail = email;
+    user.phone = input.phone || '';
+    (user as any).passwordHash = passwordHash;
+    user.role = 'customer';
+    (user as any).accountStatus = 'pending';
+    (user as any).emailVerified = false;
+    await user.save();
+  }
 
   await EmailOtpChallenge.updateMany({ email, purpose: 'register', consumedAt: null }, { $set: { consumedAt: new Date() } });
   const otp = generateOtp();
@@ -74,7 +79,7 @@ export async function verifyEmailOtp(input: { email: string; otp: string }) {
   if (!challenge) throw new AppError(400, 'Verification code not found. Please register again.', 'OTP_NOT_FOUND');
   if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Verification code expired. Please request a new one.', 'OTP_EXPIRED');
   if (challenge.attempts >= (challenge.maxAttempts || 5)) throw new AppError(400, 'Too many invalid attempts. Please request a new code.', 'OTP_ATTEMPTS');
-  if ((challenge as any).hashedOtp !== hashSha256(input.otp)) {
+  if (!hashesEqual(String((challenge as any).hashedOtp), hashSha256(input.otp))) {
     challenge.attempts += 1;
     await challenge.save();
     throw new AppError(400, 'Invalid verification code.', 'OTP_INVALID');
@@ -156,9 +161,31 @@ export async function getMe(userId: string) {
 export async function updateMe(userId: string, input: { name?: string; phone?: string; addresses?: any[] }) {
   const user = await User.findById(new mongoose.Types.ObjectId(userId));
   if (!user) throw new AppError(404, 'User not found.');
-  if (typeof input.name === 'string' && input.name.trim()) user.name = input.name.trim();
-  if (typeof input.phone === 'string') user.phone = input.phone.trim();
-  if (Array.isArray(input.addresses)) (user as any).addresses = input.addresses as any;
+  if (typeof input.name === 'string' && input.name.trim()) user.name = input.name.trim().slice(0, 120);
+  if (typeof input.phone === 'string') user.phone = input.phone.trim().slice(0, 24);
+
+  if (input.addresses !== undefined) {
+    if (!Array.isArray(input.addresses) || input.addresses.length > 5) {
+      throw new AppError(400, 'Please provide a valid delivery address.', 'VALIDATION_ERROR');
+    }
+    (user as any).addresses = input.addresses.slice(0, 5).map((raw: any) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new AppError(400, 'Please provide a valid delivery address.', 'VALIDATION_ERROR');
+      }
+      return {
+        label: String(raw.label || 'Default').slice(0, 40),
+        name: String(raw.name || user.name || '').slice(0, 120),
+        phone: String(raw.phone || user.phone || '').slice(0, 24),
+        line1: String(raw.line1 || '').trim().slice(0, 300),
+        line2: String(raw.line2 || '').trim().slice(0, 300),
+        city: String(raw.city || '').trim().slice(0, 120),
+        state: String(raw.state || '').trim().slice(0, 120),
+        postalCode: String(raw.postalCode || '').trim().slice(0, 40),
+        country: String(raw.country || 'Pakistan').slice(0, 80),
+        isDefault: Boolean(raw.isDefault),
+      };
+    });
+  }
   await user.save();
   return safeUser(user);
 }
@@ -185,7 +212,7 @@ export async function resetPassword(input: { email: string; token: string; passw
   if (!challenge) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_EXPIRED');
   if (challenge.attempts >= (challenge.maxAttempts || 5)) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_ATTEMPTS');
-  if ((challenge as any).hashedOtp !== hashSha256(input.token)) { challenge.attempts += 1; await challenge.save(); throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID'); }
+  if (!hashesEqual(String((challenge as any).hashedOtp), hashSha256(input.token))) { challenge.attempts += 1; await challenge.save(); throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID'); }
   const user = await User.findOne({ normalizedEmail: email });
   if (!user) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   (user as any).passwordHash = await bcrypt.hash(input.password, 12);

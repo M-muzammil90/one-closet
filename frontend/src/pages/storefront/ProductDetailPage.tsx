@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -25,6 +25,7 @@ import { ALL_SIZES, type Product, type Review, type SizeCode } from '../../types
 import { cn, formatPrice, formatShortDate } from '../../utils/format';
 import { getProduct, getReviews } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
+import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -253,8 +254,35 @@ export function ProductDetailPage() {
     }
   };
 
+  const seoImage = product.images?.[0]?.url;
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    description: product.description || 'MUZAVE product',
+    image: (product.images || []).map((i: any) => i.url).filter(Boolean),
+    sku: selectedVariant?.sku || product.skuPrefix || product.id,
+    brand: { '@type': 'Brand', name: 'MUZAVE' },
+    offers: {
+      '@type': 'Offer',
+      url: seoSiteUrl + '/product/' + product.slug,
+      priceCurrency: 'PKR',
+      price: activePrice,
+      availability: maxStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+  };
+
   return (
     <div className="bg-white pb-20 lg:pb-0">
+      <Seo
+        title={product.title}
+        description={(product.description || ('Shop ' + product.title + ' at MUZAVE.')).slice(0, 160)}
+        canonicalPath={'/product/' + product.slug}
+        image={seoImage}
+        type="product"
+        jsonLd={productJsonLd}
+      />
       {/* Breadcrumb */}
       <div className="border-b border-[#E8E8E5]">
         <div className="mz-container flex h-11 items-center gap-2 overflow-x-auto text-xs text-[#666663] whitespace-nowrap">
@@ -312,7 +340,7 @@ export function ProductDetailPage() {
                 </div>
               )}
 
-              {/* Primary Image — fixed height per breakpoint across all devices */}
+              {/* Primary Image â€” fixed height per breakpoint across all devices */}
               <div className="group relative h-[360px] w-full flex-1 overflow-hidden rounded-xl border border-[#E8E8E5] bg-[#F5F5F2] sm:h-[440px] md:h-[480px] lg:h-[520px]">
                 <button
                   type="button"
@@ -394,11 +422,11 @@ export function ProductDetailPage() {
                     <span className="capitalize">{product.department}</span>
                     {category && (
                       <>
-                        <span className="mx-1.5">·</span>
+                        <span className="mx-1.5">Â·</span>
                         <span>{category.name}</span>
                       </>
                     )}
-                    <span className="mx-1.5">·</span>
+                    <span className="mx-1.5">Â·</span>
                     <span>{product.fit}</span>
                   </p>
                   {averageRating && (
@@ -556,7 +584,7 @@ export function ProductDetailPage() {
                     disabled={addingToBag || Boolean(selectedSize && maxStock === 0)}
                     className="inline-flex h-12 min-w-0 flex-1 items-center justify-center bg-[#171717] px-3 text-xs font-medium tracking-wide text-white transition-colors hover:bg-[#343B2E] disabled:bg-[#A8A8A0] disabled:cursor-not-allowed sm:px-6"
                   >
-                    <ButtonLoader loading={addingToBag} loadingText="Adding to Bag…">
+                    <ButtonLoader loading={addingToBag} loadingText="Adding to Bagâ€¦">
                       {selectedSize && maxStock === 0 ? 'Out of Stock' : 'Add to Bag'}
                     </ButtonLoader>
                   </button>
@@ -579,8 +607,8 @@ export function ProductDetailPage() {
                 </div>
 
                 <p className="text-xs text-[#666663]">
-                  Complimentary shipping over {formatPrice(settings.freeShippingThreshold, settings)} ·
-                  Cash on Delivery available · Verified stock
+                  Complimentary shipping over {formatPrice(settings.freeShippingThreshold, settings)} Â·
+                  Cash on Delivery available Â· Verified stock
                 </p>
               </div>
 
@@ -604,7 +632,7 @@ export function ProductDetailPage() {
                         <ul className="space-y-1.5 text-sm text-[#444441]">
                           {product.details.map((line, i) => (
                             <li key={i} className="flex gap-2">
-                              <span className="text-[#777777]" aria-hidden="true">–</span>
+                              <span className="text-[#777777]" aria-hidden="true">â€“</span>
                               <span>{line}</span>
                             </li>
                           ))}
@@ -618,7 +646,7 @@ export function ProductDetailPage() {
                         <ul className="space-y-1.5 text-sm text-[#444441]">
                           {product.care.map((line, i) => (
                             <li key={i} className="flex gap-2">
-                              <span className="text-[#777777]" aria-hidden="true">–</span>
+                              <span className="text-[#777777]" aria-hidden="true">â€“</span>
                               <span>{line}</span>
                             </li>
                           ))}
@@ -723,7 +751,7 @@ export function ProductDetailPage() {
             <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#CBD3C2] bg-[#F1F4EE] px-4 py-3 text-xs text-[#343B2E]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                Thank you — your review has been submitted and will appear after Admin approval.
+                Thank you â€” your review has been submitted and will appear after Admin approval.
               </span>
             </div>
           )}
@@ -850,7 +878,7 @@ export function ProductDetailPage() {
                 disabled={submittingReview}
                 className="inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60"
               >
-                <ButtonLoader loading={submittingReview} loadingText="Submitting…">
+                <ButtonLoader loading={submittingReview} loadingText="Submittingâ€¦">
                   Submit Review for Approval
                 </ButtonLoader>
               </button>
@@ -895,7 +923,7 @@ export function ProductDetailPage() {
                     <p className="mt-1.5 text-xs leading-relaxed text-[#444441]">{rev.comment}</p>
                   </div>
                   <p className="mt-4 border-t border-[#F0F0EC] pt-3 text-[11px] text-[#666663]">
-                    {rev.customerName} · {formatShortDate(rev.createdAt)}
+                    {rev.customerName} Â· {formatShortDate(rev.createdAt)}
                   </p>
                 </article>
               ))}
@@ -926,7 +954,7 @@ export function ProductDetailPage() {
           <p className="truncate text-xs font-medium text-[#171717]">{product.title}</p>
           <p className="text-xs text-[#666663] tabular-nums">
             {formatPrice(activePrice, settings)}
-            {selectedSize ? ` · ${selectedSize}` : ''}
+            {selectedSize ? ` Â· ${selectedSize}` : ''}
           </p>
         </div>
         <button
@@ -956,7 +984,7 @@ export function ProductDetailPage() {
         >
           <div className="flex items-center justify-between px-4 py-3 text-white">
             <span className="text-xs text-white/75 tabular-nums">
-              {activeImageIdx + 1} / {product.images.length} · Click image to toggle magnification
+              {activeImageIdx + 1} / {product.images.length} Â· Click image to toggle magnification
             </span>
             <button
               type="button"
@@ -1016,6 +1044,7 @@ export function ProductDetailPage() {
     </div>
   );
 }
+
 
 
 

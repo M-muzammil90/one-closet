@@ -5,6 +5,7 @@ import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import { getMyOrder } from '../../services/order.service';
+import { Seo } from '../../components/common/Seo';
 import {
   cn,
   formatPrice,
@@ -44,6 +45,7 @@ export function AccountLayout() {
 
   return (
     <div className="bg-white">
+      <Seo title="My Account" description="Your MUZAVE account." noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>

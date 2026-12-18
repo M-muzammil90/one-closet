@@ -4,10 +4,12 @@ import * as auth from '../services/auth.service.js';
 import { ok } from '../utils/http.js';
 import { env, isProd } from '../config/env.js';
 
+// The recommended production deployment proxies /api through the frontend
+// origin, so auth cookies are first-party and can stay SameSite=Lax.
 const cookieBase = {
   httpOnly: true,
   secure: isProd,
-  sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+  sameSite: 'lax' as const,
   path: '/',
 };
 

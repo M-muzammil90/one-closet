@@ -323,3 +323,6 @@ export function ButtonLoader({
     </span>
   );
 }
+
+export const ZevranoLoader = ZLoader;
+export default ZevranoLoader;

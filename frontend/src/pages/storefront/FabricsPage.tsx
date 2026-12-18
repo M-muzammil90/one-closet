@@ -18,6 +18,7 @@ import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import type { Fabric, FabricCategory, Product } from '../../types';
 import { cn, formatPrice, getSafeLink } from '../../utils/format';
+import { Seo } from '../../components/common/Seo';
 
 const CATEGORY_TABS: Array<'All' | FabricCategory> = [
   'All',
@@ -168,6 +169,7 @@ export function FabricsPage() {
 
   return (
     <div className="bg-white">
+      <Seo title="Fabrics" description="Explore MUZAVE fabric stories, textures, and material details." canonicalPath="/fabrics" />
       {/* 1. Fabrics Page Hero Slider (Admin-controlled) */}
       {sliderBanners.length > 0 && <HeroSlider slides={sliderBanners} />}
 

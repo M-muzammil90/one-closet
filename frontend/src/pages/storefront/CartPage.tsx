@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { ColorSwatch } from '../../components/common/ColorSwatch';
 import { PageLoader } from '../../components/common/ZevranoLoader';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
+import { Seo } from '../../components/common/Seo';
 import {
   formatPrice,
   getOrderItemPath,
@@ -26,6 +27,7 @@ export function CartPage() {
 
   return (
     <div className="bg-white">
+      <Seo title="Your Cart" description="Review items in your MUZAVE cart." canonicalPath="/cart" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -192,3 +194,5 @@ export function CartPage() {
     </div>
   );
 }
+
+

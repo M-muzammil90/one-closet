@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { Cart } from '../models/Cart.js';
 import { Product } from '../models/Product.js';
@@ -7,7 +8,7 @@ import { EmailOtpChallenge } from '../models/EmailOtpChallenge.js';
 import { Order } from '../models/Order.js';
 import { CmsSettings } from '../models/CmsSettings.js';
 import { AppError } from '../utils/http.js';
-import { generateOtp, generateToken, hashSha256, normalizeEmail } from '../utils/crypto.js';
+import { generateOtp, generateToken, hashSha256, hashesEqual, normalizeEmail } from '../utils/crypto.js';
 import { asObjectId } from '../utils/db.js';
 import { sendCheckoutOtpEmail, sendOrderConfirmationEmail } from './email.service.js';
 import { env } from '../config/env.js';
@@ -93,7 +94,7 @@ async function priceCart(cart: any, couponCode?: string) {
 function makeOrderNumber() {
   const d = new Date();
   const y = d.getFullYear();
-  const rand = String(Math.floor(100000 + Math.random() * 900000));
+  const rand = String(crypto.randomInt(100000, 1000000));
   return `MZV-${y}-${rand}`;
 }
 
@@ -136,7 +137,7 @@ export async function createCheckoutIntent(input: {
 export async function sendCheckoutOtp(input: { intentId: string; checkoutToken: string; email: string }) {
   const intent = await CheckoutIntent.findById(input.intentId);
   if (!intent) throw new AppError(404, 'Checkout session not found.');
-  if (intent.checkoutTokenHash !== hashSha256(input.checkoutToken)) throw new AppError(403, 'Invalid checkout session.');
+  if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
   if (['completed','expired','cancelled'].includes(intent.status)) throw new AppError(400, 'This checkout session is no longer active.');
   if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired. Please place order again.'); }
   const email = normalizeEmail(input.email);
@@ -166,7 +167,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
   if (!challenge) throw new AppError(400, 'Verification code not found. Please request a new code.', 'OTP_NOT_FOUND');
   if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Verification code expired. Please request a new code.', 'OTP_EXPIRED');
   if (challenge.attempts >= challenge.maxAttempts) throw new AppError(429, 'Too many invalid attempts. Please request a new code.', 'OTP_ATTEMPTS_EXCEEDED');
-  if (challenge.hashedOtp !== hashSha256(input.otp.trim())) {
+  if (!hashesEqual(challenge.hashedOtp, hashSha256(input.otp.trim()))) {
     challenge.attempts += 1; await challenge.save();
     throw new AppError(400, 'Invalid verification code.', 'OTP_INVALID');
   }
@@ -174,7 +175,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
   // verify intent
   const intent = await CheckoutIntent.findById(input.intentId);
   if (!intent) throw new AppError(404, 'Checkout session not found.');
-  if (intent.checkoutTokenHash !== hashSha256(input.checkoutToken)) throw new AppError(403, 'Invalid checkout session.');
+  if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
   if (intent.status === 'completed' && intent.order) {
     const existing = await Order.findById(intent.order);
     if (existing) return { order: existing, alreadyPlaced: true };
@@ -302,7 +303,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
 export async function getCheckoutStatus(intentId: string, checkoutToken: string) {
   const intent = await CheckoutIntent.findById(intentId).populate('order');
   if (!intent) throw new AppError(404, 'Checkout session not found.');
-  if (intent.checkoutTokenHash !== hashSha256(checkoutToken)) throw new AppError(403, 'Invalid checkout session.');
+  if (!hashesEqual(intent.checkoutTokenHash, hashSha256(checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
   return { status: intent.status, order: intent.order || null, email: intent.email };
 }
 

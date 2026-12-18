@@ -37,7 +37,7 @@ export async function adminListOrders(query: any) {
   const filter: any = {};
   if (query.status) filter.orderStatus = query.status;
   if (query.q) {
-    const q = String(query.q).trim();
+    const q = String(query.q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filter.$or = [{ orderNumber: new RegExp(q, 'i') }, { email: new RegExp(q, 'i') }, { customerName: new RegExp(q, 'i') }, { phone: new RegExp(q, 'i') }];
   }
   const [items, total] = await Promise.all([

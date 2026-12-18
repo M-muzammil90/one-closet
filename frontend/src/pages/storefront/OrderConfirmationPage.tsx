@@ -6,6 +6,7 @@ import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import { ORDER_STATUS_META, formatPrice, formatShortDate, getOrderItemVariantLabel } from '../../utils/format';
 import { api } from '../../services/api';
+import { Seo } from '../../components/common/Seo';
 
 function formatTime(iso: string): string {
   const date = new Date(iso);

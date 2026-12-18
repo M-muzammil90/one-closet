@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { PageLoader } from '../../components/common/ZevranoLoader';
 import { getCollections } from '../../services/catalog.service';
+import { Seo } from '../../components/common/Seo';
 
 export function CollectionsPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -11,6 +12,7 @@ export function CollectionsPage() {
   useEffect(() => { getCollections().then((r:any)=>setItems(Array.isArray(r)?r:[])).catch(()=>setItems([])).finally(()=>setLoading(false)); }, []);
   return (
     <div className="bg-white">
+      <Seo title="Collections" description="Explore curated MUZAVE collections and seasonal edits." canonicalPath="/collections" />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Curated Edits</p>

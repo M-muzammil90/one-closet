@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import { ProductCard } from '../../components/storefront/ProductCard';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useShopStore } from '../../store/useShopStore';
+import { Seo } from '../../components/common/Seo';
 
 export function WishlistPage() {
   const wishlist = useShopStore((s) => s.wishlist);
@@ -16,6 +17,7 @@ export function WishlistPage() {
 
   return (
     <div className="bg-white">
+      <Seo title="Wishlist" description="Your saved MUZAVE items." canonicalPath="/wishlist" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>

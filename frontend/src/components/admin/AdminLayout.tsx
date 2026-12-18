@@ -28,6 +28,7 @@ import { useShopStore } from '../../store/useShopStore';
 import { cn } from '../../utils/format';
 import { ToastContainer } from '../common/ToastContainer';
 import { PageLoader } from '../common/ZevranoLoader';
+import { Seo } from '../common/Seo';
 
 const NAV_GROUPS = [
   {
@@ -127,9 +128,12 @@ export function AdminLayout() {
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F7F4] p-6">
+      <>
+        <Seo title="Admin Studio" description="Private admin area." noindex />
+        <div className="flex min-h-screen items-center justify-center bg-[#F7F7F4] p-6">
         <PageLoader variant="panel" delayMs={0} label="Verifying Studio Session" className="w-full max-w-sm" />
-      </div>
+        </div>
+      </>
     );
   }
 
@@ -139,7 +143,9 @@ export function AdminLayout() {
 
   if (user.role !== 'admin') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-white p-6 text-center">
+      <>
+        <Seo title="Admin Access Required" description="Private admin area." noindex />
+        <div className="flex min-h-screen flex-col items-center justify-center bg-white p-6 text-center">
         <p className="font-mono text-xs uppercase tracking-widest text-[#8B2E2E]">403 Forbidden</p>
         <h1 className="mt-2 font-display text-2xl font-medium text-[#171717]">Admin Access Required</h1>
         <p className="mt-2 max-w-md text-sm text-[#666663]">
@@ -154,6 +160,7 @@ export function AdminLayout() {
           </Link>
         </div>
       </div>
+      </>
     );
   }
 
@@ -251,7 +258,9 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F7F7F4] text-[#171717]">
+    <>
+      <Seo title="Admin Studio" description="Private admin area." noindex />
+      <div className="flex min-h-screen bg-[#F7F7F4] text-[#171717]">
       <PageLoader
         active={catalogLoading || cmsLoading}
         variant="top-bar"
@@ -320,6 +329,7 @@ export function AdminLayout() {
         </main>
       </div>
       <ToastContainer />
-    </div>
+      </div>
+    </>
   );
 }

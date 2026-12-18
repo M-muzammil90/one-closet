@@ -5,6 +5,7 @@ import { formatLongDate, formatPrice, getOrderItemVariantLabel, ORDER_STATUS_MET
 import { trackOrder } from '../../services/order.service';
 import { getErrorMessage } from '../../services/api';
 import { useCmsStore } from '../../store/useCmsStore';
+import { Seo } from '../../components/common/Seo';
 
 export function TrackOrderPage() {
   const [searchParams] = useSearchParams();
@@ -84,6 +85,7 @@ export function TrackOrderPage() {
 
   return (
     <div className="bg-white">
+      <Seo title="Track Order" description="Track your MUZAVE order status." canonicalPath="/track-order" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
         <div className="mz-container">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#666663]">Order Support</p>

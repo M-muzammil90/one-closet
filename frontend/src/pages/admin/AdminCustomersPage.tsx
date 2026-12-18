@@ -257,3 +257,7 @@ export function AdminCustomersPage() {
     </div>
   );
 }
+
+export function AdminCustomerDetailPage() {
+  return <AdminCustomersPage />;
+}

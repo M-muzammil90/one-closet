@@ -1,4 +1,4 @@
-import express from 'express';
+﻿import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -9,6 +9,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { AppError, fail } from './utils/http.js';
 import authRoutes from './routes/auth.routes.js';
 import productRoutes from './routes/product.routes.js';
 import categoryRoutes from './routes/category.routes.js';
@@ -25,7 +26,7 @@ import contactRoutes from './routes/contact.routes.js';
 import collectionRoutes from './routes/collection.routes.js';
 import fabricRoutes from './routes/fabric.routes.js';
 import sizeGuideRoutes from './routes/sizeGuide.routes.js';
-import profileRoutes from './routes/profile.routes.js';
+import { robotsTxt, sitemapXml } from './routes/seo.routes.js';
 
 export const app = express();
 
@@ -37,7 +38,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin) || env.NODE_ENV === 'test') {
       return callback(null, true);
     }
-    return callback(new Error('Origin not allowed by CORS'));
+    return callback(new AppError(403, 'Origin not allowed by CORS', 'CORS_ORIGIN_DENIED'));
   },
   credentials: true,
   allowedHeaders: ['Content-Type', 'Authorization', 'x-cart-token'],
@@ -45,15 +46,34 @@ app.use(cors({
 }));
 app.use(compression());
 app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser(env.COOKIE_SECRET));
 
-// Express 5 makes req.query getter-only; sanitize body/params directly and query in place.
+// Express 5 exposes req.query through a getter that re-parses on every access.
+// Replace it with a sanitized own property so all downstream reads stay sanitized.
 app.use((req, _res, next) => {
   if (req.body && typeof req.body === 'object') mongoSanitize.sanitize(req.body);
   if (req.params && typeof req.params === 'object') mongoSanitize.sanitize(req.params);
-  if (req.query && typeof req.query === 'object') mongoSanitize.sanitize(req.query as Record<string, unknown>);
+  if (req.query && typeof req.query === 'object') {
+    const cleanQuery = { ...(req.query as Record<string, unknown>) };
+    mongoSanitize.sanitize(cleanQuery);
+    Object.defineProperty(req, 'query', { value: cleanQuery, configurable: true, writable: true, enumerable: true });
+  }
   next();
+});
+
+// Cookie-authenticated state changes must carry a non-form header (Bearer token
+// for signed-in users, x-cart-token for guest checkout). This blocks simple
+// cross-site form posts even when SameSite=None cookies are present.
+app.use('/api/v1', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const path = req.originalUrl.split('?')[0];
+  if (path.startsWith('/api/v1/auth/') && path !== '/api/v1/auth/me') return next();
+  if (path === '/api/v1/contact') return next();
+  const hasBearer = /^Bearer\s+\S+/i.test(String(req.headers.authorization || ''));
+  const hasCartToken = Boolean(req.headers['x-cart-token']);
+  if (hasBearer || hasCartToken) return next();
+  return fail(res, 403, 'CSRF protection: required request header is missing.', 'CSRF_REQUIRED');
 });
 
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -72,6 +92,15 @@ app.use('/api/v1/auth/resend-email-otp', otpLimiter);
 app.use('/api/v1/checkout/send-otp', otpLimiter);
 app.use('/api/v1/checkout/verify-otp', otpLimiter);
 
+const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
+const contactLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false });
+const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+const seoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+app.use('/api/v1/checkout/intent', writeLimiter);
+app.use('/api/v1/reviews', writeLimiter);
+app.use('/api/v1/contact', contactLimiter);
+app.use('/api/v1/orders/track', trackLimiter);
+
 function healthHandler(_req: express.Request, res: express.Response) {
   const readyState = mongoose.connection.readyState;
   const dbConnected = readyState === 1;
@@ -85,9 +114,10 @@ function healthHandler(_req: express.Request, res: express.Response) {
 
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);
+app.get('/robots.txt', robotsTxt);
+app.get('/sitemap.xml', seoLimiter, sitemapXml);
 
 app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/auth', profileRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/collections', collectionRoutes);
@@ -106,4 +136,6 @@ app.use('/api/v1/size-guides', sizeGuideRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
+
+
 

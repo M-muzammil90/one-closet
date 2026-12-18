@@ -11,6 +11,7 @@ import { formatPrice, getOrderItemVariantLabel } from '../../utils/format';
 import { createCheckoutIntent, sendCheckoutOtp, verifyCheckoutOtp } from '../../services/order.service';
 import { validateCoupon } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
+import { Seo } from '../../components/common/Seo';
 
 const checkoutSchema = z.object({
   customerName: z.string().trim().min(2, 'Please enter your full name.'),
@@ -142,6 +143,7 @@ export function CheckoutPage() {
 
   return (
     <div className="bg-white">
+      <Seo title="Checkout" description="Secure MUZAVE checkout." canonicalPath="/checkout" noindex />
       <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8">
         <div className="mz-container flex flex-wrap items-center justify-between gap-4">
           <div>

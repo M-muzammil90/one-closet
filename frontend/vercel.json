@@ -1,0 +1,28 @@
+﻿{
+  "rewrites": [
+    { "source": "/robots.txt", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/sitemap.xml" },
+    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND-DOMAIN.example.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    }
+  ]
+}

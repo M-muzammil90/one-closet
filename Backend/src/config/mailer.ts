@@ -25,7 +25,7 @@ export function getTransporter() {
 export async function sendMail(opts: { to: string; subject: string; html: string; text?: string }) {
   const t = getTransporter();
   if (!t) {
-    throw new AppError(503, 'Email service is not configured. Set SMTP_* variables in backend .env.', 'EMAIL_NOT_CONFIGURED');
+    throw new AppError(503, 'Email service is temporarily unavailable.', 'EMAIL_NOT_CONFIGURED');
   }
   try {
     const info = await t.sendMail({
@@ -42,6 +42,7 @@ export async function sendMail(opts: { to: string; subject: string; html: string
     return info;
   } catch (err: any) {
     if (err instanceof AppError) throw err;
-    throw new AppError(502, `Email delivery failed: ${err?.message || 'SMTP error'}`, 'EMAIL_DELIVERY_FAILED');
+    console.error('[mail] delivery failed', err?.message || err);
+    throw new AppError(502, 'Email delivery failed. Please try again later.', 'EMAIL_DELIVERY_FAILED');
   }
 }
