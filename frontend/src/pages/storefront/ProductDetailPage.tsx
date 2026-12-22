@@ -171,12 +171,12 @@ export function ProductDetailPage() {
       <div className="mz-container py-20 text-center">
         <Seo title="Product Not Found" description="This garment is not currently available." noindex />
         <h1 className="font-display text-2xl font-medium text-[#171717]">Product not found</h1>
-        <p className="mt-2 text-sm text-[#666663]">
+        <p className="mt-2 text-sm text-[#1F1F1F]">
           This garment is not currently available in the store.
         </p>
         <Link
           to="/shop"
-          className="mt-6 inline-flex h-10 items-center bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#343B2E]"
+          className="mt-6 inline-flex h-10 items-center bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]"
         >
           Return to Shop
         </Link>
@@ -340,8 +340,8 @@ export function ProductDetailPage() {
         jsonLd={productJsonLd}
       />
       {/* Breadcrumb */}
-      <div className="border-b border-[#E8E8E5]">
-        <div className="mz-container flex h-11 items-center gap-2 overflow-x-auto text-xs text-[#666663] whitespace-nowrap">
+      <div className="border-b border-[#E8E3DC]">
+        <div className="mz-container flex h-11 items-center gap-2 overflow-x-auto text-xs text-[#77736D] whitespace-nowrap">
           <Link to="/" className="hover:text-[#171717]">Home</Link>
           <span>/</span>
           <Link
@@ -379,10 +379,10 @@ export function ProductDetailPage() {
                       onClick={() => setActiveImageIdx(idx)}
                       aria-label={`View image ${idx + 1}`}
                       className={cn(
-                        'h-20 w-16 shrink-0 overflow-hidden rounded-lg border bg-[#F5F5F2] transition-all sm:h-24 sm:w-full',
+                        'h-20 w-16 shrink-0 overflow-hidden rounded-lg border bg-[#ffffff] transition-all sm:h-24 sm:w-full',
                         idx === activeImageIdx
                           ? 'border-[#171717] ring-1 ring-[#171717]'
-                          : 'border-[#E8E8E5] opacity-75 hover:opacity-100'
+                          : 'border-[#E8E3DC] opacity-75 hover:opacity-100'
                       )}
                     >
                       <BrandImage
@@ -396,8 +396,8 @@ export function ProductDetailPage() {
                 </div>
               )}
 
-              {/* Primary Image â€” fixed height per breakpoint across all devices */}
-              <div className="group relative h-[360px] w-full flex-1 overflow-hidden rounded-xl border border-[#E8E8E5] bg-[#F5F5F2] sm:h-[440px] md:h-[480px] lg:h-[520px]">
+              {/* Primary Image — fixed height per breakpoint across all devices */}
+              <div className="group relative h-[380px] w-full shrink-0 overflow-hidden rounded-xl border border-[#E8E3DC] bg-[#ffffff] sm:h-[440px] sm:flex-1 md:h-[480px] lg:h-[520px]">
                 <button
                   type="button"
                   onClick={() => {
@@ -433,7 +433,7 @@ export function ProductDetailPage() {
                         );
                       }}
                       aria-label="Previous product image"
-                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8E8E5] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
+                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8E3DC] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -444,7 +444,7 @@ export function ProductDetailPage() {
                         setActiveImageIdx((i) => (i + 1) % product.images.length);
                       }}
                       aria-label="Next product image"
-                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8E8E5] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
+                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8E3DC] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -461,7 +461,7 @@ export function ProductDetailPage() {
                     setZoomOpen(true);
                   }}
                   aria-label="Open full-screen zoom"
-                  className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E8E5] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
+                  className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E3DC] bg-white/90 text-[#171717] shadow-sm transition-colors hover:bg-white"
                 >
                   <ZoomIn className="h-4 w-4" />
                 </button>
@@ -471,24 +471,24 @@ export function ProductDetailPage() {
 
           {/* Right: Contiguous Purchase Module */}
           <div className="lg:col-span-6 lg:sticky lg:top-24">
-            <div className="rounded-xl border border-[#E8E8E5] bg-white p-5 sm:p-7 space-y-6">
+            <div className="rounded-xl border border-[#E8E3DC] bg-white p-5 sm:p-7 space-y-6">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-[#666663]">
+                  <p className="text-xs text-[#1F1F1F]">
                     <span className="capitalize">{product.department}</span>
                     {category && (
                       <>
-                        <span className="mx-1.5">Â·</span>
+                        <span className="mx-1.5">·</span>
                         <span>{category.name}</span>
                       </>
                     )}
-                    <span className="mx-1.5">Â·</span>
+                    <span className="mx-1.5">·</span>
                     <span>{product.fit}</span>
                   </p>
                   {averageRating && (
                     <a
                       href="#product-reviews"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#F5F5F2] px-2.5 py-1 text-[11px] font-medium text-[#171717] tabular-nums hover:bg-[#ECECE7]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#ffffff] px-2.5 py-1 text-[11px] font-medium text-[#171717] tabular-nums hover:bg-[#E8E3DC]"
                     >
                       <Star className="h-3 w-3 fill-[#171717] text-[#171717]" />
                       {averageRating} ({approvedReviews.length})
@@ -509,17 +509,17 @@ export function ProductDetailPage() {
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center rounded-full border border-[#E8E8E5] bg-[#F5F5F2]/70 px-2.5 py-1 text-[11px] text-[#444441]">
+                  <span className="inline-flex items-center rounded-full border border-[#E8E3DC] bg-[#ffffff]/70 px-2.5 py-1 text-[11px] text-[#444441]">
                     {product.fabric}
                   </span>
-                  <span className="inline-flex items-center rounded-full border border-[#E8E8E5] bg-[#F5F5F2]/70 px-2.5 py-1 text-[11px] text-[#444441]">
+                  <span className="inline-flex items-center rounded-full border border-[#E8E3DC] bg-[#ffffff]/70 px-2.5 py-1 text-[11px] text-[#444441]">
                     {product.fit} Fit
                   </span>
                 </div>
               </div>
 
               {/* Color Selection */}
-              <div className="border-t border-[#E8E8E5] pt-5">
+              <div className="border-t border-[#E8E3DC] pt-5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-[#171717]">
                     Color: <span className="font-normal text-[#444441]">{selectedColor}</span>
@@ -551,7 +551,7 @@ export function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs text-[#343B2E] underline underline-offset-4 hover:text-[#171717]"
+                    className="inline-flex items-center gap-1 text-xs text-[#111111] underline underline-offset-4 hover:text-[#171717]"
                   >
                     <Ruler className="h-3.5 w-3.5" />
                     Size Guide
@@ -576,8 +576,8 @@ export function ProductDetailPage() {
                           active
                             ? 'border-[#171717] bg-[#171717] text-white'
                             : inStock
-                            ? 'border-[#E8E8E5] text-[#171717] hover:border-[#171717]'
-                            : 'border-[#F0F0EC] bg-[#F9F9F7] text-[#B5B5AE] line-through cursor-not-allowed'
+                            ? 'border-[#E8E3DC] text-[#171717] hover:border-[#171717]'
+                            : 'border-[#E8E3DC] bg-[#F9F9F7] text-[#B5B5AE] line-through cursor-not-allowed'
                         )}
                       >
                         {size}
@@ -590,7 +590,7 @@ export function ProductDetailPage() {
                 )}
 
                 {/* Availability & SKU */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#666663]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#1F1F1F]">
                   <span>
                     {selectedVariant
                       ? selectedVariant.stock === 0
@@ -611,12 +611,12 @@ export function ProductDetailPage() {
               {/* Quantity & Actions */}
               <div className="space-y-3 pt-1">
                 <div className="flex items-stretch gap-2 sm:gap-3">
-                  <div className="inline-flex h-12 shrink-0 items-center border border-[#E8E8E5]">
+                  <div className="inline-flex h-12 shrink-0 items-center border border-[#E8E3DC]">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      className="flex h-full w-9 items-center justify-center text-[#171717] hover:bg-[#F5F5F2] sm:w-10"
+                      className="flex h-full w-9 items-center justify-center text-[#171717] hover:bg-[#ffffff] sm:w-10"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -628,7 +628,7 @@ export function ProductDetailPage() {
                       onClick={() => setQuantity((q) => Math.min(Math.max(1, maxStock), q + 1))}
                       aria-label="Increase quantity"
                       disabled={maxStock <= quantity}
-                      className="flex h-full w-9 items-center justify-center text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-35 sm:w-10"
+                      className="flex h-full w-9 items-center justify-center text-[#171717] hover:bg-[#ffffff] disabled:opacity-35 sm:w-10"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -638,7 +638,7 @@ export function ProductDetailPage() {
                     type="button"
                     onClick={handleAddToBag}
                     disabled={addingToBag || Boolean(selectedSize && maxStock === 0)}
-                    className="inline-flex h-12 min-w-0 flex-1 items-center justify-center bg-[#171717] px-3 text-xs font-medium tracking-wide text-white transition-colors hover:bg-[#343B2E] disabled:bg-[#A8A8A0] disabled:cursor-not-allowed sm:px-6"
+                    className="inline-flex h-12 min-w-0 flex-1 items-center justify-center bg-[#171717] px-3 text-xs font-medium tracking-wide text-white transition-colors hover:bg-[#8C7258] disabled:bg-[#A8A8A0] disabled:cursor-not-allowed sm:px-6"
                   >
                     <ButtonLoader loading={addingToBag} loadingText="Adding to Bagâ€¦">
                       {selectedSize && maxStock === 0 ? 'Out of Stock' : 'Add to Bag'}
@@ -653,7 +653,7 @@ export function ProductDetailPage() {
                     }}
                     aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                     aria-pressed={isWishlisted}
-                    className="flex h-12 w-11 shrink-0 items-center justify-center border border-[#E8E8E5] text-[#171717] transition-colors hover:border-[#171717] sm:w-12"
+                    className="flex h-12 w-11 shrink-0 items-center justify-center border border-[#E8E3DC] text-[#171717] transition-colors hover:border-[#171717] sm:w-12"
                   >
                     <Heart
                       className={cn('h-4 w-4', isWishlisted && 'fill-[#171717]')}
@@ -662,14 +662,14 @@ export function ProductDetailPage() {
                   </button>
                 </div>
 
-                <p className="text-xs text-[#666663]">
+                <p className="text-xs text-[#1F1F1F]">
                   Complimentary shipping over {formatPrice(settings.freeShippingThreshold, settings)} ·
                   Cash on Delivery available · Verified stock
                 </p>
               </div>
 
               {/* Accordions */}
-              <div className="divide-y divide-[#E8E8E5] border-y border-[#E8E8E5]">
+              <div className="divide-y divide-[#E8E3DC] border-y border-[#E8E3DC]">
                 {(
                   [
                     {
@@ -723,7 +723,7 @@ export function ProductDetailPage() {
                         <span>{item.label}</span>
                         <ChevronDown
                           className={cn(
-                            'h-4 w-4 text-[#666663] transition-transform duration-150',
+                            'h-4 w-4 text-[#77736D] transition-transform duration-150',
                             isOpen && 'rotate-180'
                           )}
                         />
@@ -739,11 +739,11 @@ export function ProductDetailPage() {
       </section>
 
       {/* Customer Reviews */}
-      <section id="product-reviews" className="mz-section border-t border-[#E8E8E5] bg-[#FAFAF8]">
+      <section id="product-reviews" className="mz-section border-t border-[#E8E3DC] bg-[#F5F5F5]">
         <div className="mz-container">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E8E8E5] pb-5">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E8E3DC] pb-5">
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#626B55]">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6B6B6B]">
                 Customer Feedback
               </p>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">
@@ -751,7 +751,7 @@ export function ProductDetailPage() {
                   Product Reviews
                 </h2>
                 {averageRating && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E8E5] bg-white px-3 py-1 text-xs font-medium text-[#171717] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E3DC] bg-white px-3 py-1 text-xs font-medium text-[#171717] tabular-nums">
                     <Star className="h-3.5 w-3.5 fill-[#171717] text-[#171717]" />
                     {averageRating} / 5 ({approvedReviews.length}{' '}
                     {approvedReviews.length === 1 ? 'review' : 'reviews'})
@@ -778,10 +778,10 @@ export function ProductDetailPage() {
           </div>
 
           {!user && reviewAuthPrompt && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8E8E5] bg-white p-5">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8E3DC] bg-white p-5">
               <div>
                 <p className="text-sm font-medium text-[#171717]">Sign in to leave a review</p>
-                <p className="mt-1 text-xs text-[#666663]">
+                <p className="mt-1 text-xs text-[#1F1F1F]">
                   Please sign in or create a customer account to submit feedback for moderation.
                 </p>
               </div>
@@ -789,13 +789,13 @@ export function ProductDetailPage() {
                 <Link
                   to="/login"
                   state={{ from: location.pathname }}
-                  className="inline-flex h-9 items-center rounded-full bg-[#171717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"
+                  className="inline-flex h-9 items-center rounded-full bg-[#171717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#8C7258]"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
-                  className="inline-flex h-9 items-center rounded-full border border-[#D4D6CE] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"
+                  className="inline-flex h-9 items-center rounded-full border border-[#E8E3DC] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"
                 >
                   Create Account
                 </Link>
@@ -804,7 +804,7 @@ export function ProductDetailPage() {
           )}
 
           {reviewSubmittedNotice && (
-            <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#CBD3C2] bg-[#F1F4EE] px-4 py-3 text-xs text-[#343B2E]">
+            <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#E8E3DC] bg-[#ffffff] px-4 py-3 text-xs text-[#111111]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
                 Thank you — your review has been submitted and will appear after Admin approval.
@@ -845,13 +845,13 @@ export function ProductDetailPage() {
                   setSubmittingReview(false);
                 }
               }}
-              className="mt-6 space-y-4 rounded-xl border border-[#E8E8E5] bg-white p-5 sm:p-6"
+              className="mt-6 space-y-4 rounded-xl border border-[#E8E3DC] bg-white p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-display text-sm font-medium text-[#171717]">
                   Write a Review
                 </h3>
-                <span className="text-[11px] text-[#666663]">
+                <span className="text-[11px] text-[#1F1F1F]">
                   Reviews appear on the storefront once approved by our team
                 </span>
               </div>
@@ -872,7 +872,7 @@ export function ProductDetailPage() {
                     type="text"
                     value={user?.name || reviewName}
                     disabled
-                    className="mz-input bg-[#F5F5F2] text-[#666663]"
+                    className="mz-input bg-[#ffffff] text-[#1F1F1F]"
                   />
                 </div>
                 <div>
@@ -896,7 +896,7 @@ export function ProductDetailPage() {
                         />
                       </button>
                     ))}
-                    <span className="ml-2 text-xs text-[#666663] tabular-nums">
+                    <span className="ml-2 text-xs text-[#77736D] tabular-nums">
                       {reviewRating} / 5
                     </span>
                   </div>
@@ -932,7 +932,7 @@ export function ProductDetailPage() {
               <button
                 type="submit"
                 disabled={submittingReview}
-                className="inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60"
+                className="inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258] disabled:opacity-60"
               >
                 <ButtonLoader loading={submittingReview} loadingText="Submittingâ€¦">
                   Submit Review for Approval
@@ -944,7 +944,7 @@ export function ProductDetailPage() {
           {approvedReviews.length === 0 ? (
             <div className="mt-6 rounded-xl border border-dashed border-[#D8D8D2] bg-white p-8 text-center">
               <p className="text-sm font-medium text-[#171717]">No approved reviews yet</p>
-              <p className="mt-1 text-xs text-[#666663]">
+              <p className="mt-1 text-xs text-[#1F1F1F]">
                 Share your experience with fit, fabric, and craftsmanship. Approved reviews also appear on our storefront.
               </p>
             </div>
@@ -953,7 +953,7 @@ export function ProductDetailPage() {
               {approvedReviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="flex flex-col justify-between rounded-xl border border-[#E8E8E5] bg-white p-5"
+                  className="flex flex-col justify-between rounded-xl border border-[#E8E3DC] bg-white p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -969,7 +969,7 @@ export function ProductDetailPage() {
                         ))}
                       </div>
                       {rev.verifiedPurchase && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#CBD3C2] bg-[#F1F4EE] px-2.5 py-0.5 text-[10px] font-medium text-[#343B2E]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E8E3DC] bg-[#ffffff] px-2.5 py-0.5 text-[10px] font-medium text-[#111111]">
                           <CheckCircle2 className="h-3 w-3" />
                           Verified Buyer
                         </span>
@@ -978,7 +978,7 @@ export function ProductDetailPage() {
                     <h3 className="mt-3 text-sm font-medium text-[#171717]">{rev.title}</h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#444441]">{rev.comment}</p>
                   </div>
-                  <p className="mt-4 border-t border-[#F0F0EC] pt-3 text-[11px] text-[#666663]">
+                  <p className="mt-4 border-t border-[#E8E3DC] pt-3 text-[11px] text-[#1F1F1F]">
                     {rev.customerName} · {formatShortDate(rev.createdAt)}
                   </p>
                 </article>
@@ -990,7 +990,7 @@ export function ProductDetailPage() {
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (
-        <section className="mz-section border-t border-[#E8E8E5]">
+        <section className="mz-section border-t border-[#E8E3DC]">
           <div className="mz-container">
             <h2 className="mb-6 font-display text-xl font-medium text-[#171717] md:text-2xl">
               Related Pieces
@@ -1005,10 +1005,10 @@ export function ProductDetailPage() {
       )}
 
       {/* Mobile sticky buy bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[#E8E8E5] bg-white px-4 py-2.5 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[#E8E3DC] bg-white px-4 py-2.5 lg:hidden">
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-[#171717]">{product.title}</p>
-          <p className="text-xs text-[#666663] tabular-nums">
+          <p className="text-xs text-[#77736D] tabular-nums">
             {formatPrice(activePrice, settings)}
             {selectedSize ? ` · ${selectedSize}` : ''}
           </p>
@@ -1016,7 +1016,7 @@ export function ProductDetailPage() {
         <button
           type="button"
           onClick={handleAddToBag}
-          className="h-10 shrink-0 bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#343B2E]"
+          className="h-10 shrink-0 bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#8C7258]"
         >
           Add to Bag
         </button>
@@ -1059,7 +1059,7 @@ export function ProductDetailPage() {
               type="button"
               onClick={() => setZoomedIn((z) => !z)}
               className={cn(
-                'overflow-hidden bg-[#F5F5F2] transition-transform duration-300',
+                'overflow-hidden bg-[#ffffff] transition-transform duration-300',
                 zoomedIn
                   ? 'h-[120vh] w-auto cursor-zoom-out'
                   : 'h-[78vh] w-auto max-w-full cursor-zoom-in'

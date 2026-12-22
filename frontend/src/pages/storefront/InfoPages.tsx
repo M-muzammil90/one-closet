@@ -26,9 +26,9 @@ export function AboutPage() {
           ],
         }}
       />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-10 md:py-14">
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-10 md:py-14">
         <div className="mz-container max-w-3xl">
-          <p className="text-xs font-medium text-[#626B55]">About {brandName}</p>
+          <p className="text-xs font-medium text-[#6B6B6B]">About {brandName}</p>
           <h1 className="mt-2 font-display text-3xl font-medium leading-tight tracking-[-0.015em] text-[#171717] md:text-5xl">
             Contemporary clothing grounded in proportion and restraint
           </h1>
@@ -42,14 +42,14 @@ export function AboutPage() {
 
       <section className="mz-section">
         <div className="mz-container grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-          <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F2] lg:col-span-8 lg:aspect-auto">
+          <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F5] lg:col-span-8 lg:aspect-auto">
             <BrandImage
               src={STUDIO_ASSETS.brandBanner}
               alt={`${brandName} editorial silhouettes on a stone terrace`}
               preset="center"
             />
           </div>
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E8E8E5] bg-[#F5F5F2]/60 p-6 lg:col-span-4 lg:p-8">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/60 p-6 lg:col-span-4 lg:p-8">
             <div className="space-y-6">
               <div>
                 <h2 className="font-display text-lg font-medium text-[#171717]">
@@ -60,7 +60,7 @@ export function AboutPage() {
                   and muted olive so pieces pair naturally without effort.
                 </p>
               </div>
-              <div className="border-t border-[#E8E8E5] pt-5">
+              <div className="border-t border-[#E8E3DC] pt-5">
                 <h2 className="font-display text-lg font-medium text-[#171717]">
                   02. Honest Structure
                 </h2>
@@ -69,7 +69,7 @@ export function AboutPage() {
                   twill, each fabric is selected to hold its silhouette through everyday wear.
                 </p>
               </div>
-              <div className="border-t border-[#E8E8E5] pt-5">
+              <div className="border-t border-[#E8E3DC] pt-5">
                 <h2 className="font-display text-lg font-medium text-[#171717]">
                   03. Balanced Fit
                 </h2>
@@ -81,7 +81,7 @@ export function AboutPage() {
             </div>
             <Link
               to="/shop"
-              className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"
+              className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258]"
             >
               Explore the Catalog
             </Link>
@@ -103,7 +103,7 @@ export function SizeGuidePage() {
         description="Flat garment measurements in centimeters and inches to help choose the right fit."
         canonicalPath="/size-guide"
       />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-medium text-[#171717]">Size Guide</h1>
@@ -111,13 +111,13 @@ export function SizeGuidePage() {
               Flat garment measurements synced directly with the Admin Size Guide Manager.
             </p>
           </div>
-          <div className="flex rounded-full border border-[#E8E8E5] bg-white p-0.5 text-xs">
+          <div className="flex rounded-full border border-[#E8E3DC] bg-white p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setUnit('cm')}
               className={cn(
                 'rounded-full px-3.5 py-1.5 transition-colors',
-                unit === 'cm' ? 'bg-[#171717] font-medium text-white' : 'text-[#666663]'
+                unit === 'cm' ? 'bg-[#171717] font-medium text-white' : 'text-[#77736D]'
               )}
             >
               Centimeters (cm)
@@ -127,7 +127,7 @@ export function SizeGuidePage() {
               onClick={() => setUnit('in')}
               className={cn(
                 'rounded-full px-3.5 py-1.5 transition-colors',
-                unit === 'in' ? 'bg-[#171717] font-medium text-white' : 'text-[#666663]'
+                unit === 'in' ? 'bg-[#171717] font-medium text-white' : 'text-[#77736D]'
               )}
             >
               Inches (in)
@@ -142,12 +142,12 @@ export function SizeGuidePage() {
             <div key={guide.id} className="space-y-3">
               <div>
                 <h2 className="font-display text-xl font-medium text-[#171717]">{guide.title}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-[#666663]">{guide.fitNote}</p>
+                <p className="mt-1 max-w-2xl text-sm text-[#1F1F1F]">{guide.fitNote}</p>
               </div>
-              <div className="overflow-x-auto rounded-2xl border border-[#E8E8E5]">
+              <div className="overflow-x-auto rounded-2xl border border-[#E8E3DC]">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E8E8E5] bg-[#F5F5F2] text-xs font-medium text-[#444441]">
+                    <tr className="border-b border-[#E8E3DC] bg-[#F5F5F5] text-xs font-medium text-[#444441]">
                       <th className="px-4 py-3">Size</th>
                       {guide.columns.map((col) => (
                         <th key={col.key} className="px-4 py-3 text-right tabular-nums">
@@ -156,9 +156,9 @@ export function SizeGuidePage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E8E5]">
+                  <tbody className="divide-y divide-[#E8E3DC]">
                     {guide.rows.map((row) => (
-                      <tr key={row.size} className="hover:bg-[#F5F5F2]/40">
+                      <tr key={row.size} className="hover:bg-[#F5F5F5]/40">
                         <td className="px-4 py-2.5 font-medium text-[#171717]">{row.size}</td>
                         {guide.columns.map((col) => {
                           const raw = row.measurements[col.key] ?? 0;
@@ -226,26 +226,26 @@ export function ContactPage() {
             <p className="text-sm leading-relaxed text-[#444441]">
               Reach out for sizing assistance, order inquiries, or wholesale conversations.
             </p>
-            <dl className="space-y-3 border-t border-[#E8E8E5] pt-4 text-sm">
+            <dl className="space-y-3 border-t border-[#E8E3DC] pt-4 text-sm">
               <div>
-                <dt className="text-xs text-[#666663]">Email</dt>
+                <dt className="text-xs text-[#1F1F1F]">Email</dt>
                 <dd className="text-[#171717]">{settings.contactEmail}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#666663]">Phone</dt>
+                <dt className="text-xs text-[#1F1F1F]">Phone</dt>
                 <dd className="text-[#171717]">{settings.contactPhone}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#666663]">Studio</dt>
+                <dt className="text-xs text-[#1F1F1F]">Studio</dt>
                 <dd className="text-[#171717]">{settings.studioCity}</dd>
               </div>
               <div>
-                <dt className="text-xs text-[#666663]">Hours</dt>
+                <dt className="text-xs text-[#1F1F1F]">Hours</dt>
                 <dd className="text-[#171717]">{settings.supportHours}</dd>
               </div>
               {(settings.instagramHandle || settings.tiktokHandle) && (
                 <div>
-                  <dt className="text-xs text-[#666663]">Social</dt>
+                  <dt className="text-xs text-[#1F1F1F]">Social</dt>
                   <dd className="text-[#171717]">
                     {settings.instagramHandle ? `Instagram ${settings.instagramHandle}` : ''}
                     {settings.instagramHandle && settings.tiktokHandle ? ' · ' : ''}
@@ -256,8 +256,8 @@ export function ContactPage() {
             </dl>
           </div>
           <div className="md:col-span-7">
-            <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-[#E8E8E5] bg-white p-5 sm:p-6">
-              <p className="text-xs text-[#666663]">
+            <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-[#E8E3DC] bg-white p-5 sm:p-6">
+              <p className="text-xs text-[#1F1F1F]">
                 Send us an inquiry and our team will respond by email.
               </p>
               {error && (
@@ -266,7 +266,7 @@ export function ContactPage() {
                 </div>
               )}
               {sent && (
-                <div className="rounded-lg border border-[#CBD3C2] bg-[#F1F4EE] px-4 py-3 text-xs text-[#343B2E]">
+                <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] px-4 py-3 text-xs text-[#111111]">
                   Thank you — your message has been received.
                 </div>
               )}
@@ -311,7 +311,7 @@ export function ContactPage() {
               <button
                 type="submit"
                 disabled={sending}
-                className="h-11 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60"
+                className="h-11 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258] disabled:opacity-60"
               >
                 {sending ? 'Sending…' : 'Send Message'}
               </button>
@@ -334,8 +334,8 @@ export function FAQPage() {
   return (
     <div className="bg-white">
       <Seo title="FAQ" description="Answers to common ZEVRANO questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Help</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Frequently Asked Questions</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl space-y-4">{faqs.map(([q,a]) => (<div key={q} className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-5"><h2 className="text-sm font-medium text-[#171717]">{q}</h2><p className="mt-2 text-sm leading-relaxed text-[#444441]">{a}</p></div>))}</div></section>
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Help</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Frequently Asked Questions</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl space-y-4">{faqs.map(([q,a]) => (<div key={q} className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-5"><h2 className="text-sm font-medium text-[#171717]">{q}</h2><p className="mt-2 text-sm leading-relaxed text-[#444441]">{a}</p></div>))}</div></section>
     </div>
   );
 }
@@ -344,8 +344,8 @@ export function ShippingPolicyPage() {
   return (
     <div className="bg-white">
       <Seo title="Shipping Policy" description="ZEVRANO shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." canonicalPath="/shipping-policy" />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping Policy</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>ZEVRANO ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping Policy</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>ZEVRANO ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
     </div>
   );
 }
@@ -354,8 +354,8 @@ export function ReturnsPage() {
   return (
     <div className="bg-white">
       <Seo title="Returns & Exchanges" description="ZEVRANO returns and exchanges policy for orders placed online." canonicalPath="/returns" />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Returns &amp; Exchanges</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact ZEVRANO support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Returns &amp; Exchanges</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact ZEVRANO support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
     </div>
   );
 }
@@ -364,8 +364,8 @@ export function TermsPage() {
   return (
     <div className="bg-white">
       <Seo title="Terms & Conditions" description="ZEVRANO terms and conditions for using our website and placing orders." canonicalPath="/terms" />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Terms &amp; Conditions</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using ZEVRANO, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. ZEVRANO may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Legal</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Terms &amp; Conditions</h1></div></section>
+      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using ZEVRANO, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. ZEVRANO may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
     </div>
   );
 }
@@ -374,14 +374,14 @@ export function PrivacyPolicyPage() {
   return (
     <div className="bg-white">
       <Seo title="Privacy Policy" description="How ZEVRANO collects and uses personal information for orders, accounts, and support." canonicalPath="/privacy-policy" />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
         <div className="mz-container">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Legal</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Legal</p>
           <h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Privacy Policy</h1>
         </div>
       </section>
       <section className="mz-section">
-        <div className="mz-container max-w-3xl rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
+        <div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
           <p>ZEVRANO collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
           <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; ZEVRANO does not collect card details on this website.</p>
           <p>We do not sell your personal information. Service providers used for hosting, email delivery, and media storage process data only as needed to operate the store.</p>

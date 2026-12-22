@@ -1,7 +1,11 @@
+import fs from 'fs';
+import path from 'path';
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/http.js';
+
+const EMAIL_LOGO_PATH = path.resolve(process.cwd(), 'assets', 'zavreno-email-logo.jpg');
 
 let transporter: Transporter | null = null;
 
@@ -28,12 +32,17 @@ export async function sendMail(opts: { to: string; subject: string; html: string
     throw new AppError(503, 'Email service is temporarily unavailable.', 'EMAIL_NOT_CONFIGURED');
   }
   try {
+    const attachments =
+      opts.html.includes('cid:zavreno-email-logo') && fs.existsSync(EMAIL_LOGO_PATH)
+        ? [{ filename: 'zavreno-logo.jpg', path: EMAIL_LOGO_PATH, cid: 'zavreno-email-logo' }]
+        : undefined;
     const info = await t.sendMail({
       from: env.EMAIL_FROM,
       to: opts.to,
       subject: opts.subject,
       html: opts.html,
       text: opts.text,
+      ...(attachments ? { attachments } : {}),
     });
     const accepted = Array.isArray(info.accepted) ? info.accepted : [];
     if (!accepted.length) {

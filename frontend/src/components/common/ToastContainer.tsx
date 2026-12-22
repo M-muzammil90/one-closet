@@ -21,7 +21,7 @@ export function ToastContainer() {
             toast.tone === 'error'
               ? 'border-[#8B2E2E] bg-[#171717] text-white'
               : toast.tone === 'olive'
-              ? 'border-[#343B2E] bg-[#343B2E] text-white'
+              ? 'border-[#8C7258] bg-[#8C7258] text-white'
               : 'border-[#171717] bg-[#171717] text-white'
           )}
         >

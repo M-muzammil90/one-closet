@@ -125,10 +125,10 @@ export function CollectionSlider({
     >
       <div className="mz-container">
         {/* Clean Editorial Header */}
-        <div className="mb-5 flex flex-col gap-3 border-b border-[#E8E8E5] pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-5 flex flex-col gap-3 border-b border-[#E8E3DC] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {eyebrow && (
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">
                 {eyebrow}
               </p>
             )}
@@ -141,9 +141,9 @@ export function CollectionSlider({
             {buttonText && (
               <Link
                 to={previewMode ? '#' : getSafeLink(buttonLink)}
-                className="group inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#171717] transition-colors hover:text-[#343B2E] whitespace-nowrap shrink-0"
+                className="group inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#171717] transition-colors hover:text-[#111111] whitespace-nowrap shrink-0"
               >
-                <span className="border-b border-[#171717]/40 pb-0.5 transition-colors group-hover:border-[#343B2E]">
+                <span className="border-b border-[#171717]/40 pb-0.5 transition-colors group-hover:border-[#8C7258]">
                   {buttonText}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -156,7 +156,7 @@ export function CollectionSlider({
                   type="button"
                   onClick={goPrev}
                   aria-label="Previous collection"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4D6CE] bg-white text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#171717] hover:text-white sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E3DC] bg-white text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#171717] hover:text-white sm:h-9 sm:w-9"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -164,7 +164,7 @@ export function CollectionSlider({
                   type="button"
                   onClick={goNext}
                   aria-label="Next collection"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4D6CE] bg-white text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#171717] hover:text-white sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E8E3DC] bg-white text-[#171717] transition-colors hover:border-[#171717] hover:bg-[#171717] hover:text-white sm:h-9 sm:w-9"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -189,13 +189,13 @@ export function CollectionSlider({
                 }}
                 to={previewMode ? '#' : `/collections/${col.slug}`}
                 className={cn(
-                  'group flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#E8E8E5] bg-white shadow-[0_10px_24px_-20px_rgba(23,23,23,0.22)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#D4D6CE] hover:shadow-[0_18px_32px_-20px_rgba(23,23,23,0.32)]',
+                  'group flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#E8E3DC] bg-white shadow-[0_10px_24px_-20px_rgba(23,23,23,0.22)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#E8E3DC] hover:shadow-[0_18px_32px_-20px_rgba(23,23,23,0.32)]',
                   previewMode
                     ? 'w-[68%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
                     : 'w-[72%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
                 )}
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECECE7]">
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E8E3DC]">
                   <BrandImage
                     src={col.image}
                     fallbackSrc={STUDIO_ASSETS.womenEditorial}
@@ -206,26 +206,26 @@ export function CollectionSlider({
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between border-t border-[#ECECE7] bg-white p-3.5 sm:p-4">
+                <div className="flex flex-1 flex-col justify-between border-t border-[#E8E3DC] bg-white p-3.5 sm:p-4">
                   <div>
-                    <p className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-[#626B55]">
+                    <p className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-[#6B6B6B]">
                       {col.subtitle || 'Curated Capsule'}
                     </p>
                     <h3 className="mt-1 truncate font-display text-sm font-semibold tracking-[-0.01em] text-[#171717] sm:text-[15px]">
                       {col.title}
                     </h3>
                     {col.description && (
-                      <p className="mt-1 line-clamp-1 text-xs text-[#666663]">
+                      <p className="mt-1 line-clamp-1 text-xs text-[#1F1F1F]">
                         {col.description}
                       </p>
                     )}
                   </div>
 
                   <div className="mt-3 flex items-center justify-between border-t border-[#F3F3EF] pt-2.5">
-                    <span className="text-[11px] font-medium text-[#666663] tabular-nums">
+                    <span className="text-[11px] font-medium text-[#77736D] tabular-nums">
                       {pieceCount > 0 ? `${pieceCount} ${pieceCount === 1 ? 'Piece' : 'Pieces'}` : 'Seasonal Edit'}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#171717] transition-colors group-hover:text-[#343B2E]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#171717] transition-colors group-hover:text-[#111111]">
                       Explore
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
@@ -254,7 +254,7 @@ export function CollectionSlider({
                       'h-1.5 rounded-full transition-all duration-200',
                       active
                         ? 'w-6 bg-[#171717]'
-                        : 'w-2 bg-[#D4D6CE] hover:bg-[#888885]'
+                        : 'w-2 bg-[#E8E3DC] hover:bg-[#888885]'
                     )}
                   />
                 );

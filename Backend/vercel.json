@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "dist/**",
+      "includeFiles": "{dist,assets}/**",
       "maxDuration": 30
     }
   },

@@ -368,7 +368,8 @@ export interface DemoUser {
 }
 
 export interface CartItem {
-  key: string; // productId::color::size
+  key: string; // server cart item id (legacy carts may use productId::color::size)
+  variantId?: string;
   productId: string;
   title: string;
   slug: string;
@@ -386,6 +387,8 @@ export interface CartItem {
 export interface SiteSettings {
   brandName: string;
   tagline: string;
+  logo?: string;
+  logoText?: string;
   announcementEnabled: boolean;
   announcementText: string;
   announcementLink: string;

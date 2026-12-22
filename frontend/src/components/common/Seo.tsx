@@ -18,7 +18,9 @@ const configuredSiteUrl =
 const SITE_URL = (
   configuredSiteUrl || (typeof window === 'undefined' ? '' : window.location.origin)
 ).replace(/\/+$/, '');
-const DEFAULT_IMAGE = SITE_URL ? `${SITE_URL}/assets/zevrano-logo.png` : '/assets/zevrano-logo.png';
+const DEFAULT_IMAGE = SITE_URL
+  ? `${SITE_URL}/assets/brand/zavreno-logo-primary.png`
+  : '/assets/brand/zavreno-logo-primary.png';
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
   let el = document.head.querySelector(selector) as HTMLMetaElement | null;

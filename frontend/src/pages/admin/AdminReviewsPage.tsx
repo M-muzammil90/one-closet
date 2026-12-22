@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { BadgeCheck, Star, Trash2 } from 'lucide-react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useShopStore } from '../../store/useShopStore';
 import type { ReviewStatus } from '../../types';
-import { formatShortDate } from '../../utils/format';
+import { cn, formatShortDate } from '../../utils/format';
 import { getErrorMessage } from '../../services/api';
 
 export function AdminReviewsPage() {
@@ -18,56 +18,78 @@ export function AdminReviewsPage() {
   const filtered = reviews.filter((r) => (filter === 'all' ? true : r.status === filter));
   const getProductTitle = (rev: (typeof reviews)[number]) =>
     rev.productTitle || products.find((p) => p.id === rev.productId)?.title || 'Product';
+  const countFor = (st: 'all' | ReviewStatus) =>
+    st === 'all' ? reviews.length : reviews.filter((r) => r.status === st).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-neutral-800">
       <div>
-        <h1 className="font-display text-2xl font-medium text-[#171717]">Reviews Moderation</h1>
-        <p className="mt-1 text-sm text-[#666663]">
+        <h1 className="font-display text-2xl font-semibold">Reviews Moderation</h1>
+        <p className="mt-1 max-w-2xl text-sm text-neutral-500">
           Approve, reject, or delete customer product reviews. Approved reviews display on storefront product pages.
         </p>
       </div>
 
-      <div className="flex gap-1 border border-[#E8E8E5] bg-[#F5F5F2] p-0.5 text-xs w-fit">
+      <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 text-xs">
         {(['all', 'pending', 'approved', 'hidden'] as const).map((st) => (
           <button
             key={st}
             type="button"
             onClick={() => setFilter(st)}
-            className={`px-3 py-1.5 capitalize ${
-              filter === st ? 'bg-white font-medium text-[#171717]' : 'text-[#666663]'
-            }`}
+            aria-pressed={filter === st}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-3 py-1.5 capitalize transition-colors',
+              filter === st ? 'bg-white font-medium shadow-sm' : 'text-neutral-500 hover:text-neutral-800'
+            )}
           >
-            {st}
+            {st === 'hidden' ? 'Rejected' : st}
+            <span className="tabular-nums text-neutral-400">{countFor(st)}</span>
           </button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#E6E6E1] bg-white py-12 text-center text-sm text-[#666663] shadow-xs">
+        <div className="rounded-xl border border-dashed border-neutral-300 py-14 text-center text-sm text-neutral-500">
           No reviews in this queue.
         </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((rev) => (
-            <div key={rev.id} className="rounded-2xl border border-[#E6E6E1] bg-white p-5 shadow-xs">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs text-[#666663]">
-                    {getProductTitle(rev)} · {rev.customerName} ·{' '}
-                    {formatShortDate(rev.createdAt)} · Rating {rev.rating}/5
-                    {rev.verifiedPurchase && (
-                      <span className="ml-2 inline-block rounded bg-[#F1F4EE] px-1.5 py-0.5 text-[10px] font-medium text-[#343B2E]">
-                        Verified Purchase
-                      </span>
-                    )}
-                  </p>
-                  <h2 className="mt-1 text-sm font-medium text-[#171717]">{rev.title}</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[#444441]">{rev.comment}</p>
+            <article key={rev.id} className="rounded-xl border border-neutral-200 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex gap-0.5" role="img" aria-label={`Rating ${rev.rating} out of 5`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        className={cn(
+                          'h-4 w-4',
+                          n <= rev.rating ? 'fill-neutral-700 text-neutral-700' : 'text-neutral-300'
+                        )}
+                      />
+                    ))}
+                  </div>
+                  {rev.verifiedPurchase && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
+                      <BadgeCheck className="h-3 w-3" />
+                      Verified Purchase
+                    </span>
+                  )}
                 </div>
+                <p className="text-xs text-neutral-400">{formatShortDate(rev.createdAt)}</p>
+              </div>
+
+              <h2 className="mt-3 text-sm font-semibold">{rev.title}</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-neutral-600">{rev.comment}</p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3">
+                <p className="text-xs text-neutral-500">
+                  <span className="font-medium text-neutral-700">{rev.customerName}</span> on {getProductTitle(rev)}
+                </p>
                 <div className="flex items-center gap-2">
                   <select
                     value={rev.status}
+                    aria-label="Review status"
                     onChange={async (e) => {
                       try {
                         await updateReviewStatus(rev.id, e.target.value as ReviewStatus);
@@ -76,7 +98,7 @@ export function AdminReviewsPage() {
                         pushToast(getErrorMessage(err, 'Failed to update review.'), 'error');
                       }
                     }}
-                    className="rounded-full border border-[#E2E2DD] bg-[#FAFAF8] px-3.5 py-1.5 text-xs font-medium capitalize text-[#171717] focus:border-[#171717] focus:outline-none"
+                    className="h-9 rounded-md border border-neutral-200 bg-white px-3 text-xs font-medium outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-200"
                   >
                     <option value="pending">Pending</option>
                     <option value="approved">Approved</option>
@@ -93,13 +115,13 @@ export function AdminReviewsPage() {
                       }
                     }}
                     aria-label="Delete review"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E2DD] text-[#8B2E2E] transition-colors hover:border-[#8B2E2E] hover:bg-[#FDF5F5]"
+                    className="flex h-9 w-9 items-center justify-center rounded-md border border-neutral-200 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

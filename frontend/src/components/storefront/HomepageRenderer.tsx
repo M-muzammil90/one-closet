@@ -20,6 +20,7 @@ import { CategorySlider } from './CategorySlider';
 import { CollectionSlider } from './CollectionSlider';
 import { HeroSlider } from './HeroSlider';
 import { ProductCard } from './ProductCard';
+import { ReviewSlider } from './ReviewSlider';
 
 const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
   { id: 'layer-a-hero', type: 'hero_banner', label: 'Hero Banner', visible: true, order: 1 },
@@ -102,9 +103,9 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     id: 'layer-a-brand-story',
     type: 'brand_story',
     label: 'Brand Story',
-    eyebrow: 'THE ZEVRANO STANDARD',
+    eyebrow: 'THE ZAVRANO STANDARD',
     heading: 'Designed around restraint, weight, and everyday clarity',
-    body: 'Every ZEVRANO silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.',
+    body: 'Every ZAVRANO silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.',
     buttonText: 'Our Story',
     buttonLink: '/about',
     visible: true,
@@ -340,7 +341,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
         <h2 className="font-display text-2xl font-medium text-[#171717]">
           No visible homepage sections
         </h2>
-        <p className="mt-2 text-sm text-[#666663]">
+        <p className="mt-2 text-sm text-[#1F1F1F]">
           Enable or add sections inside the Visual Homepage Builder in the Admin Dashboard.
         </p>
       </div>
@@ -533,7 +534,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
                             className="group relative block transition-transform duration-300 hover:-translate-y-1"
                           >
                             <div className="overflow-hidden rounded-xl border border-[#171717]/15 bg-[#171717]">
-                              <div className="aspect-[3/4] overflow-hidden bg-[#F5F5F2]">
+                              <div className="aspect-[3/4] overflow-hidden bg-[#F6F2EB]">
                                 <BrandImage
                                   src={dept.image}
                                   alt={dept.title}
@@ -588,10 +589,10 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
             return (
               <section key={section.id} className="mz-section">
                 <div className="mz-container">
-                  <div className="mb-6 flex flex-col gap-4 border-b border-[#E8E8E5] pb-4 lg:flex-row lg:items-end lg:justify-between md:mb-8">
+                  <div className="mb-6 flex flex-col gap-4 border-b border-[#E8E3DC] pb-4 lg:flex-row lg:items-end lg:justify-between md:mb-8">
                     <div className="max-w-xl">
                       {section.eyebrow && (
-                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">
+                        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">
                           {section.eyebrow}
                         </p>
                       )}
@@ -599,12 +600,12 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
                         {section.heading ?? 'Featured Products'}
                       </h2>
                       {section.subheading && (
-                        <p className="mt-1.5 text-sm text-[#666663]">{section.subheading}</p>
+                        <p className="mt-1.5 text-sm text-[#1F1F1F]">{section.subheading}</p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E8E8E5] bg-[#FAFAF8] p-1">
+                      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E8E3DC] bg-[#F7F7F7] p-1">
                         {([
                           ['all', 'All'],
                           ['men', 'Men'],
@@ -619,7 +620,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
                               'rounded-full px-3.5 py-1 text-xs font-medium transition-colors',
                               featuredTab === key
                                 ? 'bg-[#171717] text-white'
-                                : 'text-[#666663] hover:text-[#171717]'
+                                : 'text-[#77736D] hover:text-[#171717]'
                             )}
                           >
                             {label}
@@ -630,9 +631,9 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
                       {(section.buttonText ?? 'Shop featured') && (
                         <Link
                           to={previewMode ? '#' : getSafeLink(section.buttonLink ?? '/shop?sort=featured')}
-                          className="group inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#171717] transition-colors hover:text-[#343B2E] whitespace-nowrap shrink-0"
+                          className="group inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#171717] transition-colors hover:text-[#111111] whitespace-nowrap shrink-0"
                         >
-                          <span className="border-b border-[#171717]/40 pb-0.5 transition-colors group-hover:border-[#343B2E]">
+                          <span className="border-b border-[#171717]/40 pb-0.5 transition-colors group-hover:border-[#8C7258]">
                             {section.buttonText ?? 'Shop featured'}
                           </span>
                           <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -689,7 +690,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
             return (
               <section key={section.id} className="py-2 md:py-4">
                 <div className="mz-container">
-                  <div className="overflow-hidden rounded-2xl border border-[#E8E8E5]">
+                  <div className="overflow-hidden rounded-2xl border border-[#E8E3DC]">
                     <BannerBlock
                       banner={banner}
                       variant="editorial"
@@ -740,115 +741,142 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
             const brandStoryEyebrow = normalizeBrandCopy(
               section.eyebrow || fabricsBranding.eyebrow || `THE ${brandName.toUpperCase()} STANDARD`
             );
+            const brandStoryHeading = normalizeBrandCopy(
+              section.heading ||
+                fabricsBranding.heading ||
+                'Designed around restraint, weight, and everyday clarity'
+            );
             const brandStoryBody = normalizeBrandCopy(
               section.body ||
                 fabricsBranding.body ||
                 `Every ${brandName} silhouette starts with textile density, clean architectural seams, and a calm neutral palette built to hold its structure across seasons.`
             );
+            const primaryStoryImage =
+              section.image || fabricsBranding.image || STUDIO_ASSETS.womenEditorial;
+            const secondaryStoryImage =
+              section.secondaryImage || STUDIO_ASSETS.shirtTrousers;
+            const storyCtaText = section.buttonText || fabricsBranding.ctaText;
+            const storyCtaLink = section.buttonLink || fabricsBranding.ctaLink || '/about';
 
             return (
-              <section key={section.id} className="mz-section">
+              <section
+                key={section.id}
+                className="border-y border-[#E8E3DC] bg-[#F6F5F1] py-14 md:py-20 lg:py-24"
+              >
                 <div className="mz-container">
-                  <div className="overflow-hidden rounded-2xl border border-[#E2E2DD] bg-[#F7F6F2] p-6 sm:p-8 md:p-10 lg:p-12">
-                    <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
-                      <div className="lg:col-span-5">
-                        <span className="inline-flex items-center rounded-full border border-[#D4D6CE] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#626B55]">
-                          {brandStoryEyebrow}
-                        </span>
-                        <h2 className="mt-4 font-display text-2xl font-medium leading-[1.15] tracking-[-0.02em] text-[#171717] md:text-3xl lg:text-[34px]">
-                          {section.heading ||
-                            fabricsBranding.heading ||
-                            'Designed around restraint, weight, and everyday clarity'}
-                        </h2>
-                        <p className="mt-4 text-sm leading-relaxed text-[#444441] md:text-[15px]">
-                          {brandStoryBody}
-                        </p>
+                  <div className="mb-7 flex items-center justify-between gap-4 border-b border-[#E2DED6] pb-4 md:mb-10">
+                    <div className="flex items-center gap-3">
+                      <span className="h-px w-7 bg-[#626B55]" />
+                      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#626B55]">
+                        {brandStoryEyebrow}
+                      </p>
+                    </div>
+                    <span className="hidden font-display text-[11px] tracking-[0.2em] text-[#9A968D] sm:block">
+                      {brandName} · ATELIER NOTES
+                    </span>
+                  </div>
 
-                        <div className="mt-7 grid grid-cols-3 gap-4 border-y border-[#E2E2DD] py-4">
-                          <div>
-                            <p className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#626B55]">01</p>
-                            <p className="mt-1 font-display text-sm font-medium text-[#171717]">
-                              Proportion
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-[#666663]">
-                              Balanced blocks
-                            </p>
-                          </div>
-                          <div>
-                            <p className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#626B55]">02</p>
-                            <p className="mt-1 font-display text-sm font-medium text-[#171717]">
-                              Material
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-[#666663]">
-                              Dense cotton &amp; twill
-                            </p>
-                          </div>
-                          <div>
-                            <p className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#626B55]">03</p>
-                            <p className="mt-1 font-display text-sm font-medium text-[#171717]">
-                              Palette
-                            </p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-[#666663]">
-                              Calm tonal cohesion
-                            </p>
-                          </div>
+                  <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
+                    <div className="group relative min-h-[380px] overflow-hidden rounded-2xl bg-[#E9E5DE] sm:min-h-[500px] lg:col-span-7 lg:min-h-[580px]">
+                      <BrandImage
+                        src={primaryStoryImage}
+                        fallbackSrc={STUDIO_ASSETS.womenEditorial}
+                        alt={brandStoryHeading}
+                        preset="top"
+                        loading="eager"
+                        className="transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#171717]/35 via-transparent to-transparent" />
+
+                      <div className="absolute bottom-5 left-5 rounded-full border border-white/40 bg-[#171717]/55 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white backdrop-blur-sm">
+                        Form · Fabric · Function
+                      </div>
+
+                      <div className="absolute bottom-4 right-4 hidden w-[42%] max-w-[240px] overflow-hidden rounded-xl border-4 border-[#F6F5F1] bg-[#F6F5F1] shadow-[0_12px_32px_rgba(23,23,23,0.18)] sm:block">
+                        <div className="aspect-[4/5] w-full overflow-hidden">
+                          <BrandImage
+                            src={secondaryStoryImage}
+                            fallbackSrc={STUDIO_ASSETS.shirtTrousers}
+                            alt={`${brandName} craft study`}
+                            preset="top"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col justify-between rounded-2xl bg-[#171717] p-7 text-white sm:p-9 lg:col-span-5 lg:p-10">
+                      <div>
+                        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#D8C5A3]">
+                          Our Philosophy
+                        </p>
+                        <h2 className="mt-4 font-display text-[28px] font-medium leading-[1.14] tracking-[-0.02em] text-white sm:text-[34px] lg:text-[38px]">
+                          {brandStoryHeading}
+                        </h2>
+                        <div className="mt-5 h-px w-12 bg-[#D8C5A3]/70" />
+                        <p className="mt-5 text-sm leading-7 text-white/75">{brandStoryBody}</p>
+                      </div>
+
+                      <div className="mt-9">
+                        <div className="grid grid-cols-1 gap-3 border-y border-white/15 py-5 sm:grid-cols-3 lg:grid-cols-1 lg:gap-2.5">
+                          {[
+                            { no: '01', label: 'Proportion', detail: 'Balanced architectural blocks' },
+                            { no: '02', label: 'Material', detail: 'Dense cotton & structured twill' },
+                            { no: '03', label: 'Palette', detail: 'Calm tonal cohesion' },
+                          ].map((pillar) => (
+                            <div key={pillar.no} className="flex items-baseline gap-3">
+                              <span className="font-mono text-[10px] text-[#D8C5A3]">{pillar.no}</span>
+                              <div>
+                                <p className="text-xs font-medium text-white">{pillar.label}</p>
+                                <p className="mt-0.5 text-[11px] text-white/55">{pillar.detail}</p>
+                              </div>
+                            </div>
+                          ))}
                         </div>
 
-                        <div className="mt-7 flex flex-wrap items-center gap-3">
-                          {(section.buttonText || fabricsBranding.ctaText) && (
+                        <div className="mt-6 flex flex-wrap items-center gap-3">
+                          {storyCtaText && (
                             <Link
-                              to={
-                                previewMode
-                                  ? '#'
-                                  : getSafeLink(section.buttonLink || fabricsBranding.ctaLink || '/about')
-                              }
-                              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"
+                              to={previewMode ? '#' : getSafeLink(storyCtaLink)}
+                              className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-xs font-semibold text-[#171717] transition-colors hover:bg-[#E5E5E0]"
                             >
-                              {section.buttonText || fabricsBranding.ctaText}
-                              <ArrowRight className="h-3.5 w-3.5" />
+                              <span>{storyCtaText}</span>
+                              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                             </Link>
                           )}
                           <Link
                             to={previewMode ? '#' : '/fabrics'}
-                            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#D4D6CE] bg-white px-5 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"
+                            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/30 px-6 text-xs font-medium text-white transition-colors hover:border-white hover:bg-white/10"
                           >
                             Explore Fabrics
                           </Link>
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-                        {brandingCards.map((item, idx) => (
-                          <Link
-                            key={item.id}
-                            to={previewMode ? '#' : item.link}
-                            className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E2DD] bg-white shadow-[0_12px_28px_-20px_rgba(23,23,23,0.22)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#D4D6CE]"
-                          >
-                            <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#ECECE7]">
-                              <BrandImage
-                                src={item.image}
-                                fallbackSrc={STUDIO_ASSETS.womenEditorial}
-                                alt={item.title}
-                                preset={idx === 0 ? 'center' : 'top'}
-                                fit="cover"
-                                className="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-                              />
-                            </div>
-                            <div className="flex items-center justify-between gap-3 border-t border-[#ECECE7] bg-white px-4 py-3.5">
-                              <div className="min-w-0">
-                                <p className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-[#626B55]">
-                                  {item.badge} · {item.subtitle}
-                                </p>
-                                <p className="mt-0.5 truncate font-display text-sm font-semibold text-[#171717]">
-                                  {item.title}
-                                </p>
-                              </div>
-                              <ArrowRight className="h-4 w-4 shrink-0 text-[#666663] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#171717]" />
-                            </div>
-                          </Link>
-                        ))}
-                      </div>
                     </div>
+                  </div>
+
+                  <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-[#E2DED6] bg-[#E2DED6] sm:grid-cols-2 lg:grid-cols-4">
+                    {brandingCards.slice(0, 4).map((item) => (
+                      <Link
+                        key={item.id}
+                        to={previewMode ? '#' : getSafeLink(item.link)}
+                        className="group flex items-center gap-3.5 bg-[#FAF9F6] p-4 transition-colors hover:bg-white"
+                      >
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#E9E5DE]">
+                          <BrandImage
+                            src={item.image}
+                            fallbackSrc={STUDIO_ASSETS.womenEditorial}
+                            alt={item.title}
+                            preset={item.preset}
+                            className="transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-medium text-[#171717]">{item.title}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-[#77736D]">{item.subtitle}</p>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#9A968D] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#171717]" />
+                      </Link>
+                    ))}
                   </div>
                 </div>
               </section>
@@ -858,164 +886,37 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
           case 'customer_reviews': {
             const approved = reviews
               .filter((r) => r.status === 'approved')
-              .slice(0, section.maxItems ?? 6);
-            const avgScore =
-              approved.length > 0
-                ? (approved.reduce((acc, r) => acc + r.rating, 0) / approved.length).toFixed(1)
-                : null;
+              .slice(0, section.maxItems ?? 12);
+
+            if (approved.length > 0) {
+              return (
+                <ReviewSlider
+                  key={section.id}
+                  reviews={approved}
+                  brandName={brandName}
+                  eyebrow={section.eyebrow || 'Client Voices'}
+                  heading={section.heading || 'Verified Customer Reviews'}
+                  subheading={section.subheading || section.body}
+                  buttonText={section.buttonText || 'Shop All Pieces'}
+                  buttonLink={section.buttonLink || '/shop'}
+                  previewMode={previewMode}
+                />
+              );
+            }
 
             return (
-              <section key={section.id} className="mz-section border-y border-[#E8E8E5] bg-[#FAFAF8]">
+              <section key={section.id} className="mz-section border-t border-[#E8E3DC] bg-[#F8F7F4]">
                 <div className="mz-container">
-                  <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E8E8E5] pb-5">
-                    <div>
-                      <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#626B55]">
-                        {section.eyebrow || 'Client Voices'}
-                      </p>
-                      <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.015em] text-[#171717] md:text-3xl">
-                        {section.heading || 'Verified Customer Reviews'}
-                      </h2>
-                      {(section.subheading || section.body) && (
-                        <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-[#666663] sm:text-sm">
-                          {section.subheading || section.body}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      {avgScore && (
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[#E8E8E5] bg-white px-4 py-2 text-xs font-medium text-[#171717] tabular-nums">
-                          <Star className="h-3.5 w-3.5 fill-[#171717] text-[#171717]" />
-                          <span>
-                            {avgScore} / 5.0 · {approved.length}{' '}
-                            {approved.length === 1 ? 'Review' : 'Reviews'}
-                          </span>
-                        </div>
-                      )}
-                      {section.buttonText && (
-                        <Link
-                          to={previewMode ? '#' : getSafeLink(section.buttonLink || '/shop')}
-                          className="inline-flex items-center gap-1.5 border-b border-[#171717] pb-0.5 text-xs font-medium text-[#171717] hover:opacity-75"
-                        >
-                          {section.buttonText}
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      )}
-                    </div>
+                  <div className="border-b border-[#E5E4DE] pb-5">
+                    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6B6B6B]">
+                      {section.eyebrow || 'Client Voices'}
+                    </p>
+                    <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.015em] text-[#171717] md:text-3xl">
+                      {section.heading || 'Verified Customer Reviews'}
+                    </h2>
                   </div>
 
-                  {approved.length > 0 ? (
-                    <div
-                      className={cn(
-                        'mt-7 grid gap-5',
-                        approved.length === 1
-                          ? 'max-w-2xl grid-cols-1'
-                          : approved.length === 2
-                            ? 'grid-cols-1 md:grid-cols-2'
-                            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-                      )}
-                    >
-                      {approved.map((rev) => (
-                        <article
-                          key={rev.id}
-                          className="flex flex-col justify-between rounded-2xl border border-[#E8E8E5] bg-white p-6 transition-all hover:border-[#171717]/30 hover:shadow-sm"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <div
-                                className="flex items-center gap-0.5"
-                                aria-label={`${rev.rating} out of 5 stars`}
-                              >
-                                {[1, 2, 3, 4, 5].map((s) => (
-                                  <Star
-                                    key={s}
-                                    className={cn(
-                                      'h-3.5 w-3.5',
-                                      s <= rev.rating
-                                        ? 'fill-[#171717] text-[#171717]'
-                                        : 'text-[#D4D4CE]'
-                                    )}
-                                  />
-                                ))}
-                              </div>
-                              {rev.verifiedPurchase ? (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-[#CBD3C2] bg-[#F1F4EE] px-2.5 py-0.5 text-[10px] font-medium text-[#343B2E]">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Verified Buyer
-                                </span>
-                              ) : (
-                                <span className="rounded-full bg-[#F5F5F2] px-2.5 py-0.5 text-[10px] font-medium text-[#666663]">
-                                  Customer Review
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="mt-4 flex items-start gap-2">
-                              <Quote className="mt-0.5 h-4 w-4 shrink-0 text-[#C8C8C2]" />
-                              <h3 className="font-display text-sm font-medium text-[#171717]">
-                                {rev.title}
-                              </h3>
-                            </div>
-                            <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-[#444441]">
-                              {rev.comment}
-                            </p>
-                          </div>
-
-                          <div className="mt-5 space-y-3 border-t border-[#F0F0EC] pt-4">
-                            <div className="flex items-center justify-between text-[11px] text-[#666663]">
-                              <span className="font-medium text-[#171717]">{rev.customerName}</span>
-                              <span>{formatShortDate(rev.createdAt)}</span>
-                            </div>
-
-                            {rev.productTitle ? (
-                              <Link
-                                to={
-                                  previewMode
-                                    ? '#'
-                                    : rev.productSlug
-                                      ? `/product/${rev.productSlug}`
-                                      : '/shop'
-                                }
-                                className="flex items-center gap-3 rounded-xl border border-[#F0F0EC] bg-[#FAFAF8] p-2.5 transition-colors hover:border-[#D4D6CE]"
-                              >
-                                {rev.productImage && (
-                                  <div className="h-10 w-8 shrink-0 overflow-hidden rounded-md bg-[#ECECE7]">
-                                    <BrandImage
-                                      src={rev.productImage}
-                                      fallbackSrc={STUDIO_ASSETS.shirtTrousers}
-                                      alt={rev.productTitle}
-                                      preset="center"
-                                    />
-                                  </div>
-                                )}
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-medium text-[#171717]">
-                                    {rev.productTitle}
-                                  </p>
-                                  <p className="text-[10px] text-[#626B55]">View garment →</p>
-                                </div>
-                              </Link>
-                            ) : (
-                              <Link
-                                to={previewMode ? '#' : '/collections'}
-                                className="flex items-center gap-3 rounded-xl border border-[#F0F0EC] bg-[#FAFAF8] p-2.5 transition-colors hover:border-[#D4D6CE]"
-                              >
-                                <div className="flex h-10 w-8 shrink-0 items-center justify-center rounded-md bg-[#171717] font-display text-xs font-semibold text-white">
-                                  {brandName.charAt(0).toUpperCase() || 'Z'}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-medium text-[#171717]">
-                                    Atelier Client Review
-                                  </p>
-                                  <p className="text-[10px] text-[#626B55]">Explore collection →</p>
-                                </div>
-                              </Link>
-                            )}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  ) : catalogStatus.reviews === 'loading' || catalogStatus.reviews === 'idle' ? (
+                  {catalogStatus.reviews === 'loading' || catalogStatus.reviews === 'idle' ? (
                     <div className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                       <ReviewSkeleton />
                       <ReviewSkeleton />
@@ -1082,7 +983,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
                       <div className="relative z-10 mt-6 flex flex-wrap items-center gap-3">
                         <Link
                           to={previewMode ? '#' : getSafeLink(section.buttonLink ?? '/collections')}
-                          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D8C5A3] px-5 text-xs font-semibold text-[#171717] transition-colors hover:bg-white"
+                          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#E5E5E5]px-5 text-xs font-semibold text-[#171717] transition-colors hover:bg-white"
                         >
                           <span>{section.buttonText || 'Shop Collection'}</span>
                           <ArrowRight className="h-3.5 w-3.5" />

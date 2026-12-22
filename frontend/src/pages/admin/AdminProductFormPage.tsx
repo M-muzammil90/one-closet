@@ -25,6 +25,18 @@ import {
 } from '../../types';
 import { cn, slugify } from '../../utils/format';
 
+/* ---------- Design classes (black & white) ---------- */
+const field =
+  'w-full min-h-11 rounded-none border border-neutral-300 bg-white px-3 py-2.5 text-sm text-black outline-none hover:border-black focus:border-black focus:ring-1 focus:ring-black';
+const cellField =
+  'border border-neutral-300 bg-white px-2 py-1.5 font-mono text-xs text-black outline-none focus:border-black focus:ring-1 focus:ring-black';
+const panel = 'bg-white';
+const panelHead = 'bg-black px-5 py-3.5 font-display text-base font-semibold text-white';
+const labelCls = 'mb-1.5 block text-xs font-semibold text-black';
+const errorCls = 'mt-1 text-xs font-semibold text-black';
+const outlineBtn =
+  'inline-flex h-10 items-center justify-center gap-1.5 border border-black bg-white px-4 text-xs font-semibold text-black transition-colors hover:bg-black hover:text-white';
+
 const productSchema = z.object({
   title: z.string().trim().min(2, 'Product title is required.'),
   slug: z.string().trim().optional(),
@@ -231,17 +243,13 @@ export function AdminProductFormPage() {
   }, [colors, sizes, skuPrefix]);
 
   if (loadingProduct) {
-    return <div className="p-10 text-center text-sm text-[#666663]">Loading product…</div>;
+    return <div className="p-10 text-center text-sm text-black">Loading product…</div>;
   }
 
   if (isEdit && !existingProduct) {
-    if (isEdit && loadingProduct && !existingProduct) {
-    return <PageLoader variant="panel" delayMs={80} label="Loading Product Record" />;
-  }
-
-  return (
-      <div className="border border-[#E8E8E5] p-10 text-center">
-        <p className="text-sm text-[#666663]">Product not found.</p>
+    return (
+      <div className="border border-black p-10 text-center">
+        <p className="text-sm text-black">Product not found.</p>
         <Link to="/admin/products" className="mt-3 inline-block text-xs underline">
           Back to Products
         </Link>
@@ -367,85 +375,78 @@ export function AdminProductFormPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-6 text-black">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-black pb-4">
         <div>
-          <Link to="/admin/products" className="text-xs text-[#666663] hover:text-[#171717]">
+          <Link to="/admin/products" className="text-xs font-medium underline-offset-4 hover:underline">
             &larr; Back to Products
           </Link>
-          <h1 className="mt-1 font-display text-2xl font-medium text-[#171717]">
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">
             {isEdit ? `Edit: ${existingProduct?.title}` : 'Add Product'}
           </h1>
         </div>
         {isEdit && existingProduct && (
-          <Link
-            to={`/product/${existingProduct.slug}`}
-            className="text-xs font-medium text-[#343B2E] underline underline-offset-4"
-          >
+          <Link to={`/product/${existingProduct.slug}`} className={outlineBtn}>
             Preview on Storefront
           </Link>
         )}
       </div>
 
       {formError && (
-        <div className="border border-[#E6C7C7] bg-[#FDF5F5] px-4 py-3 text-xs text-[#8B2E2E]">
+        <div role="alert" className="border-2 border-black px-4 py-3 text-sm font-semibold">
           {formError}
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left main column */}
-        <div className="space-y-6 lg:col-span-8">
-          <section className="border border-[#E8E8E5] p-5 space-y-4">
-            <h2 className="font-display text-sm font-medium text-[#171717]">Basic Information</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
+          <section className={panel}>
+            <h2 className={panelHead}>Basic Information</h2>
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium">Product Title</label>
-                <input className="mz-input" {...register('title')} />
-                {errors.title && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.title.message}</p>}
+                <label className={labelCls}>Product Title</label>
+                <input className={field} {...register('title')} />
+                {errors.title && <p className={errorCls}>{errors.title.message}</p>}
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">URL Slug (optional)</label>
-                <input className="mz-input font-mono text-xs" placeholder="auto-generated" {...register('slug')} />
+                <label className={labelCls}>URL Slug (optional)</label>
+                <input className={cn(field, 'font-mono')} placeholder="auto-generated" {...register('slug')} />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">SKU Prefix</label>
-                <input className="mz-input font-mono text-xs uppercase" {...register('skuPrefix')} />
-                {errors.skuPrefix && (
-                  <p className="mt-1 text-xs text-[#8B2E2E]">{errors.skuPrefix.message}</p>
-                )}
+                <label className={labelCls}>SKU Prefix</label>
+                <input className={cn(field, 'font-mono uppercase')} {...register('skuPrefix')} />
+                {errors.skuPrefix && <p className={errorCls}>{errors.skuPrefix.message}</p>}
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium">Description</label>
-                <textarea rows={3} className="mz-input resize-y" {...register('description')} />
-                {errors.description && (
-                  <p className="mt-1 text-xs text-[#8B2E2E]">{errors.description.message}</p>
-                )}
+                <label className={labelCls}>Description</label>
+                <textarea rows={4} className={cn(field, 'resize-y')} {...register('description')} />
+                {errors.description && <p className={errorCls}>{errors.description.message}</p>}
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">Fabric</label>
-                <input className="mz-input" {...register('fabric')} />
+                <label className={labelCls}>Fabric</label>
+                <input className={field} {...register('fabric')} />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">Fit</label>
-                <input className="mz-input" {...register('fit')} />
+                <label className={labelCls}>Fit</label>
+                <input className={field} {...register('fit')} />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">Details (one per line)</label>
-                <textarea rows={3} className="mz-input resize-y text-xs" {...register('detailsText')} />
+                <label className={labelCls}>Details (one per line)</label>
+                <textarea rows={4} className={cn(field, 'resize-y')} {...register('detailsText')} />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium">Care Instructions (one per line)</label>
-                <textarea rows={3} className="mz-input resize-y text-xs" {...register('careText')} />
+                <label className={labelCls}>Care Instructions (one per line)</label>
+                <textarea rows={4} className={cn(field, 'resize-y')} {...register('careText')} />
               </div>
             </div>
           </section>
 
           {/* Media gallery */}
-          <section className="border border-[#E8E8E5] p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-medium text-[#171717]">Product Gallery</h2>
-              <div className="flex items-center gap-2">
+          <section className={panel}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-5 py-3">
+              <h2 className="font-display text-base font-semibold">Product Gallery</h2>
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={galleryUploadRef}
                   type="file"
@@ -458,7 +459,7 @@ export function AdminProductFormPage() {
                   type="button"
                   disabled={uploadingImg}
                   onClick={() => galleryUploadRef.current?.click()}
-                  className="inline-flex h-8 items-center gap-1.5 bg-[#171717] px-3 text-xs font-medium text-white hover:bg-[#343B2E] disabled:opacity-60"
+                  className="inline-flex h-10 items-center gap-1.5 border border-black bg-black px-4 text-xs font-semibold text-white hover:bg-white hover:text-black disabled:opacity-50"
                 >
                   <ButtonLoader loading={uploadingImg} loadingText="Uploading…">
                     <span className="inline-flex items-center gap-1.5">
@@ -467,23 +468,19 @@ export function AdminProductFormPage() {
                     </span>
                   </ButtonLoader>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setMediaTargetIdx('add')}
-                  className="inline-flex h-8 items-center gap-1.5 border border-[#E8E8E5] px-3 text-xs font-medium text-[#171717] hover:border-[#171717]"
-                >
+                <button type="button" onClick={() => setMediaTargetIdx('add')} className={outlineBtn}>
                   <ImagePlus className="h-3.5 w-3.5" />
                   Media Library
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3">
               {images.map((img, idx) => (
-                <div key={`${img.url}-${idx}`} className="border border-[#E8E8E5] p-2 space-y-2">
-                  <div className="relative aspect-[3/4] overflow-hidden bg-[#F5F5F2]">
+                <div key={`${img.url}-${idx}`} className="space-y-2 border border-neutral-300 p-2 hover:border-black">
+                  <div className="relative aspect-[3/4] overflow-hidden bg-neutral-100">
                     <BrandImage src={img.url} alt={img.alt} preset={img.preset ?? 'center'} />
                     {idx === 0 && (
-                      <span className="absolute top-1.5 left-1.5 bg-[#171717] px-1.5 py-0.5 text-[10px] text-white">
+                      <span className="absolute left-0 top-0 bg-black px-2 py-1 text-[11px] font-semibold text-white">
                         Primary
                       </span>
                     )}
@@ -497,7 +494,7 @@ export function AdminProductFormPage() {
                         )
                       )
                     }
-                    className="w-full border border-[#E8E8E5] px-2 py-1 text-[11px]"
+                    className={cn(cellField, 'w-full')}
                     aria-label="Image crop framing"
                   >
                     {FOCAL_PRESET_OPTIONS.map((opt) => (
@@ -506,19 +503,15 @@ export function AdminProductFormPage() {
                       </option>
                     ))}
                   </select>
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setMediaTargetIdx(idx)}
-                      className="text-[#343B2E] underline underline-offset-2"
-                    >
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                    <button type="button" onClick={() => setMediaTargetIdx(idx)} className="underline underline-offset-2">
                       Replace
                     </button>
                     {images.length > 1 && (
                       <button
                         type="button"
                         onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#8B2E2E]"
+                        className="underline underline-offset-2"
                       >
                         Remove
                       </button>
@@ -526,232 +519,216 @@ export function AdminProductFormPage() {
                   </div>
                 </div>
               ))}
+              {images.length === 0 && (
+                <p className="col-span-full border border-dashed border-black p-8 text-center text-sm">
+                  No images yet. Upload one or pick from the Media Library.
+                </p>
+              )}
             </div>
           </section>
 
           {/* Colors, Sizes & Variant Stock */}
-          <section className="border border-[#E8E8E5] p-5 space-y-5">
-            <h2 className="font-display text-sm font-medium text-[#171717]">
-              Colors, Sizes &amp; Variant Inventory
-            </h2>
-
-            <div>
-              <p className="text-xs font-medium text-[#171717]">Colors</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {colors.map((c) => (
-                  <div
-                    key={c.name}
-                    className="inline-flex items-center gap-2 border border-[#E8E8E5] bg-[#F5F5F2]/60 px-2.5 py-1.5 text-xs"
-                  >
-                    <ColorSwatch hex={c.hex} name={c.name} size="sm" interactive={false} />
-                    <span>{c.name}</span>
-                    {colors.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveColor(c.name)}
-                        aria-label={`Remove ${c.name}`}
-                        className="text-[#777777] hover:text-[#8B2E2E]"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                ))}
+          <section className={panel}>
+            <h2 className={panelHead}>Colors, Sizes &amp; Variant Inventory</h2>
+            <div className="space-y-6 p-5">
+              <div>
+                <p className={labelCls}>Colors</p>
+                <div className="flex flex-wrap gap-2">
+                  {colors.map((c) => (
+                    <div key={c.name} className="inline-flex items-center gap-2 border border-black px-3 py-2 text-xs font-medium">
+                      <ColorSwatch hex={c.hex} name={c.name} size="sm" interactive={false} />
+                      <span>{c.name}</span>
+                      {colors.length > 1 && (
+                        <button type="button" onClick={() => handleRemoveColor(c.name)} aria-label={`Remove ${c.name}`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={newColorName}
+                    onChange={(e) => setNewColorName(e.target.value)}
+                    placeholder="Color name (e.g. Sand)"
+                    className={cn(field, 'w-52')}
+                  />
+                  <input
+                    type="color"
+                    value={newColorHex}
+                    onChange={(e) => setNewColorHex(e.target.value)}
+                    aria-label="Color hex"
+                    className="h-11 w-11 cursor-pointer border border-black bg-white p-1"
+                  />
+                  <button type="button" onClick={handleAddColor} className={cn(outlineBtn, 'h-11')}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Color
+                  </button>
+                </div>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={newColorName}
-                  onChange={(e) => setNewColorName(e.target.value)}
-                  placeholder="Color name (e.g. Sand)"
-                  className="mz-input w-44"
-                />
-                <input
-                  type="color"
-                  value={newColorHex}
-                  onChange={(e) => setNewColorHex(e.target.value)}
-                  aria-label="Color hex"
-                  className="h-10 w-10 cursor-pointer border border-[#E8E8E5] bg-white p-1"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddColor}
-                  className="inline-flex h-10 items-center gap-1 border border-[#171717] px-3 text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-white"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Color
-                </button>
-              </div>
-            </div>
 
-            <div>
-              <p className="text-xs font-medium text-[#171717]">Sizes (XS – XXL)</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {ALL_SIZES.map((sz) => {
-                  const active = sizes.includes(sz);
-                  if (isEdit && loadingProduct && !existingProduct) {
-    return <PageLoader variant="panel" delayMs={80} label="Loading Product Record" />;
-  }
-
-  return (
+              <div>
+                <p className={labelCls}>Sizes (XS – XXL)</p>
+                <div className="flex flex-wrap gap-2">
+                  {ALL_SIZES.map((sz) => (
                     <button
                       key={sz}
                       type="button"
                       onClick={() => toggleSize(sz)}
+                      aria-pressed={sizes.includes(sz)}
                       className={cn(
-                        'h-9 w-12 border text-xs font-medium transition-colors',
-                        active
-                          ? 'border-[#171717] bg-[#171717] text-white'
-                          : 'border-[#E8E8E5] text-[#171717] hover:border-[#171717]'
+                        'h-11 w-14 border text-sm font-semibold transition-colors',
+                        sizes.includes(sz)
+                          ? 'border-black bg-black text-white'
+                          : 'border-neutral-300 bg-white text-black hover:border-black'
                       )}
                     >
                       {sz}
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="overflow-x-auto border border-[#E8E8E5]">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E8E8E5] bg-[#F5F5F2] text-[#444441]">
-                    <th className="px-3 py-2 font-medium">Color</th>
-                    <th className="px-3 py-2 font-medium">Size</th>
-                    <th className="px-3 py-2 font-medium">SKU</th>
-                    <th className="px-3 py-2 font-medium text-right">Stock</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8E8E5]">
-                  {variants.map((v, idx) => (
-                    <tr key={`${v.color}-${v.size}`}>
-                      <td className="px-3 py-2 text-[#171717]">{v.color}</td>
-                      <td className="px-3 py-2 font-medium text-[#171717]">{v.size}</td>
-                      <td className="px-3 py-2">
-                        <input
-                          value={v.sku}
-                          onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
-                          className="w-full min-w-[130px] border border-[#E8E8E5] px-2 py-1 font-mono text-[11px]"
-                        />
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        <input
-                          type="number"
-                          min={0}
-                          value={v.stock}
-                          onChange={(e) =>
-                            updateVariantField(idx, {
-                              stock: Math.max(0, Number(e.target.value) || 0),
-                            })
-                          }
-                          className="w-20 border border-[#E8E8E5] px-2 py-1 text-right font-mono text-[11px] tabular-nums"
-                        />
-                      </td>
-                    </tr>
                   ))}
-                </tbody>
-              </table>
+                </div>
+              </div>
+
+              <div className="max-h-[420px] overflow-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-black text-white">
+                    <tr>
+                      <th className="px-3 py-3 font-semibold">Color</th>
+                      <th className="px-3 py-3 font-semibold">Size</th>
+                      <th className="px-3 py-3 font-semibold">SKU</th>
+                      <th className="px-3 py-3 text-right font-semibold">Stock</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-300">
+                    {variants.map((v, idx) => (
+                      <tr key={`${v.color}-${v.size}`} className="hover:bg-neutral-100">
+                        <td className="px-3 py-2">{v.color}</td>
+                        <td className="px-3 py-2 font-semibold">{v.size}</td>
+                        <td className="px-3 py-2">
+                          <input
+                            value={v.sku}
+                            onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
+                            className={cn(cellField, 'w-full min-w-[130px]')}
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <input
+                            type="number"
+                            min={0}
+                            value={v.stock}
+                            onChange={(e) =>
+                              updateVariantField(idx, {
+                                stock: Math.max(0, Number(e.target.value) || 0),
+                              })
+                            }
+                            className={cn(cellField, 'w-20 text-right tabular-nums')}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </div>
 
         {/* Right sidebar */}
         <div className="space-y-6 lg:col-span-4">
-          <section className="border border-[#E8E8E5] p-5 space-y-4">
-            <h2 className="font-display text-sm font-medium text-[#171717]">Pricing</h2>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">
-                Price ({settings.currencyCode})
-              </label>
-              <input type="number" min={0} className="mz-input tabular-nums" {...register('price')} />
-              {errors.price && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.price.message}</p>}
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">
-                Sale Price (optional, must be lower)
-              </label>
-              <input
-                type="number"
-                min={0}
-                placeholder="Leave blank if none"
-                className="mz-input tabular-nums"
-                {...register('salePrice')}
-              />
+          <section className={panel}>
+            <h2 className={panelHead}>Pricing</h2>
+            <div className="space-y-4 p-5">
+              <div>
+                <label className={labelCls}>Price ({settings.currencyCode})</label>
+                <input type="number" min={0} className={cn(field, 'tabular-nums')} {...register('price')} />
+                {errors.price && <p className={errorCls}>{errors.price.message}</p>}
+              </div>
+              <div>
+                <label className={labelCls}>Sale Price (optional, must be lower)</label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="Leave blank if none"
+                  className={cn(field, 'tabular-nums')}
+                  {...register('salePrice')}
+                />
+              </div>
             </div>
           </section>
 
-          <section className="border border-[#E8E8E5] p-5 space-y-4">
-            <h2 className="font-display text-sm font-medium text-[#171717]">Organization</h2>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">Department</label>
-              <select className="mz-input" {...register('department')}>
-                <option value="men">Men</option>
-                <option value="women">Women</option>
-                <option value="unisex">Unisex</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">Category</label>
-              <select className="mz-input" {...register('categoryId')}>
-                {activeCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.department})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">Size Guide</label>
-              <select className="mz-input" {...register('sizeGuideId')}>
-                <option value="">None</option>
-                {sizeGuides.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">Status</label>
-              <select className="mz-input" {...register('status')}>
-                <option value="active">Active</option>
-                <option value="draft">Draft</option>
-                <option value="archived">Archived</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium">Display Order</label>
-              <input type="number" min={1} className="mz-input tabular-nums" {...register('displayOrder')} />
-            </div>
-            <div className="space-y-2 border-t border-[#E8E8E5] pt-3 text-xs">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" className="accent-[#171717]" {...register('featured')} />
-                <span>Show in Featured Collection</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-2">
-                <input type="checkbox" className="accent-[#171717]" {...register('newArrival')} />
-                <span>Mark as New Arrival</span>
-              </label>
+          <section className={panel}>
+            <h2 className={panelHead}>Organization</h2>
+            <div className="space-y-4 p-5">
+              <div>
+                <label className={labelCls}>Department</label>
+                <select className={field} {...register('department')}>
+                  <option value="men">Men</option>
+                  <option value="women">Women</option>
+                  <option value="unisex">Unisex</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Category</label>
+                <select className={field} {...register('categoryId')}>
+                  {activeCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.department})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Size Guide</label>
+                <select className={field} {...register('sizeGuideId')}>
+                  <option value="">None</option>
+                  {sizeGuides.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Status</label>
+                <select className={field} {...register('status')}>
+                  <option value="active">Active</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Display Order</label>
+                <input type="number" min={1} className={cn(field, 'tabular-nums')} {...register('displayOrder')} />
+              </div>
+              <div className="space-y-3 border-t border-black pt-4 text-sm">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" className="h-4 w-4 accent-black" {...register('featured')} />
+                  <span>Show in Featured Collection</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" className="h-4 w-4 accent-black" {...register('newArrival')} />
+                  <span>Mark as New Arrival</span>
+                </label>
+              </div>
             </div>
           </section>
+        </div>
 
-          <div className="flex flex-col gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-11 w-full items-center justify-center bg-[#171717] text-xs font-medium text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60"
-            >
-              <ButtonLoader loading={saving} loadingText="Saving Product…">
-                {isEdit ? 'Save Product Changes' : 'Create Product'}
-              </ButtonLoader>
-            </button>
-            <Link
-              to="/admin/products"
-              className="flex h-10 w-full items-center justify-center border border-[#E8E8E5] text-xs font-medium text-[#171717] hover:border-[#171717]"
-            >
-              Cancel
-            </Link>
-          </div>
+        {/* Bottom action bar */}
+        <div className="sticky bottom-0 z-10 flex flex-col-reverse gap-2 border-t-2 border-black bg-white py-3 sm:flex-row sm:justify-end lg:col-span-12">
+          <Link to="/admin/products" className={cn(outlineBtn, 'h-11 px-8 text-sm')}>
+            Cancel
+          </Link>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex h-11 items-center justify-center border border-black bg-black px-10 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-black disabled:opacity-50"
+          >
+            <ButtonLoader loading={saving} loadingText="Saving Product…">
+              {isEdit ? 'Save Product Changes' : 'Create Product'}
+            </ButtonLoader>
+          </button>
         </div>
       </form>
 

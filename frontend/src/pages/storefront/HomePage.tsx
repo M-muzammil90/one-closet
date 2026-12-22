@@ -20,7 +20,7 @@ export function HomePage() {
               '@type': 'Organization',
               name: brandName,
               url: baseUrl,
-              logo: `${baseUrl}/assets/zevrano-logo.png`,
+              logo: `${baseUrl}/assets/brand/zavreno-logo-primary.png`,
               ...(settings.contactEmail ? { email: settings.contactEmail } : {}),
               ...(settings.contactPhone ? { telephone: settings.contactPhone } : {}),
             },

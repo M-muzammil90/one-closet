@@ -93,6 +93,7 @@ function mapServerCart(cart: any): CartItem[] {
     const img = (p.images || [])[0] || {};
     return {
       key: String(it._id || `${p._id}-${variantId}-${it.color}-${it.size}`),
+      variantId,
       productId: String(p._id || it.product),
       title: p.title || it.title || 'Product',
       slug: p.slug || '',

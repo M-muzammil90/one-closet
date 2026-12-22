@@ -45,11 +45,11 @@ export function BannerBlock({
 
   if (isBrandFooter) {
     return (
-      <section className="bg-white py-10 md:py-14">
+      <section className="w-full border-t border-[#262624] bg-[#171717] text-white">
         <div className="mz-container">
-          <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[#262624] bg-[#171717] text-white shadow-[0_24px_48px_-24px_rgba(23,23,23,0.4)] lg:grid-cols-12">
+          <div className="grid grid-cols-1 overflow-hidden lg:grid-cols-12">
             {/* Editorial Copy Side (never overlaps subjects' faces) */}
-            <div className="order-2 flex flex-col justify-between p-6 sm:p-8 lg:order-1 lg:col-span-5 lg:p-11">
+            <div className="order-2 flex flex-col justify-between py-8 sm:py-10 lg:order-1 lg:col-span-5 lg:py-12 lg:pr-10">
               <div>
                 <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#D8C5A3]">
                   {banner.subtitle || 'Restrained. Architectural. Unhurried.'}
@@ -131,7 +131,7 @@ export function BannerBlock({
   return (
     <section
       className={cn(
-        'relative w-full overflow-hidden bg-[#ECECE7]',
+        'relative w-full overflow-hidden bg-[#E8E3DC]',
         previewMode
           ? isHero
             ? 'min-h-[360px]'
@@ -187,7 +187,7 @@ export function BannerBlock({
             <p
               className={cn(
                 'text-xs font-medium tracking-[0.14em]',
-                isDarkText ? 'text-[#343B2E]' : 'text-white/85'
+                isDarkText ? 'text-[#8C7258]' : 'text-white/85'
               )}
             >
               {banner.subtitle}
@@ -247,8 +247,8 @@ export function BannerBlock({
                   className={cn(
                     'inline-flex h-11 items-center justify-center rounded-full px-6 text-xs font-medium tracking-wide whitespace-nowrap shadow-xs transition-colors duration-150',
                     isDarkText
-                      ? 'bg-[#171717] text-white hover:bg-[#343B2E]'
-                      : 'bg-white text-[#171717] hover:bg-[#F5F5F2]'
+                      ? 'bg-[#171717] text-white hover:bg-[#8C7258]'
+                      : 'bg-white text-[#171717] hover:bg-[#F6F2EB]'
                   )}
                 >
                   {banner.buttonText}

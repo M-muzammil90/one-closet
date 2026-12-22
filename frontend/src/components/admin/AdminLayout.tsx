@@ -27,6 +27,7 @@ import { useCatalogStore } from '../../store/useCatalogStore';
 import { useShopStore } from '../../store/useShopStore';
 import { cn } from '../../utils/format';
 import { ToastContainer } from '../common/ToastContainer';
+import { BrandLogo } from '../common/BrandLogo';
 import { PageLoader } from '../common/ZevranoLoader';
 import { Seo } from '../common/Seo';
 
@@ -106,7 +107,7 @@ export function AdminLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const settings = useCmsStore((s) => s.settings);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const bootstrapCms = useCmsStore((s) => s.bootstrap);
   const cmsLoading = useCmsStore((s) => s.loading);
   const bootstrapCatalog = useCatalogStore((s) => s.bootstrap);
@@ -172,20 +173,10 @@ export function AdminLayout() {
     .map((p) => p[0]?.toUpperCase() || '')
     .join('');
 
-  const sidebarContent = (
+  const sidebarContent = (isCollapsed = false) => (
     <div className="flex h-full flex-col border-r border-[#E6E6E1] bg-white">
-      <div className="flex h-16 items-center justify-between border-b border-[#ECECE7] px-5">
-        <div className="flex items-center gap-2.5">
-          <Link
-            to="/admin"
-            className="font-display text-sm font-semibold tracking-[0.22em] text-[#171717] whitespace-nowrap"
-          >
-            {settings.brandName || 'ZEVRANO'}
-          </Link>
-          <span className="hidden rounded-full bg-[#F1F4EE] px-2 py-0.5 text-[10px] font-medium text-[#343B2E] lg:inline">
-            Studio
-          </span>
-        </div>
+      <div className={cn('flex h-16 items-center border-b border-[#ECECE7] px-4', isCollapsed ? 'justify-center' : 'justify-between')}>
+        <BrandLogo to="/admin" size="sm" iconOnly={isCollapsed} className="min-w-0" />
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
@@ -196,12 +187,14 @@ export function AdminLayout() {
         </button>
       </div>
 
-      <nav aria-label="Admin navigation" className="mz-scroll flex-1 space-y-5 overflow-y-auto px-3.5 py-5">
+      <nav aria-label="Admin navigation" className={cn('mz-scroll flex-1 space-y-5 overflow-y-auto py-5', isCollapsed ? 'px-2' : 'px-3.5')}>
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A8A84]">
-              {group.label}
-            </p>
+            {!isCollapsed && (
+              <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8A8A84]">
+                {group.label}
+              </p>
+            )}
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -210,9 +203,11 @@ export function AdminLayout() {
                     <NavLink
                       to={item.to}
                       end={item.end}
+                      title={isCollapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all whitespace-nowrap',
+                          'flex items-center rounded-xl py-2 text-[13px] transition-all whitespace-nowrap',
+                          isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3',
                           isActive
                             ? 'bg-[#171717] font-medium text-white shadow-xs'
                             : 'text-[#444441] hover:bg-[#F5F5F2] hover:text-[#171717]'
@@ -220,7 +215,7 @@ export function AdminLayout() {
                       }
                     >
                       <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                      <span className="truncate">{item.label}</span>
+                      {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </NavLink>
                   </li>
                 );
@@ -230,29 +225,53 @@ export function AdminLayout() {
         ))}
       </nav>
 
-      <div className="border-t border-[#ECECE7] bg-[#FAFAF8] p-3.5 space-y-2">
-        <Link
-          to="/admin/settings/profile"
-          className="flex items-center gap-2.5 rounded-xl border border-[#E8E8E5] bg-white p-2.5 transition-colors hover:border-[#D4D6CE]"
-        >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#343B2E] text-[11px] font-semibold text-white">
-            {initials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-[#171717]">{user.name}</p>
-            <p className="truncate text-[10px] text-[#666663]">{user.email}</p>
-          </div>
-        </Link>
-        <button
-          type="button"
-          onClick={async () => {
-            await logout();
-            navigate('/login');
-          }}
-          className="w-full rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-[#8B2E2E] transition-colors hover:bg-[#FDF5F5]"
-        >
-          Sign Out
-        </button>
+      <div className={cn('border-t border-[#ECECE7] bg-[#FAFAF8] space-y-2', isCollapsed ? 'p-2' : 'p-3.5')}>
+        {!isCollapsed ? (
+          <>
+            <Link
+              to="/admin/settings/profile"
+              className="flex items-center gap-2.5 rounded-xl border border-[#E8E8E5] bg-white p-2.5 transition-colors hover:border-[#D4D6CE]"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#343B2E] text-[11px] font-semibold text-white">
+                {initials}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-[#171717]">{user.name}</p>
+                <p className="truncate text-[10px] text-[#666663]">{user.email}</p>
+              </div>
+            </Link>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  navigate('/login');
+                }}
+                className="flex-1 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-[#8B2E2E] transition-colors hover:bg-[#FDF5F5]"
+              >
+                Sign Out
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(true)}
+                aria-label="Collapse sidebar"
+                className="hidden rounded-lg px-2 py-1 text-[11px] font-medium text-[#666663] hover:bg-[#ECECE7] hover:text-[#171717] lg:inline-flex"
+              >
+                Collapse
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="flex h-9 w-full items-center justify-center rounded-lg text-[11px] font-semibold text-[#171717] hover:bg-[#ECECE7]"
+          >
+            »
+          </button>
+        )}
       </div>
     </div>
   );
@@ -260,7 +279,7 @@ export function AdminLayout() {
   return (
     <>
       <Seo title="Admin Studio" description="Private admin area." noindex />
-      <div className="flex min-h-screen bg-[#F7F7F4] text-[#171717]">
+      <div className="flex min-h-svh bg-[#F7F7F4] text-[#171717]">
       <PageLoader
         active={catalogLoading || cmsLoading}
         variant="top-bar"
@@ -268,8 +287,8 @@ export function AdminLayout() {
         delayMs={150}
       />
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      <aside className={cn('hidden shrink-0 self-stretch transition-all duration-200 lg:block', sidebarCollapsed ? 'w-[74px]' : 'w-64')}>
+        <div className="sticky top-0 h-svh">{sidebarContent(sidebarCollapsed)}</div>
       </aside>
 
       {/* Mobile sidebar drawer */}
@@ -279,13 +298,13 @@ export function AdminLayout() {
           onClick={() => setSidebarOpen(false)}
         >
           <div className="h-full w-64 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            {sidebarContent}
+            {sidebarContent(false)}
           </div>
         </div>
       )}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E6E6E1] bg-white/95 px-4 backdrop-blur-sm lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -296,7 +315,8 @@ export function AdminLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex min-w-0 items-center gap-2 text-xs text-[#666663]">
+            <BrandLogo to="/admin" size="sm" responsive />
+            <div className="hidden min-w-0 items-center gap-2 text-xs text-[#666663] lg:flex">
               <Link to="/admin" className="hidden hover:text-[#171717] sm:inline whitespace-nowrap">
                 Admin
               </Link>
@@ -322,8 +342,8 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-[1320px]">
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto min-w-0 w-full max-w-[1320px]">
             <Outlet />
           </div>
         </main>

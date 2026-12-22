@@ -217,7 +217,7 @@ export function FabricsPage() {
                     'inline-flex h-8 items-center rounded-[3px] border px-3.5 text-[11px] font-medium uppercase tracking-[0.06em] transition-colors',
                     active
                       ? 'border-[#171717] bg-[#171717] text-white'
-                      : 'border-[#D4D6CE] bg-white text-[#171717] hover:border-[#171717]'
+                      : 'border-[#E8E3DC] bg-white text-[#171717] hover:border-[#171717]'
                   )}
                 >
                   {cat}
@@ -227,7 +227,7 @@ export function FabricsPage() {
           </div>
 
           {/* Search + Count + Sort Row */}
-          <div className="mt-4 flex flex-wrap items-center gap-3 border-b border-[#E8E8E5] pb-4 sm:gap-4">
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-b border-[#E8E3DC] pb-4 sm:gap-4">
             <div className="relative w-full sm:w-52">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#777777]" />
               <input
@@ -240,7 +240,7 @@ export function FabricsPage() {
               />
             </div>
 
-            <span className="text-[11px] uppercase tracking-[0.08em] text-[#666663] tabular-nums">
+            <span className="text-[11px] uppercase tracking-[0.08em] text-[#77736D] tabular-nums">
               {filteredFabrics.length} {filteredFabrics.length === 1 ? 'PIECE' : 'PIECES'}
             </span>
 
@@ -248,7 +248,7 @@ export function FabricsPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as FabricSort)}
               aria-label="Sort fabrics"
-              className="ml-auto h-9 rounded-[3px] border border-[#D4D6CE] bg-white px-3 text-xs text-[#171717] focus:border-[#171717] focus:outline-none sm:ml-0"
+              className="ml-auto h-9 rounded-[3px] border border-[#E8E3DC] bg-white px-3 text-xs text-[#171717] focus:border-[#171717] focus:outline-none sm:ml-0"
             >
               <option value="featured">Featured</option>
               <option value="price_asc">Price: Low to High</option>
@@ -266,7 +266,7 @@ export function FabricsPage() {
               value={discountFilter}
               onChange={(e) => setDiscountFilter(e.target.value as DiscountFilter)}
               aria-label="Filter by discount"
-              className="h-8 rounded-[3px] border border-[#D4D6CE] bg-white px-3 text-xs text-[#171717] focus:border-[#171717] focus:outline-none"
+              className="h-8 rounded-[3px] border border-[#E8E3DC] bg-white px-3 text-xs text-[#171717] focus:border-[#171717] focus:outline-none"
             >
               <option value="all">All fabrics</option>
               <option value="on_sale">On sale only</option>
@@ -275,11 +275,11 @@ export function FabricsPage() {
 
           {/* 4-Column Portrait Fabric Cards */}
           {filteredFabrics.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#D8D8D2] bg-[#F5F5F2]/50 py-14 text-center">
+            <div className="rounded-lg border border-dashed border-[#D8D8D2] bg-[#F5F5F5]/50 py-14 text-center">
               <p className="font-display text-lg font-medium text-[#171717]">
                 No matching fabrics found
               </p>
-              <p className="mt-1 text-xs text-[#666663]">
+              <p className="mt-1 text-xs text-[#1F1F1F]">
                 Try clearing your filter or add new fabrics from the Admin Dashboard.
               </p>
               <button
@@ -289,7 +289,7 @@ export function FabricsPage() {
                   setDiscountFilter('all');
                   setQuery('');
                 }}
-                className="mt-4 inline-flex h-9 items-center rounded-[3px] bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#343B2E]"
+                className="mt-4 inline-flex h-9 items-center rounded-[3px] bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#8C7258]"
               >
                 Reset Filters
               </button>
@@ -305,7 +305,7 @@ export function FabricsPage() {
                       onClick={() => setSelectedFabric(fabric)}
                       className="block w-full text-left focus:outline-none"
                     >
-                      <div className="relative aspect-[3/4] overflow-hidden bg-[#F5F5F2]">
+                      <div className="relative aspect-[3/4] overflow-hidden bg-[#F5F5F5]">
                         <BrandImage
                           src={fabric.image}
                           alt={fabric.name}
@@ -359,11 +359,11 @@ export function FabricsPage() {
 
       {/* 3. Admin-controlled ZEVRANO fabrics branding section */}
       {fabricsBranding.visible && (
-        <section className="border-t border-[#E8E8E5] bg-[#F5F5F2]/55 py-10 md:py-14">
+        <section className="border-t border-[#E8E3DC] bg-[#F5F5F5]/55 py-10 md:py-14">
           <div className="mz-container">
-            <div className="grid grid-cols-1 items-center gap-6 border border-[#E8E8E5] bg-white p-5 sm:gap-8 sm:p-6 md:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
+            <div className="grid grid-cols-1 items-center gap-6 border border-[#E8E3DC] bg-white p-5 sm:gap-8 sm:p-6 md:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">
               <div className="lg:col-span-5">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#626B55]">
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">
                   {fabricsBranding.eyebrow}
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-medium leading-tight tracking-[-0.015em] text-[#171717] md:text-3xl">
@@ -374,8 +374,8 @@ export function FabricsPage() {
                 </p>
 
                 {homeApprovedFabrics.length > 0 && (
-                  <div className="mt-5 border-t border-[#E8E8E5] pt-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#626B55]">
+                  <div className="mt-5 border-t border-[#E8E3DC] pt-4">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#6B6B6B]">
                       Approved for Homepage Branding ({homeApprovedFabrics.length})
                     </p>
                     <div className="mt-2.5 flex flex-wrap gap-2">
@@ -384,7 +384,7 @@ export function FabricsPage() {
                           key={fab.id}
                           type="button"
                           onClick={() => setSelectedFabric(fab)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#D4D6CE] bg-[#F5F5F2]/60 px-3 py-1 text-[11px] font-medium text-[#171717] transition-colors hover:border-[#171717]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E3DC] bg-[#F5F5F5]/60 px-3 py-1 text-[11px] font-medium text-[#171717] transition-colors hover:border-[#171717]"
                         >
                           <Check className="h-3 w-3 text-[#166534]" />
                           <span>{fab.name}</span>
@@ -397,7 +397,7 @@ export function FabricsPage() {
                 {fabricsBranding.ctaText && (
                   <Link
                     to={getSafeLink(fabricsBranding.ctaLink)}
-                    className="mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"
+                    className="mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258]"
                   >
                     {fabricsBranding.ctaText}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -406,7 +406,7 @@ export function FabricsPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-                <div className="aspect-[4/3] overflow-hidden rounded-lg bg-[#ECECE7] sm:col-span-2 lg:aspect-[16/9]">
+                <div className="aspect-[4/3] overflow-hidden rounded-lg bg-[#E8E3DC] sm:col-span-2 lg:aspect-[16/9]">
                   <BrandImage
                     src={fabricsBranding.image}
                     alt={fabricsBranding.heading}
@@ -418,7 +418,7 @@ export function FabricsPage() {
                     key={fab.id}
                     type="button"
                     onClick={() => setSelectedFabric(fab)}
-                    className="group relative aspect-[16/10] overflow-hidden rounded-lg bg-[#ECECE7] text-left"
+                    className="group relative aspect-[16/10] overflow-hidden rounded-lg bg-[#E8E3DC] text-left"
                   >
                     <BrandImage
                       src={fab.image}
@@ -442,11 +442,11 @@ export function FabricsPage() {
       )}
 
       {/* 4. Garment Longevity & Care Strip */}
-      <section className="border-t border-[#E8E8E5] bg-white py-10 md:py-12">
+      <section className="border-t border-[#E8E3DC] bg-white py-10 md:py-12">
         <div className="mz-container">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-medium tracking-[0.12em] text-[#626B55]">
+              <p className="text-xs font-medium tracking-[0.12em] text-[#6B6B6B]">
                 Garment Longevity
               </p>
               <h2 className="mt-1 font-display text-2xl font-medium text-[#171717]">
@@ -455,7 +455,7 @@ export function FabricsPage() {
             </div>
             <Link
               to="/shop"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] underline underline-offset-4 hover:text-[#343B2E]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717] underline underline-offset-4 hover:text-[#8C7258]"
             >
               Browse All Garments <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -483,13 +483,13 @@ export function FabricsPage() {
               return (
                 <div
                   key={item.title}
-                  className="rounded-xl border border-[#E8E8E5] bg-[#F5F5F2]/40 p-5"
+                  className="rounded-xl border border-[#E8E3DC] bg-[#F5F5F5]/40 p-5"
                 >
-                  <Icon className="h-4 w-4 text-[#343B2E]" />
+                  <Icon className="h-4 w-4 text-[#8C7258]" />
                   <h3 className="mt-3 font-display text-base font-medium text-[#171717]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#666663]">{item.text}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#1F1F1F]">{item.text}</p>
                 </div>
               );
             })}
@@ -514,7 +514,7 @@ export function FabricsPage() {
           return (
             <div className="space-y-6">
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-12">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#F5F5F2] sm:col-span-5">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#F5F5F5] sm:col-span-5">
                   <BrandImage
                     src={selectedFabric.image}
                     alt={selectedFabric.name}
@@ -553,38 +553,38 @@ export function FabricsPage() {
                       {selectedFabric.description}
                     </p>
 
-                    <dl className="grid grid-cols-2 gap-3 rounded-lg border border-[#E8E8E5] bg-[#F5F5F2]/60 p-3.5 text-xs">
+                    <dl className="grid grid-cols-2 gap-3 rounded-lg border border-[#E8E3DC] bg-[#F5F5F5]/60 p-3.5 text-xs">
                       <div>
-                        <dt className="text-[11px] text-[#666663]">Weight</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Weight</dt>
                         <dd className="mt-0.5 font-mono font-medium text-[#171717]">
                           {selectedFabric.weightGsm}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#666663]">Season</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Season</dt>
                         <dd className="mt-0.5 font-medium text-[#171717]">
                           {selectedFabric.season}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#666663]">Swatch Tone</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Swatch Tone</dt>
                         <dd className="mt-0.5 flex items-center gap-1.5 font-mono text-[#171717]">
-                          <svg viewBox="0 0 12 12" className="h-3 w-3 rounded-full border border-[#D4D6CE]">
+                          <svg viewBox="0 0 12 12" className="h-3 w-3 rounded-full border border-[#E8E3DC]">
                             <circle cx="6" cy="6" r="6" fill={selectedFabric.swatchHex} />
                           </svg>
                           {selectedFabric.swatchHex}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-[#666663]">Composition</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Composition</dt>
                         <dd className="mt-0.5 text-[#171717]">{selectedFabric.composition}</dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[11px] text-[#666663]">Handfeel</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Handfeel</dt>
                         <dd className="mt-0.5 text-[#171717]">{selectedFabric.feel}</dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[11px] text-[#666663]">Recommended Care</dt>
+                        <dt className="text-[11px] text-[#1F1F1F]">Recommended Care</dt>
                         <dd className="mt-0.5 text-[#171717]">{selectedFabric.careSummary}</dd>
                       </div>
                     </dl>
@@ -594,13 +594,13 @@ export function FabricsPage() {
                     <button
                       type="button"
                       onClick={() => handleAddFabricCutToBag(selectedFabric)}
-                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 bg-[#171717] px-5 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-2 bg-[#171717] px-5 text-xs font-medium text-white transition-colors hover:bg-[#8C7258]"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
                       Add Unstitched Cut to Bag
                     </button>
                     {selectedFabric.approvedForHome && (
-                      <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E8E8E5] bg-[#F5F5F2] px-3 text-[11px] font-medium text-[#343B2E]">
+                      <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] px-3 text-[11px] font-medium text-[#8C7258]">
                         <Sparkles className="h-3.5 w-3.5" />
                         Featured on Home
                       </span>
@@ -609,12 +609,12 @@ export function FabricsPage() {
                 </div>
               </div>
 
-              <div className="border-t border-[#E8E8E5] pt-4">
+              <div className="border-t border-[#E8E3DC] pt-4">
                 <h3 className="font-display text-sm font-medium text-[#171717]">
                   Garments Crafted in This Fabric ({selectedMatches.length})
                 </h3>
                 {selectedMatches.length === 0 ? (
-                  <p className="mt-2 text-xs text-[#666663]">
+                  <p className="mt-2 text-xs text-[#1F1F1F]">
                     No active catalog pieces currently reference this fabric keyword.
                   </p>
                 ) : (
@@ -624,9 +624,9 @@ export function FabricsPage() {
                         key={prod.id}
                         to={`/product/${prod.slug}`}
                         onClick={() => setSelectedFabric(null)}
-                        className="flex items-center gap-3 rounded-lg border border-[#E8E8E5] p-2.5 transition-colors hover:border-[#171717]"
+                        className="flex items-center gap-3 rounded-lg border border-[#E8E3DC] p-2.5 transition-colors hover:border-[#171717]"
                       >
-                        <div className="h-16 w-12 shrink-0 overflow-hidden rounded bg-[#F5F5F2]">
+                        <div className="h-16 w-12 shrink-0 overflow-hidden rounded bg-[#F5F5F5]">
                           <BrandImage
                             src={prod.images[0]?.url}
                             alt={prod.title}
@@ -637,7 +637,7 @@ export function FabricsPage() {
                           <p className="truncate text-xs font-medium text-[#171717]">
                             {prod.title}
                           </p>
-                          <p className="mt-0.5 text-[11px] text-[#666663]">{prod.fabric}</p>
+                          <p className="mt-0.5 text-[11px] text-[#1F1F1F]">{prod.fabric}</p>
                           <p className="mt-1 font-mono text-xs font-medium text-[#171717] tabular-nums">
                             {formatPrice(prod.salePrice ?? prod.price, settings)}
                           </p>

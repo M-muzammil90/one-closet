@@ -4,14 +4,14 @@ export function layout(title: string, body: string) {
   <body style="margin:0;background:#f5f5f2;font-family:Arial,Helvetica,sans-serif;color:#171717;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;">
       <tr><td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #e8e8e5;">
-          <tr><td style="padding:28px 28px 10px 28px;border-bottom:1px solid #e8e8e5;">
-            <div style="font-size:22px;letter-spacing:0.22em;font-weight:700;">ZEVRANO</div>
-            <div style="font-size:11px;color:#666;margin-top:6px;letter-spacing:0.08em;text-transform:uppercase;">Contemporary Pakistani Menswear & Womenswear</div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #e8e8e5;overflow:hidden;">
+          <tr><td align="center" style="background:#000000;padding:22px 28px 18px 28px;border-bottom:1px solid #262624;">
+            <img src="cid:zavreno-email-logo" alt="ZAVRENO" width="210" style="display:block;max-width:210px;width:100%;height:auto;margin:0 auto;border:0;" />
+            <div style="font-size:10px;color:#b8b5ad;margin-top:8px;letter-spacing:0.14em;text-transform:uppercase;">Contemporary Pakistani Menswear &amp; Womenswear</div>
           </td></tr>
           <tr><td style="padding:28px;">${body}</td></tr>
           <tr><td style="padding:18px 28px;border-top:1px solid #e8e8e5;font-size:11px;color:#666;line-height:1.6;">
-            This is an automated message from ZEVRANO. If you did not request this, you can ignore this email.
+            This is an automated message from ZAVRENO. If you did not request this, you can ignore this email.
           </td></tr>
         </table>
       </td></tr>

@@ -44,7 +44,7 @@ export function BrandImage({
         role="img"
         aria-label={alt}
         className={cn(
-          'flex h-full w-full flex-col items-center justify-center bg-[#F5F5F2] text-[#777777]',
+          'flex h-full w-full flex-col items-center justify-center bg-[#F6F2EB] text-[#777777]',
           containerClassName
         )}
       >

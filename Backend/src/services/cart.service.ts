@@ -2,6 +2,7 @@ import { Cart } from '../models/Cart.js';
 import { Product } from '../models/Product.js';
 import { AppError } from '../utils/http.js';
 import { asObjectId } from '../utils/db.js';
+import { resolveVariant } from '../utils/variants.js';
 import crypto from 'crypto';
 
 export function hashCartToken(token: string) { return crypto.createHash('sha256').update(token).digest('hex'); }
@@ -41,9 +42,11 @@ export async function addItem(opts: { userId?: string; cartToken?: string; produ
   if (!product || product.status !== 'active') throw new AppError(404, 'Product not available');
   const qty = Math.max(1, Math.min(20, Math.floor(opts.quantity || 1)));
   // validate variant/stock
-  let variant: any = null;
-  if (opts.variantId) variant = product.variants.id(opts.variantId);
-  if (!variant && opts.color && opts.size) variant = product.variants.find((v: any) => v.color === opts.color && v.size === opts.size);
+  let variant: any = resolveVariant(product.variants as any[], {
+    variantId: opts.variantId,
+    color: opts.color,
+    size: opts.size,
+  });
   if (product.variants.length > 0 && !variant) throw new AppError(400, 'Please select a valid variant');
   if (variant && variant.stock < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
   const keyMatch = (it: any) => String(it.product) === String(product._id) && String(it.variantId || '') === String(variant?._id || opts.variantId || '') && (it.color || '') === (opts.color || variant?.color || '') && (it.size || '') === (opts.size || variant?.size || '');
@@ -74,7 +77,11 @@ export async function updateItem(opts: { userId?: string; cartToken?: string; it
   if (qty <= 0) { item.deleteOne(); await cart.save(); return getCart(opts); }
   const product = await Product.findById(item.product);
   if (!product) { item.deleteOne(); await cart.save(); return getCart(opts); }
-  const variant = item.variantId ? product.variants.id(item.variantId) : null;
+  const variant: any = resolveVariant(product.variants as any[], {
+    variantId: item.variantId,
+    color: item.color,
+    size: item.size,
+  });
   if (variant && variant.stock < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
   item.quantity = Math.min(20, qty);
   await cart.save();

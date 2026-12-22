@@ -119,13 +119,13 @@ export function CartDrawer() {
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-[#E8E8E5]">
+            <ul className="divide-y divide-[#E8E3DC]">
               {cart.map((item) => (
                 <li key={item.key} className="flex gap-4 py-4 first:pt-0">
                   <Link
                     to={getOrderItemPath(item)}
                     onClick={() => setOpen(false)}
-                    className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F5F5F2]"
+                    className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F6F2EB]"
                   >
                     <BrandImage
                       src={item.image}
@@ -152,7 +152,7 @@ export function CartDrawer() {
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="mt-1 flex items-center gap-2 text-xs text-[#666663]">
+                      <div className="mt-1 flex items-center gap-2 text-xs text-[#1F1F1F]">
                         <ColorSwatch hex={item.colorHex} name={item.color} size="sm" interactive={false} />
                         <span>{item.color}</span>
                         <span aria-hidden="true">/</span>
@@ -161,12 +161,12 @@ export function CartDrawer() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between">
-                      <div className="inline-flex items-center overflow-hidden rounded-full border border-[#E8E8E5]">
+                      <div className="inline-flex items-center overflow-hidden rounded-full border border-[#E8E3DC]">
                         <button
                           type="button"
                           onClick={() => updateCartQuantity(item.key, item.quantity - 1)}
                           aria-label="Decrease quantity"
-                          className="flex h-8 w-8 items-center justify-center text-[#171717] hover:bg-[#F5F5F2]"
+                          className="flex h-8 w-8 items-center justify-center text-[#171717] hover:bg-[#F6F2EB]"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -178,7 +178,7 @@ export function CartDrawer() {
                           onClick={() => updateCartQuantity(item.key, item.quantity + 1)}
                           aria-label="Increase quantity"
                           disabled={item.quantity >= item.maxStock}
-                          className="flex h-8 w-8 items-center justify-center text-[#171717] hover:bg-[#F5F5F2] disabled:opacity-35"
+                          className="flex h-8 w-8 items-center justify-center text-[#171717] hover:bg-[#F6F2EB] disabled:opacity-35"
                         >
                           <Plus className="h-3 w-3" />
                         </button>

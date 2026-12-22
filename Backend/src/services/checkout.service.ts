@@ -10,6 +10,7 @@ import { CmsSettings } from '../models/CmsSettings.js';
 import { AppError } from '../utils/http.js';
 import { generateOtp, generateToken, hashSha256, hashesEqual, normalizeEmail } from '../utils/crypto.js';
 import { asObjectId } from '../utils/db.js';
+import { resolveVariant } from '../utils/variants.js';
 import { sendCheckoutOtpEmail, sendOrderConfirmationEmail } from './email.service.js';
 import { env } from '../config/env.js';
 
@@ -46,9 +47,22 @@ async function priceCart(cart: any, couponCode?: string) {
   for (const it of cart.items) {
     const p: any = it.product;
     if (!p || p.status !== 'active') throw new AppError(400, `Product is unavailable in your cart. Please review your cart.`);
-    const variant = it.variantId ? p.variants.id(it.variantId) : (p.variants || []).find((v: any) => v.color === it.color && v.size === it.size);
-    if (p.variants?.length > 0 && !variant) throw new AppError(400, `Selected variant is unavailable for ${p.title}.`);
-    if (variant && variant.stock < it.quantity) throw new AppError(400, `Insufficient stock for ${p.title} (${it.color}/${it.size}).`);
+    // A stale/invalid variantId (admin edits, older carts) must never block a legitimate order:
+    // resolve by id, then sku, then normalized color/size, then closest in-stock variant.
+    let variant = resolveVariant(p.variants as any[], {
+      variantId: it.variantId,
+      color: it.color,
+      size: it.size,
+    });
+    if ((p.variants || []).length > 0 && !variant) {
+      variant = resolveVariant(p.variants as any[], { variantId: it.variantId }, {
+        allowFallback: true,
+        quantity: it.quantity,
+      });
+      if (variant) console.warn(`[checkout] Re-matched stale variant for "${p.title}" to ${String(variant.sku || variant.color || '')} ${String(variant.size || '')}`.trim());
+    }
+    if ((p.variants || []).length > 0 && !variant) throw new AppError(400, `Selected variant is unavailable for ${p.title}.`);
+    if (variant && Number(variant.stock ?? 0) < it.quantity) throw new AppError(400, `Insufficient stock for ${p.title} (${it.color}/${it.size}).`);
     const unitPrice = money(Number(p.salePrice ?? p.price ?? 0));
     const lineTotal = money(unitPrice * it.quantity);
     subtotal = money(subtotal + lineTotal);
@@ -195,11 +209,21 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
       for (const snap of intent.validatedCartSnapshot as any[]) {
         const product = await Product.findById(snap.product).session(session);
         if (!product || product.status !== 'active') throw new AppError(400, `${snap.title} is no longer available.`);
-        const variant = snap.variantId
-          ? product.variants.id(snap.variantId)
-          : (product.variants || []).find((v: any) => v.color === snap.color && v.size === snap.size);
-        if (product.variants?.length > 0 && !variant) throw new AppError(400, `Variant unavailable for ${product.title}.`);
-        if (variant && variant.stock < snap.quantity) throw new AppError(400, `Insufficient stock for ${product.title} (${snap.color}/${snap.size}).`);
+        let variant = resolveVariant(product.variants as any[], {
+          variantId: snap.variantId,
+          sku: snap.sku,
+          color: snap.color,
+          size: snap.size,
+        });
+        if ((product.variants || []).length > 0 && !variant) {
+          variant = resolveVariant(product.variants as any[], { variantId: snap.variantId, sku: snap.sku }, {
+            allowFallback: true,
+            quantity: snap.quantity,
+          });
+          if (variant) console.warn(`[checkout] Re-matched stale variant at order placement for "${product.title}"`);
+        }
+        if ((product.variants || []).length > 0 && !variant) throw new AppError(400, `Variant unavailable for ${product.title}.`);
+        if (variant && Number(variant.stock ?? 0) < snap.quantity) throw new AppError(400, `Insufficient stock for ${product.title} (${snap.color}/${snap.size}).`);
         const unitPrice = money(Number(product.salePrice ?? product.price ?? 0));
         const lineTotal = money(unitPrice * snap.quantity);
         subtotal = money(subtotal + lineTotal);

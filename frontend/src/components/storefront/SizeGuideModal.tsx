@@ -35,11 +35,11 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
       maxWidthClass="max-w-2xl"
     >
       {sizeGuides.length === 0 ? (
-        <p className="text-sm text-[#666663]">No size guides configured yet.</p>
+        <p className="text-sm text-[#1F1F1F]">No size guides configured yet.</p>
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1 border border-[#E8E8E5] bg-[#F5F5F2] p-0.5">
+            <div className="flex flex-wrap gap-1 border border-[#E8E3DC] bg-[#F6F2EB] p-0.5">
               {sizeGuides.map((guide) => (
                 <button
                   key={guide.id}
@@ -49,20 +49,20 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
                     'px-3 py-1.5 text-xs whitespace-nowrap transition-colors',
                     guide.id === activeGuide?.id
                       ? 'bg-white font-medium text-[#171717]'
-                      : 'text-[#666663] hover:text-[#171717]'
+                      : 'text-[#77736D] hover:text-[#171717]'
                   )}
                 >
                   {guide.title}
                 </button>
               ))}
             </div>
-            <div className="flex border border-[#E8E8E5] bg-[#F5F5F2] p-0.5 text-xs">
+            <div className="flex border border-[#E8E3DC] bg-[#F6F2EB] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setUnit('cm')}
                 className={cn(
                   'px-2.5 py-1 transition-colors',
-                  unit === 'cm' ? 'bg-white font-medium text-[#171717]' : 'text-[#666663]'
+                  unit === 'cm' ? 'bg-white font-medium text-[#171717]' : 'text-[#77736D]'
                 )}
               >
                 cm
@@ -72,7 +72,7 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
                 onClick={() => setUnit('in')}
                 className={cn(
                   'px-2.5 py-1 transition-colors',
-                  unit === 'in' ? 'bg-white font-medium text-[#171717]' : 'text-[#666663]'
+                  unit === 'in' ? 'bg-white font-medium text-[#171717]' : 'text-[#77736D]'
                 )}
               >
                 in
@@ -83,10 +83,10 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
           {activeGuide && (
             <>
               <p className="text-sm leading-relaxed text-[#444441]">{activeGuide.fitNote}</p>
-              <div className="overflow-x-auto border border-[#E8E8E5]">
+              <div className="overflow-x-auto border border-[#E8E3DC]">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#E8E8E5] bg-[#F5F5F2] text-xs font-medium text-[#444441]">
+                    <tr className="border-b border-[#E8E3DC] bg-[#F6F2EB] text-xs font-medium text-[#444441]">
                       <th className="px-4 py-2.5">Size</th>
                       {activeGuide.columns.map((col) => (
                         <th key={col.key} className="px-4 py-2.5 text-right tabular-nums">
@@ -95,9 +95,9 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E8E5]">
+                  <tbody className="divide-y divide-[#E8E3DC]">
                     {activeGuide.rows.map((row) => (
-                      <tr key={row.size} className="hover:bg-[#F5F5F2]/50">
+                      <tr key={row.size} className="hover:bg-[#F6F2EB]/50">
                         <td className="px-4 py-2.5 font-medium text-[#171717]">{row.size}</td>
                         {activeGuide.columns.map((col) => {
                           const raw = row.measurements[col.key] ?? 0;
@@ -115,7 +115,7 @@ export function SizeGuideModal({ open, onClose, initialGuideId }: SizeGuideModal
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-[#666663]">
+              <p className="text-xs text-[#1F1F1F]">
                 Allow a tolerance of &plusmn;1.5 cm due to fabric washing and finishing.
               </p>
             </>

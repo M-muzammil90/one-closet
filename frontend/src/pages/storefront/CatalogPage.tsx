@@ -282,7 +282,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
 
   const filterPanel = (
     <div className="space-y-5">
-      <div className="flex items-center justify-between border-b border-[#E8E8E5] pb-3.5">
+      <div className="flex items-center justify-between border-b border-[#E8E3DC] pb-3.5">
         <div className="flex items-center gap-2">
           <h3 className="font-display text-sm font-medium text-[#171717]">Filters</h3>
           {activeFilterCount > 0 && (
@@ -292,7 +292,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
           )}
         </div>
         {activeFilterCount > 0 && (
-          <button type="button" onClick={clearFilters} className="text-[11px] font-medium text-[#626B55] underline underline-offset-4 hover:text-[#171717]">
+          <button type="button" onClick={clearFilters} className="text-[11px] font-medium text-[#6B6B6B] underline underline-offset-4 hover:text-[#171717]">
             Reset all
           </button>
         )}
@@ -300,7 +300,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
 
       {mode !== 'category' && (
         <div>
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Category</h4>
+          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Category</h4>
           <ul className="mt-2.5 space-y-1">
             <li>
               <button
@@ -310,7 +310,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
                   'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors',
                   selectedCategory === 'all'
                     ? 'bg-[#171717] font-medium text-white'
-                    : 'text-[#444441] hover:bg-[#ECECE7]/70 hover:text-[#171717]'
+                    : 'text-[#444441] hover:bg-[#E8E3DC]/70 hover:text-[#171717]'
                 )}
               >
                 <span>All Categories</span>
@@ -331,7 +331,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
                       'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors',
                       isSelected
                         ? 'bg-[#171717] font-medium text-white'
-                        : 'text-[#444441] hover:bg-[#ECECE7]/70 hover:text-[#171717]'
+                        : 'text-[#444441] hover:bg-[#E8E3DC]/70 hover:text-[#171717]'
                     )}
                   >
                     <span className="truncate">{cat.name}</span>
@@ -347,8 +347,8 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
       )}
 
       {mode !== 'men' && mode !== 'women' && (
-        <div className="border-t border-[#E8E8E5] pt-4">
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Department</h4>
+        <div className="border-t border-[#E8E3DC] pt-4">
+          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Department</h4>
           <div className="mt-2.5 grid grid-cols-2 gap-1.5">
             {([['all','All'],['men','Men'],['women','Women'],['unisex','Unisex']] as const).map(([val,label]) => (
               <button
@@ -369,8 +369,8 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         </div>
       )}
 
-      <div className="border-t border-[#E8E8E5] pt-4">
-        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Size</h4>
+      <div className="border-t border-[#E8E3DC] pt-4">
+        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Size</h4>
         <div className="mt-2.5 grid grid-cols-3 gap-1.5">
           {ALL_SIZES.map((size) => (
             <button
@@ -391,8 +391,8 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
       </div>
 
       {availableColors.length > 0 && (
-        <div className="border-t border-[#E8E8E5] pt-4">
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Color</h4>
+        <div className="border-t border-[#E8E3DC] pt-4">
+          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Color</h4>
           <div className="mt-2.5 grid grid-cols-2 gap-1.5">
             {availableColors.map((col) => {
               const active = selectedColors.some((c) => c.toLowerCase() === col.name.toLowerCase());
@@ -417,8 +417,8 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         </div>
       )}
 
-      <div className="border-t border-[#E8E8E5] pt-4">
-        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Price ({settings.currencyCode})</h4>
+      <div className="border-t border-[#E8E3DC] pt-4">
+        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Price ({settings.currencyCode})</h4>
         <div className="mt-2.5 grid grid-cols-2 gap-1.5">
           {PRICE_RANGES.map((range) => {
             const label =
@@ -448,7 +448,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         </div>
       </div>
 
-      <div className="border-t border-[#E8E8E5] pt-4">
+      <div className="border-t border-[#E8E3DC] pt-4">
         <button
           type="button"
           role="switch"
@@ -460,7 +460,7 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
           <span
             className={cn(
               'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-              inStockOnly ? 'bg-[#343B2E]' : 'bg-[#D8D8D2]'
+              inStockOnly ? 'bg-[#8C7258]' : 'bg-[#D8D8D2]'
             )}
           >
             <span
@@ -533,9 +533,9 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         jsonLd={catalogJsonLd}
       />
       {pageBanner ? <BannerBlock banner={pageBanner} variant="page_header" /> : (
-        <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
+        <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
           <div className="mz-container">
-            <nav aria-label="Breadcrumb" className="text-xs text-[#666663]">
+            <nav aria-label="Breadcrumb" className="text-xs text-[#1F1F1F]">
               <Link to="/" className="hover:text-[#171717]">Home</Link>
               <span className="mx-2" aria-hidden="true">/</span>
               {mode === 'collection' && <><Link to="/collections" className="hover:text-[#171717]">Collections</Link><span className="mx-2" aria-hidden="true">/</span></>}
@@ -560,23 +560,23 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
               <ProductGridSkeleton count={8} />
             </div>
           ) : isMissingEntity ? (
-            <div className="rounded-2xl border border-[#E8E8E5] bg-[#F5F5F2]/50 py-16 text-center px-4">
+            <div className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/50 py-16 text-center px-4">
               <h2 className="font-display text-xl font-medium text-[#171717]">This {mode === 'category' ? 'category' : 'collection'} is unavailable</h2>
-              <p className="mt-2 text-sm text-[#666663]">It may have been hidden, renamed, or archived in Admin.</p>
-              <Link to="/shop" className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#343B2E]">Browse All Products</Link>
+              <p className="mt-2 text-sm text-[#1F1F1F]">It may have been hidden, renamed, or archived in Admin.</p>
+              <Link to="/shop" className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]">Browse All Products</Link>
             </div>
           ) : (
             <>
-              <div className="mb-6 flex flex-col gap-3 border-b border-[#E8E8E5] pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mb-6 flex flex-col gap-3 border-b border-[#E8E3DC] pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E8E8E5] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717] lg:hidden">
+                  <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E8E3DC] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717] lg:hidden">
                     <SlidersHorizontal className="h-3.5 w-3.5" /> Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                   </button>
-                  <p className="text-xs text-[#666663] tabular-nums sm:text-sm">
+                  <p className="text-xs text-[#77736D] tabular-nums sm:text-sm">
                     Showing <span className="font-medium text-[#171717]">{filteredProducts.length}</span> {filteredProducts.length === 1 ? 'product' : 'products'}
                   </p>
                   {activeFilterCount > 0 && (
-                    <button type="button" onClick={clearFilters} className="hidden text-xs font-medium text-[#343B2E] underline underline-offset-4 sm:inline">
+                    <button type="button" onClick={clearFilters} className="hidden text-xs font-medium text-[#8C7258] underline underline-offset-4 sm:inline">
                       Clear filters
                     </button>
                   )}
@@ -590,12 +590,12 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
                       value={localSearch}
                       onChange={(e) => setLocalSearch(e.target.value)}
                       placeholder="Filter pieces..."
-                      className="h-9 w-full rounded-full border border-[#E8E8E5] bg-[#FAFAF8] pl-8.5 pr-3 text-xs text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:bg-white focus:outline-none"
+                      className="h-9 w-full rounded-full border border-[#E8E3DC] bg-[#F7F7F7] pl-8.5 pr-3 text-xs text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="catalog-sort" className="text-xs text-[#666663] whitespace-nowrap">Sort by</label>
-                    <select id="catalog-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="h-9 rounded-full border border-[#E8E8E5] bg-white px-3.5 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none">
+                    <label htmlFor="catalog-sort" className="text-xs text-[#77736D] whitespace-nowrap">Sort by</label>
+                    <select id="catalog-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="h-9 rounded-full border border-[#E8E3DC] bg-white px-3.5 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none">
                       <option value="featured">Featured</option><option value="newest">Newest</option><option value="price_asc">Price: Low to High</option><option value="price_desc">Price: High to Low</option>
                     </select>
                   </div>
@@ -604,17 +604,17 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
 
               <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
                 <aside className="hidden lg:col-span-3 lg:block">
-                  <div className="sticky top-24 rounded-2xl border border-[#ECECE7] bg-[#FAFAF8] p-5">
+                  <div className="sticky top-24 rounded-2xl border border-[#E8E3DC] bg-[#F7F7F7] p-5">
                     {filterPanel}
                   </div>
                 </aside>
                 <div className="lg:col-span-9">
                   {filteredProducts.length === 0 ? (
-                    <div className="rounded-2xl border border-[#E8E8E5] bg-[#F5F5F2]/50 py-16 text-center px-4">
+                    <div className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/50 py-16 text-center px-4">
                       <h2 className="font-display text-lg font-medium text-[#171717]">No garments match your filters</h2>
-                      <p className="mt-1.5 text-sm text-[#666663]">Try adjusting your search or clearing active filters.</p>
+                      <p className="mt-1.5 text-sm text-[#1F1F1F]">Try adjusting your search or clearing active filters.</p>
                       {activeFilterCount > 0 && (
-                        <button type="button" onClick={clearFilters} className="mt-5 inline-flex h-9 items-center rounded-full bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#343B2E]">
+                        <button type="button" onClick={clearFilters} className="mt-5 inline-flex h-9 items-center rounded-full bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#8C7258]">
                           Reset Filters
                         </button>
                       )}
@@ -633,12 +633,12 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[2px] lg:hidden mz-animate-fade-in" role="dialog" aria-modal="true" aria-label="Filter products" onClick={() => setMobileFiltersOpen(false)}>
           <div className="flex h-full w-full max-w-xs flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-[#E8E8E5] px-4 py-3.5">
+            <div className="flex items-center justify-between border-b border-[#E8E3DC] px-4 py-3.5">
               <h2 className="font-display text-base font-medium text-[#171717]">Filters</h2>
-              <button type="button" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters" className="flex h-9 w-9 items-center justify-center rounded-full text-[#171717] hover:bg-[#F5F5F2]"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters" className="flex h-9 w-9 items-center justify-center rounded-full text-[#171717] hover:bg-[#F5F5F5]"><X className="h-4 w-4" /></button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-5 mz-scroll">{filterPanel}</div>
-            <div className="border-t border-[#E8E8E5] p-4"><button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-full bg-[#171717] text-xs font-medium text-white hover:bg-[#343B2E]">View {filteredProducts.length} Results</button></div>
+            <div className="border-t border-[#E8E3DC] p-4"><button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-full bg-[#171717] text-xs font-medium text-white hover:bg-[#8C7258]">View {filteredProducts.length} Results</button></div>
           </div>
         </div>
       )}

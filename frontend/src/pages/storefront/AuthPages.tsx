@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, Phone, User } from '
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { BrandImage } from '../../components/common/BrandImage';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { ButtonLoader } from '../../components/common/ZevranoLoader';
 import { STUDIO_ASSETS } from '../../data/assets';
 import { useCmsStore } from '../../store/useCmsStore';
@@ -32,42 +33,42 @@ type AuthMode = 'login' | 'register' | 'forgot';
 function AuthShell({ mode, title, subtitle, image, imageAlt, children }: { mode: AuthMode; title: string; subtitle: string; image: string; imageAlt: string; children: React.ReactNode; }) {
   const brandName = useCmsStore((s) => s.settings.brandName) || 'ZEVRANO';
   return (
-    <div className="bg-[#F5F5F2]/55 py-8 md:py-12">
+    <div className="bg-[#F5F5F5]/55 py-8 md:py-12">
       <div className="mz-container max-w-5xl">
-        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[#E8E8E5] bg-white shadow-sm lg:grid-cols-12">
+        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[#E8E3DC] bg-white shadow-sm lg:grid-cols-12">
           <div className="relative hidden min-h-[540px] flex-col justify-between overflow-hidden bg-[#171717] p-8 text-white lg:col-span-5 lg:flex">
             <BrandImage src={image} alt={imageAlt} preset="top" className="absolute inset-0 h-full w-full object-cover opacity-85" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#171717]/90 via-[#171717]/30 to-[#171717]/55" />
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="font-display text-lg font-semibold uppercase tracking-[0.22em] text-white">{brandName}</span>
+            <div className="relative z-10 flex items-center justify-between gap-3">
+              <BrandLogo tone="dark" size="sm" />
               <span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-white/90 backdrop-blur-sm">Studio Access</span>
             </div>
             <div className="relative z-10 space-y-4">
               <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/75">Contemporary Apparel</p>
               <h2 className="font-display text-2xl font-medium leading-tight tracking-tight text-white">Tailored silhouettes and heavyweight essentials built for everyday uniform dressing.</h2>
               <ul className="space-y-2 border-t border-white/15 pt-4 text-xs text-white/85">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#CBD3C2]" /><span>Secure account & order tracking</span></li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#CBD3C2]" /><span>Saved delivery details & wishlist</span></li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#CBD3C2]" /><span>Email-verified checkout for real orders</span></li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Secure account & order tracking</span></li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Saved delivery details & wishlist</span></li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Email-verified checkout for real orders</span></li>
               </ul>
             </div>
           </div>
           <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:p-11">
             <div>
               {mode !== 'forgot' && (
-                <div className="mb-7 inline-grid w-full grid-cols-2 rounded-lg border border-[#E8E8E5] bg-[#F5F5F2] p-1">
-                  <Link to="/login" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'login' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#666663] hover:text-[#171717]'}`}>Sign In</Link>
-                  <Link to="/register" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'register' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#666663] hover:text-[#171717]'}`}>Create Account</Link>
+                <div className="mb-7 inline-grid w-full grid-cols-2 rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-1">
+                  <Link to="/login" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'login' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#77736D] hover:text-[#171717]'}`}>Sign In</Link>
+                  <Link to="/register" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'register' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#77736D] hover:text-[#171717]'}`}>Create Account</Link>
                 </div>
               )}
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">{brandName} Account</p>
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">{brandName} Account</p>
                 <h1 className="mt-1.5 font-display text-2xl font-medium tracking-tight text-[#171717] sm:text-3xl">{title}</h1>
-                <p className="mt-1.5 text-sm text-[#666663]">{subtitle}</p>
+                <p className="mt-1.5 text-sm text-[#1F1F1F]">{subtitle}</p>
               </div>
               <div className="mt-7">{children}</div>
             </div>
-            <p className="mt-8 border-t border-[#E8E8E5] pt-4 text-[11px] leading-relaxed text-[#666663]">Your account is secured with email verification. Never share your password or OTP codes.</p>
+            <p className="mt-8 border-t border-[#E8E3DC] pt-4 text-[11px] leading-relaxed text-[#1F1F1F]">Your account is secured with email verification. Never share your password or OTP codes.</p>
           </div>
         </div>
       </div>
@@ -99,28 +100,28 @@ export function LoginPage() {
           <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[#171717]">Email Address</label>
           <div className="relative">
             <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" />
-            <input id="login-email" type="email" placeholder="name@example.com" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('email')} />
+            <input id="login-email" type="email" placeholder="name@example.com" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('email')} />
           </div>
           {errors.email && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.email.message}</p>}
         </div>
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label htmlFor="login-password" className="text-xs font-medium text-[#171717]">Password</label>
-            <Link to="/forgot-password" className="text-xs text-[#666663] underline-offset-4 hover:text-[#171717] hover:underline">Forgot password?</Link>
+            <Link to="/forgot-password" className="text-xs text-[#77736D] underline-offset-4 hover:text-[#171717] hover:underline">Forgot password?</Link>
           </div>
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" />
-            <input id="login-password" type={showPassword ? 'text' : 'password'} placeholder="Enter password" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-10 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('password')} />
+            <input id="login-password" type={showPassword ? 'text' : 'password'} placeholder="Enter password" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-10 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('password')} />
             <button type="button" onClick={() => setShowPassword((p) => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777777] hover:text-[#171717]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
           </div>
           {errors.password && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.password.message}</p>}
         </div>
-        <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60">
+        <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#8C7258] disabled:opacity-60">
           <ButtonLoader loading={isSubmitting} loadingText="Signing in…">
             <span className="inline-flex items-center gap-2"><span>Sign In</span><ArrowRight className="h-3.5 w-3.5" /></span>
           </ButtonLoader>
         </button>
-        <p className="pt-1 text-center text-xs text-[#666663]">New to ZEVRANO? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
+        <p className="pt-1 text-center text-xs text-[#1F1F1F]">New to ZEVRANO? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
       </form>
     </AuthShell></>
   );
@@ -164,18 +165,18 @@ export function RegisterPage() {
       <><Seo title="Verify Email" description="Verify your ZEVRANO account email." canonicalPath="/register" noindex /><AuthShell mode="register" title="Verify your email" subtitle={`Enter the 6-digit code sent to ${pendingEmail}.`} image={STUDIO_ASSETS.womenEditorial} imageAlt="ZEVRANO Womenswear editorial portrait">
         <form onSubmit={otpForm.handleSubmit(onVerify)} noValidate className="space-y-4">
           {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
-          <div className="rounded-lg border border-[#CBD3C2] bg-[#F1F4EE] p-4 text-xs leading-relaxed text-[#343B2E]">We sent a verification code to <strong>{pendingEmail}</strong>. The code expires in 10 minutes.</div>
+          <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-4 text-xs leading-relaxed text-[#8C7258]">We sent a verification code to <strong>{pendingEmail}</strong>. The code expires in 10 minutes.</div>
           <div>
             <label htmlFor="reg-otp" className="mb-1.5 block text-xs font-medium text-[#171717]">Verification Code</label>
-            <input id="reg-otp" type="text" inputMode="numeric" maxLength={6} placeholder="000000" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] px-4 py-3 text-center font-mono text-lg tracking-[0.35em] text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none" {...otpForm.register('otp')} />
+            <input id="reg-otp" type="text" inputMode="numeric" maxLength={6} placeholder="000000" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] px-4 py-3 text-center font-mono text-lg tracking-[0.35em] text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none" {...otpForm.register('otp')} />
             {otpForm.formState.errors.otp && <p className="mt-1 text-xs text-[#8B2E2E]">{otpForm.formState.errors.otp.message}</p>}
           </div>
-          <button type="submit" disabled={otpForm.formState.isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#343B2E] disabled:opacity-60">
+          <button type="submit" disabled={otpForm.formState.isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#8C7258] disabled:opacity-60">
             <ButtonLoader loading={otpForm.formState.isSubmitting} loadingText="Verifying…">Verify Email</ButtonLoader>
           </button>
           <div className="flex items-center justify-between gap-3 text-xs">
             <button type="button" onClick={async () => { setServerError(''); const r = await resendEmailOtp(pendingEmail); if (r.ok) pushToast('A new code was sent.'); else setServerError(r.error || 'Could not resend.'); }} className="text-[#171717] underline underline-offset-4">Resend code</button>
-            <button type="button" onClick={() => { setStep('form'); setServerError(''); }} className="text-[#666663] hover:text-[#171717]">Change email</button>
+            <button type="button" onClick={() => { setStep('form'); setServerError(''); }} className="text-[#77736D] hover:text-[#171717]">Change email</button>
           </div>
         </form>
       </AuthShell></>
@@ -189,38 +190,38 @@ export function RegisterPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="reg-name" className="mb-1.5 block text-xs font-medium text-[#171717]">Full Name</label>
-            <div className="relative"><User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-name" type="text" placeholder="Ahsan Raza" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('name')} /></div>
+            <div className="relative"><User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-name" type="text" placeholder="Ahsan Raza" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('name')} /></div>
             {form.formState.errors.name && <p className="mt-1 text-xs text-[#8B2E2E]">{form.formState.errors.name.message}</p>}
           </div>
           <div>
             <label htmlFor="reg-phone" className="mb-1.5 block text-xs font-medium text-[#171717]">Phone Number</label>
-            <div className="relative"><Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-phone" type="tel" placeholder="0300 1234567" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('phone')} /></div>
+            <div className="relative"><Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-phone" type="tel" placeholder="0300 1234567" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('phone')} /></div>
             {form.formState.errors.phone && <p className="mt-1 text-xs text-[#8B2E2E]">{form.formState.errors.phone.message}</p>}
           </div>
         </div>
         <div>
           <label htmlFor="reg-email" className="mb-1.5 block text-xs font-medium text-[#171717]">Email Address</label>
-          <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-email" type="email" placeholder="you@example.com" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('email')} /></div>
+          <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-email" type="email" placeholder="you@example.com" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('email')} /></div>
           {form.formState.errors.email && <p className="mt-1 text-xs text-[#8B2E2E]">{form.formState.errors.email.message}</p>}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="reg-pass" className="mb-1.5 block text-xs font-medium text-[#171717]">Password</label>
-            <div className="relative"><Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-pass" type={showPassword ? 'text' : 'password'} placeholder="Min. 8 characters" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-10 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('password')} /><button type="button" onClick={() => setShowPassword((p) => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777777] hover:text-[#171717]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
+            <div className="relative"><Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-pass" type={showPassword ? 'text' : 'password'} placeholder="Min. 8 characters" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-10 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('password')} /><button type="button" onClick={() => setShowPassword((p) => !p)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777777] hover:text-[#171717]">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
             {form.formState.errors.password && <p className="mt-1 text-xs text-[#8B2E2E]">{form.formState.errors.password.message}</p>}
           </div>
           <div>
             <label htmlFor="reg-confirm" className="mb-1.5 block text-xs font-medium text-[#171717]">Confirm Password</label>
-            <div className="relative"><Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-confirm" type={showPassword ? 'text' : 'password'} placeholder="Repeat password" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('confirmPassword')} /></div>
+            <div className="relative"><Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="reg-confirm" type={showPassword ? 'text' : 'password'} placeholder="Repeat password" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...form.register('confirmPassword')} /></div>
             {form.formState.errors.confirmPassword && <p className="mt-1 text-xs text-[#8B2E2E]">{form.formState.errors.confirmPassword.message}</p>}
           </div>
         </div>
-        <button type="submit" disabled={form.formState.isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#343B2E] disabled:opacity-60">
+        <button type="submit" disabled={form.formState.isSubmitting} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#8C7258] disabled:opacity-60">
           <ButtonLoader loading={form.formState.isSubmitting} loadingText="Creating account…">
             <span className="inline-flex items-center gap-2"><span>Create Account</span><ArrowRight className="h-3.5 w-3.5" /></span>
           </ButtonLoader>
         </button>
-        <p className="pt-1 text-center text-xs text-[#666663]">Already registered? <Link to="/login" className="font-medium text-[#171717] underline underline-offset-4">Sign in</Link></p>
+        <p className="pt-1 text-center text-xs text-[#1F1F1F]">Already registered? <Link to="/login" className="font-medium text-[#171717] underline underline-offset-4">Sign in</Link></p>
       </form>
     </AuthShell></>
   );
@@ -241,21 +242,21 @@ export function ForgotPasswordPage() {
     <><Seo title="Reset Password" description="Reset your ZEVRANO password." canonicalPath="/forgot-password" noindex /><AuthShell mode="forgot" title="Reset Password" subtitle="We'll send a password reset link to your email if an account exists." image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZEVRANO tailored outerwear editorial look">
       {submittedEmail ? (
         <div className="space-y-4">
-          <div className="rounded-lg border border-[#CBD3C2] bg-[#F1F4EE] p-4 text-xs leading-relaxed text-[#343B2E]">If an account exists for <strong>{submittedEmail}</strong>, a password reset link has been sent. Please check your inbox and spam folder.</div>
-          <Link to="/login" className="flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#343B2E]">Back to Sign In</Link>
+          <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-4 text-xs leading-relaxed text-[#8C7258]">If an account exists for <strong>{submittedEmail}</strong>, a password reset link has been sent. Please check your inbox and spam folder.</div>
+          <Link to="/login" className="flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#8C7258]">Back to Sign In</Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
           <div>
             <label htmlFor="fp-email" className="mb-1.5 block text-xs font-medium text-[#171717]">Account Email</label>
-            <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="fp-email" type="email" placeholder="name@example.com" className="w-full rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('email')} /></div>
+            <div className="relative"><Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777]" /><input id="fp-email" type="email" placeholder="name@example.com" className="w-full rounded-lg border border-[#E8E3DC] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm text-[#171717] transition-colors placeholder:text-[#8E8E89] focus:border-[#171717] focus:bg-white focus:outline-none" {...register('email')} /></div>
             {errors.email && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.email.message}</p>}
           </div>
-          <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#343B2E] disabled:opacity-60">
+          <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#8C7258] disabled:opacity-60">
             <ButtonLoader loading={isSubmitting} loadingText="Sending link…">Send Reset Link</ButtonLoader>
           </button>
-          <p className="text-center text-xs text-[#666663]"><Link to="/login" className="underline underline-offset-4 hover:text-[#171717]">Return to sign in</Link></p>
+          <p className="text-center text-xs text-[#1F1F1F]"><Link to="/login" className="underline underline-offset-4 hover:text-[#171717]">Return to sign in</Link></p>
         </form>
       )}
     </AuthShell></>
@@ -303,7 +304,7 @@ export function ResetPasswordPage() {
           <input id="rp-confirm" type="password" placeholder="Repeat password" className="mz-input" {...register('confirmPassword')} />
           {errors.confirmPassword && <p className="mt-1 text-xs text-[#8B2E2E]">{errors.confirmPassword.message}</p>}
         </div>
-        <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#343B2E] disabled:opacity-60">
+        <button type="submit" disabled={isSubmitting} className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#171717] text-xs font-medium uppercase tracking-[0.12em] text-white hover:bg-[#8C7258] disabled:opacity-60">
           <ButtonLoader loading={isSubmitting} loadingText="Updating…">Update Password</ButtonLoader>
         </button>
       </form>

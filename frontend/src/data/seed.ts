@@ -25,6 +25,7 @@ export const INITIAL_FOOTER_COLUMNS: FooterColumn[] = [
 export const INITIAL_SETTINGS: SiteSettings = {
   brandName: 'ZEVRANO',
   tagline: 'Contemporary Menswear & Womenswear',
+  logo: '/assets/brand/zavreno-logo-black.png',
   logoText: 'ZEVRANO',
   currencyCode: 'PKR',
   currencySymbol: 'Rs.',

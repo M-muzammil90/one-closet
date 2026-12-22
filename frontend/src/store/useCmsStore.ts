@@ -66,6 +66,7 @@ export function mapSettings(x: any): SiteSettings {
     ...INITIAL_SETTINGS,
     brandName: x.brandName || x.storeName || INITIAL_SETTINGS.brandName,
     tagline: x.tagline ?? INITIAL_SETTINGS.tagline,
+    logo: x.logo || INITIAL_SETTINGS.logo || '/assets/brand/zavreno-logo-black.png',
     logoText: x.logoText || x.brandName || x.storeName || 'ZEVRANO',
     currencyCode: x.currencyCode || x.currency || 'PKR',
     currencySymbol: x.currencySymbol || 'Rs.',

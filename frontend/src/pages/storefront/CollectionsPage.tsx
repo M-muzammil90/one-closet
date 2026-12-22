@@ -5,6 +5,7 @@ import { BrandImage } from '../../components/common/BrandImage';
 import { PageLoader } from '../../components/common/ZevranoLoader';
 import { getCollections } from '../../services/catalog.service';
 import { Seo, seoSiteUrl } from '../../components/common/Seo';
+import { cn } from '../../utils/format';
 
 export function CollectionsPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -48,43 +49,58 @@ export function CollectionsPage() {
         canonicalPath="/collections"
         jsonLd={collectionsJsonLd}
       />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
-        <div className="mz-container">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#626B55]">Curated Edits</p>
-          <h1 className="mt-2 font-display text-3xl font-medium tracking-tight text-[#171717] md:text-4xl">Collections</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#666663]">Seasonal stories and coordinated wardrobe capsules curated in the studio.</p>
-        </div>
-      </section>
-      <section className="mz-section">
+      <header className="mz-container flex flex-col gap-3 py-8 sm:flex-row sm:items-end sm:justify-between sm:py-10">
+        <h1 className="font-display text-4xl font-medium tracking-tight text-[#1F1F1F] lg:text-5xl">Collections</h1>
+        <p className="max-w-sm text-sm leading-6 text-[#6B6B6B] sm:text-right">
+          Seasonal stories and coordinated wardrobe capsules curated in the studio.
+        </p>
+      </header>
+
+      <section className="pb-12 sm:pb-20">
         <div className="mz-container">
           {loading ? (
             <PageLoader variant="panel" delayMs={80} label="Curating Collections" />
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-[#E8E8E5] bg-[#FAFAF8] p-10 text-center text-sm text-[#666663]">
+            <div className="rounded-3xl bg-[#F7F7F7] p-12 text-center text-sm text-[#6B6B6B]">
               No collections are available yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {items.filter((c:any)=>c.visible!==false && c.active!==false).map((c:any)=>(
-                <Link
-                  key={c._id||c.id}
-                  to={`/collections/${c.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[#ECECE7] bg-white p-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#D4D6CE] hover:shadow-[0_12px_28px_-14px_rgba(23,23,23,0.14)]"
-                >
-                  <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F5F5F2]">
-                    <BrandImage src={c.image} alt={c.title||c.name} preset={c.imagePreset ?? 'top'} className="transition-transform duration-500 group-hover:scale-[1.03]" />
-                  </div>
-                  <div className="flex items-start justify-between gap-3 px-2.5 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-base font-medium text-[#171717]">{c.title||c.name}</p>
-                      {(c.subtitle||c.description) && <p className="mt-1 line-clamp-2 text-xs text-[#666663]">{c.subtitle||c.description}</p>}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:gap-4">
+              {visibleCollections.map((c: any, i: number) => {
+                // Desktop rows: 7+5, phir 5+7. Aakhri akela card poori width.
+                const alone = i === visibleCollections.length - 1 && i % 2 === 0;
+                const large = i % 4 === 0 || i % 4 === 3;
+                return (
+                  <Link
+                    key={c._id || c.id}
+                    to={`/collections/${c.slug}`}
+                    className={cn(
+                      'group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#1F1F1F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1F1F] lg:aspect-auto lg:h-[560px]',
+                      alone ? 'sm:col-span-2 sm:aspect-[16/9] lg:col-span-12' : large ? 'lg:col-span-7' : 'lg:col-span-5'
+                    )}
+                  >
+                    <div className="absolute inset-0">
+                      <BrandImage
+                        src={c.image}
+                        alt={c.title || c.name}
+                        preset={c.imagePreset ?? 'top'}
+                        className="h-full w-full transition-transform duration-700 group-hover:scale-[1.04] motion-reduce:transition-none"
+                      />
                     </div>
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E8E8E5] text-[#171717] transition-colors group-hover:border-[#171717] group-hover:bg-[#171717] group-hover:text-white">
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-5 text-white lg:p-8">
+                      <h2 className="break-words font-display text-2xl font-medium lg:text-4xl">{c.title || c.name}</h2>
+                      {(c.subtitle || c.description) && (
+                        <p className="mt-1.5 line-clamp-2 max-w-md text-sm text-white/80">{c.subtitle || c.description}</p>
+                      )}
+                      <span className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-[#1F1F1F] transition-colors group-hover:bg-[#1F1F1F] group-hover:text-white">
+                        Shop collection
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>

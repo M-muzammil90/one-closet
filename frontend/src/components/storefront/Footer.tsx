@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../common/BrandLogo';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { getSafeLink } from '../../utils/format';
@@ -23,12 +24,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 lg:grid-cols-12 lg:gap-8">
           {/* Brand column */}
           <div className="col-span-2 md:col-span-4 lg:col-span-4 space-y-4">
-            <Link
-              to="/"
-              className="inline-block font-display text-lg font-semibold tracking-[0.2em] text-white sm:text-xl sm:tracking-[0.24em]"
-            >
-              {settings.brandName || 'ZEVRANO'}
-            </Link>
+            <BrandLogo size="md" tone="dark" />
             <p className="max-w-xs text-sm leading-relaxed text-white/75">
               Contemporary clothing and modern streetwear shaped around clean proportion, dense
               fabrics, and a restrained neutral palette.

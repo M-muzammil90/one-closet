@@ -3,6 +3,7 @@ import { Category } from '../models/Category.js';
 import { AppError, assertNoDataUrl } from '../utils/http.js';
 import { slugifyText } from '../utils/crypto.js';
 import { asObjectId, pagination } from '../utils/db.js';
+import { resolveVariant } from '../utils/variants.js';
 import { cloudinary, cloudinaryConfigured } from '../config/cloudinary.js';
 
 export async function listProducts(query: any, isAdmin = false) {
@@ -118,7 +119,7 @@ export async function updateVariantStock(productId: string, variantId: string, s
   const cleanStock = Math.max(0, Math.floor(Number(stock) || 0));
   const product = await Product.findById(_id);
   if (!product) throw new AppError(404, 'Product not found');
-  const variant = product.variants.id(variantId) || product.variants.find((v: any) => String(v._id) === variantId || v.sku === variantId);
+  const variant: any = resolveVariant(product.variants as any[], { variantId, sku: variantId });
   if (!variant) throw new AppError(404, 'Variant not found');
   variant.stock = cleanStock;
   await product.save();

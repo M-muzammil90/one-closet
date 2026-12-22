@@ -9,7 +9,7 @@ import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import type { Category, Department, ImageFocalPreset } from '../../types';
-import { slugify } from '../../utils/format';
+import { cn, slugify } from '../../utils/format';
 import { uploadImageFile } from '../../utils/imageUpload';
 import { getErrorMessage } from '../../services/api';
 
@@ -41,6 +41,37 @@ const EMPTY_DRAFT: CategoryDraft = {
   displayOrder: 7,
 };
 
+/* Black & white toggle switch (UI only, still a real checkbox underneath) */
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="relative inline-flex cursor-pointer items-center">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-label={label}
+        className="peer sr-only"
+      />
+      <span
+        className={cn(
+          'relative h-5 w-9 rounded-full bg-neutral-300 transition-colors',
+          'peer-checked:bg-black peer-focus-visible:ring-2 peer-focus-visible:ring-black peer-focus-visible:ring-offset-2',
+          "after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform after:content-['']",
+          'peer-checked:after:translate-x-4'
+        )}
+      />
+    </label>
+  );
+}
+
 export function AdminCategoriesPage() {
   const categories = useCatalogStore((s) => s.categories);
   const products = useCatalogStore((s) => s.products);
@@ -62,6 +93,15 @@ export function AdminCategoriesPage() {
   const sorted = [...categories]
     .filter((c) => (showArchived ? true : !c.archived))
     .sort((a, b) => a.displayOrder - b.displayOrder);
+
+  /* Display-only counts */
+  const archivedCount = categories.filter((c) => c.archived).length;
+  const activeCount = categories.filter((c) => !c.archived && c.enabled).length;
+  const statCards = [
+    { label: 'Total Categories', value: categories.length, dark: true },
+    { label: 'Active', value: activeCount, dark: false },
+    { label: 'Archived', value: archivedCount, dark: false },
+  ];
 
   const openCreate = () => {
     setEditing(null);
@@ -142,30 +182,28 @@ export function AdminCategoriesPage() {
     }
   };
 
+  const labelCls = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-neutral-500';
+
   return (
     <div className="space-y-6">
+      {/* Page header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-medium text-[#171717]">Categories</h1>
-          <p className="mt-1 text-sm text-[#666663]">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-black">Categories</h1>
+          <p className="mt-1 text-sm text-neutral-500">
             Adding or toggling a category updates storefront navigation, mega menus, homepage
             grids, filters, and product forms automatically.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#444441]">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => setShowArchived(e.target.checked)}
-              className="accent-[#171717]"
-            />
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-black">
+            <Toggle checked={showArchived} onChange={setShowArchived} label="Show archived" />
             Show archived
           </label>
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex h-10 items-center gap-1.5 bg-[#171717] px-4 text-xs font-medium text-white hover:bg-[#343B2E]"
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-black px-5 text-xs font-medium text-white transition-colors hover:bg-neutral-800"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Category
@@ -173,134 +211,181 @@ export function AdminCategoriesPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto border border-[#E8E8E5]">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-[#E8E8E5] bg-[#F5F5F2] text-[#444441]">
-              <th className="px-4 py-3 font-medium">Category</th>
-              <th className="px-4 py-3 font-medium">Department</th>
-              <th className="px-4 py-3 font-medium text-right">Order</th>
-              <th className="px-4 py-3 font-medium text-right">Products</th>
-              <th className="px-4 py-3 font-medium">Enabled</th>
-              <th className="px-4 py-3 font-medium">Nav</th>
-              <th className="px-4 py-3 font-medium">Homepage</th>
-              <th className="px-4 py-3 font-medium text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E8E8E5]">
-            {sorted.map((cat) => {
-              const count = products.filter((p) => p.categoryId === cat.id).length;
-              const parentName = cat.parentId
-                ? categories.find((p) => p.id === cat.parentId)?.name
-                : null;
-              return (
-                <tr key={cat.id} className={cat.archived ? 'bg-[#F5F5F2]/60 opacity-70' : 'hover:bg-[#F5F5F2]/40'}>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-11 w-9 shrink-0 overflow-hidden bg-[#ECECE7]">
-                        <BrandImage src={cat.image} alt={cat.name} preset={cat.imagePreset ?? 'center'} />
-                      </div>
-                      <div>
-                        <p className="font-medium text-[#171717]">
-                          {cat.name}
-                          {cat.archived && <span className="ml-1.5 text-[10px] text-[#666663]">(Archived)</span>}
-                        </p>
-                        <p className="font-mono text-[11px] text-[#666663]">
-                          /{cat.slug}
-                          {parentName ? ` · Parent: ${parentName}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 capitalize text-[#444441]">{cat.department}</td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums">{cat.displayOrder}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{count}</td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={cat.enabled}
-                      onChange={(e) => updateCategory(cat.id, { enabled: e.target.checked })}
-                      aria-label={`Enable ${cat.name}`}
-                      className="accent-[#171717]"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={cat.showInNav}
-                      onChange={(e) => updateCategory(cat.id, { showInNav: e.target.checked })}
-                      aria-label={`Show ${cat.name} in navigation`}
-                      className="accent-[#171717]"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={cat.showOnHomepage}
-                      onChange={(e) => updateCategory(cat.id, { showOnHomepage: e.target.checked })}
-                      aria-label={`Show ${cat.name} on homepage`}
-                      className="accent-[#171717]"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(cat)}
-                        aria-label={`Edit ${cat.name}`}
-                        className="flex h-8 w-8 items-center justify-center hover:bg-[#ECECE7]"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateCategory(cat.id, { archived: !cat.archived });
-                          pushToast(cat.archived ? `Restored ${cat.name}.` : `Archived ${cat.name}.`);
-                        }}
-                        aria-label={cat.archived ? `Restore ${cat.name}` : `Archive ${cat.name}`}
-                        className="flex h-8 w-8 items-center justify-center hover:bg-[#ECECE7]"
-                      >
-                        {cat.archived ? (
-                          <ArchiveRestore className="h-3.5 w-3.5" />
-                        ) : (
-                          <Archive className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            await deleteCategory(cat.id);
-                            pushToast(`Deleted category "${cat.name}".`);
-                          } catch (err) {
-                            pushToast(getErrorMessage(err, 'Could not delete category.'), 'error');
-                          }
-                        }}
-                        aria-label={`Delete ${cat.name}`}
-                        className="flex h-8 w-8 items-center justify-center text-[#666663] hover:bg-[#FDF5F5] hover:text-[#8B2E2E]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      {/* Stat cards */}
+      <div className="grid grid-cols-3 gap-3">
+        {statCards.map((card) => (
+          <div
+            key={card.label}
+            className={cn(
+              'rounded-2xl border p-4 shadow-xs',
+              card.dark ? 'border-black bg-black text-white' : 'border-neutral-200 bg-white text-black'
+            )}
+          >
+            <p
+              className={cn(
+                'text-[10px] font-semibold uppercase tracking-[0.14em]',
+                card.dark ? 'text-white/60' : 'text-neutral-500'
+              )}
+            >
+              {card.label}
+            </p>
+            <p className="mt-2 font-display text-3xl font-semibold tabular-nums">{card.value}</p>
+          </div>
+        ))}
       </div>
 
+      {/* Table */}
+      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-neutral-200 bg-neutral-50 text-[10px] uppercase tracking-[0.14em] text-neutral-500">
+                <th className="px-5 py-3.5 font-semibold">Category</th>
+                <th className="px-5 py-3.5 font-semibold">Department</th>
+                <th className="px-5 py-3.5 text-right font-semibold">Order</th>
+                <th className="px-5 py-3.5 text-right font-semibold">Products</th>
+                <th className="px-5 py-3.5 font-semibold">Enabled</th>
+                <th className="px-5 py-3.5 font-semibold">Nav</th>
+                <th className="px-5 py-3.5 font-semibold">Homepage</th>
+                <th className="px-5 py-3.5 text-right font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {sorted.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="px-5 py-14 text-center text-sm text-neutral-500">
+                    No categories found.
+                  </td>
+                </tr>
+              )}
+              {sorted.map((cat) => {
+                const count = products.filter((p) => p.categoryId === cat.id).length;
+                const parentName = cat.parentId
+                  ? categories.find((p) => p.id === cat.parentId)?.name
+                  : null;
+                return (
+                  <tr
+                    key={cat.id}
+                    className={cn(
+                      'transition-colors',
+                      cat.archived ? 'bg-neutral-50 opacity-60' : 'hover:bg-neutral-50'
+                    )}
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+                          <BrandImage src={cat.image} alt={cat.name} preset={cat.imagePreset ?? 'center'} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-black">
+                            {cat.name}
+                            {cat.archived && (
+                              <span className="rounded-full border border-neutral-300 bg-white px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-neutral-500">
+                                Archived
+                              </span>
+                            )}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-neutral-500">
+                            /{cat.slug}
+                            {parentName ? ` · Parent: ${parentName}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-semibold capitalize text-black">
+                        {cat.department}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right font-mono tabular-nums text-neutral-700">
+                      {cat.displayOrder}
+                    </td>
+                    <td className="px-5 py-4 text-right font-semibold tabular-nums text-black">{count}</td>
+                    <td className="px-5 py-4">
+                      <Toggle
+                        checked={cat.enabled}
+                        onChange={(v) => updateCategory(cat.id, { enabled: v })}
+                        label={`Enable ${cat.name}`}
+                      />
+                    </td>
+                    <td className="px-5 py-4">
+                      <Toggle
+                        checked={cat.showInNav}
+                        onChange={(v) => updateCategory(cat.id, { showInNav: v })}
+                        label={`Show ${cat.name} in navigation`}
+                      />
+                    </td>
+                    <td className="px-5 py-4">
+                      <Toggle
+                        checked={cat.showOnHomepage}
+                        onChange={(v) => updateCategory(cat.id, { showOnHomepage: v })}
+                        label={`Show ${cat.name} on homepage`}
+                      />
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(cat)}
+                          aria-label={`Edit ${cat.name}`}
+                          title="Edit"
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-black hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateCategory(cat.id, { archived: !cat.archived });
+                            pushToast(cat.archived ? `Restored ${cat.name}.` : `Archived ${cat.name}.`);
+                          }}
+                          aria-label={cat.archived ? `Restore ${cat.name}` : `Archive ${cat.name}`}
+                          title={cat.archived ? 'Restore' : 'Archive'}
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-black hover:text-white"
+                        >
+                          {cat.archived ? (
+                            <ArchiveRestore className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await deleteCategory(cat.id);
+                              pushToast(`Deleted category "${cat.name}".`);
+                            } catch (err) {
+                              pushToast(getErrorMessage(err, 'Could not delete category.'), 'error');
+                            }
+                          }}
+                          aria-label={`Delete ${cat.name}`}
+                          title="Delete"
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-black hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add / Edit modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit Category: ${editing.name}` : 'Add Category'}
         subtitle="Future examples: Jackets, Shoes, Accessories, Bags, Perfumes."
       >
-        <form id="category-form" onSubmit={handleSave} className="space-y-4">
+        <form id="category-form" onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Category Name</label>
+              <label className={labelCls}>Category Name</label>
               <input
                 required
                 value={draft.name}
@@ -310,7 +395,7 @@ export function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Slug (optional)</label>
+              <label className={labelCls}>Slug (optional)</label>
               <input
                 value={draft.slug}
                 onChange={(e) => setDraft((d) => ({ ...d, slug: e.target.value }))}
@@ -319,7 +404,7 @@ export function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Department</label>
+              <label className={labelCls}>Department</label>
               <select
                 value={draft.department}
                 onChange={(e) => setDraft((d) => ({ ...d, department: e.target.value as Department }))}
@@ -331,7 +416,7 @@ export function AdminCategoriesPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Parent Category</label>
+              <label className={labelCls}>Parent Category</label>
               <select
                 value={draft.parentId}
                 onChange={(e) => setDraft((d) => ({ ...d, parentId: e.target.value }))}
@@ -348,7 +433,7 @@ export function AdminCategoriesPage() {
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium">Description</label>
+              <label className={labelCls}>Description</label>
               <textarea
                 rows={2}
                 value={draft.description}
@@ -357,7 +442,7 @@ export function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Display Order</label>
+              <label className={labelCls}>Display Order</label>
               <input
                 type="number"
                 min={1}
@@ -367,7 +452,7 @@ export function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium">Image Framing</label>
+              <label className={labelCls}>Image Framing</label>
               <select
                 value={draft.imagePreset}
                 onChange={(e) =>
@@ -384,81 +469,79 @@ export function AdminCategoriesPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border border-[#E8E8E5] p-3">
-            <div className="h-20 w-16 shrink-0 overflow-hidden bg-[#F5F5F2]">
+          {/* Image */}
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+            <div className="h-24 w-[76px] shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
               <BrandImage src={draft.image} alt={draft.name || 'Category'} preset={draft.imagePreset} />
             </div>
-            <input
-              ref={catFileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleCatImageUpload(e.target.files)}
-            />
-            <button
-              type="button"
-              disabled={uploadingImg}
-              onClick={() => catFileRef.current?.click()}
-              className="inline-flex h-9 items-center gap-1.5 bg-[#171717] px-3.5 text-xs font-medium text-white hover:bg-[#343B2E] disabled:opacity-60"
-            >
-              <ButtonLoader loading={uploadingImg} loadingText="Uploading…">
-                <span className="inline-flex items-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Upload to Cloudinary</span>
-                </span>
-              </ButtonLoader>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMediaOpen(true)}
-              className="h-9 border border-[#171717] px-3.5 text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-white"
-            >
-              Media Library
-            </button>
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <p className="text-xs font-semibold text-black">Category Image</p>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={catFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleCatImageUpload(e.target.files)}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingImg}
+                  onClick={() => catFileRef.current?.click()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black px-4 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60"
+                >
+                  <ButtonLoader loading={uploadingImg} loadingText="Uploading…">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Upload to Cloudinary</span>
+                    </span>
+                  </ButtonLoader>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaOpen(true)}
+                  className="h-9 rounded-full border border-black bg-white px-4 text-xs font-medium text-black transition-colors hover:bg-black hover:text-white"
+                >
+                  Media Library
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-5 pt-1 text-xs">
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={draft.enabled}
-                onChange={(e) => setDraft((d) => ({ ...d, enabled: e.target.checked }))}
-                className="accent-[#171717]"
-              />
-              Enabled
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={draft.showInNav}
-                onChange={(e) => setDraft((d) => ({ ...d, showInNav: e.target.checked }))}
-                className="accent-[#171717]"
-              />
-              Show in navigation
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={draft.showOnHomepage}
-                onChange={(e) => setDraft((d) => ({ ...d, showOnHomepage: e.target.checked }))}
-                className="accent-[#171717]"
-              />
-              Show on homepage
-            </label>
+          {/* Visibility switches */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[
+              { key: 'enabled', label: 'Enabled' },
+              { key: 'showInNav', label: 'Show in navigation' },
+              { key: 'showOnHomepage', label: 'Show on homepage' },
+            ].map((opt) => (
+              <label
+                key={opt.key}
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-xs font-medium text-black"
+              >
+                {opt.label}
+                <Toggle
+                  checked={draft[opt.key as 'enabled' | 'showInNav' | 'showOnHomepage']}
+                  onChange={(v) => setDraft((d) => ({ ...d, [opt.key]: v }))}
+                  label={opt.label}
+                />
+              </label>
+            ))}
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#E8E8E5] pt-4">
+          {/* Actions */}
+          <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="h-10 border border-[#E8E8E5] px-4 text-xs font-medium"
+              className="h-10 rounded-full border border-neutral-300 bg-white px-5 text-xs font-medium text-black transition-colors hover:border-black"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-10 items-center justify-center bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#343B2E] disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-black px-6 text-xs font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60"
             >
               <ButtonLoader loading={saving} loadingText="Saving…">
                 {editing ? 'Save Category' : 'Create Category'}

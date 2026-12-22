@@ -38,7 +38,7 @@ export default defineConfig(() => {
             .replace(/\/+$/, '');
           const origin = rawSite && !/YOUR-|example\.com/i.test(rawSite) ? rawSite : 'https://zevrano.com';
           return html
-            .replaceAll('https://zevrano.com/assets/zevrano-logo.png', `${origin}/assets/zevrano-logo.png`)
+            .replaceAll('https://zevrano.com/assets/brand/zavreno-logo-primary.png', `${origin}/assets/brand/zavreno-logo-primary.png`)
             .replaceAll('content="https://zevrano.com/"', `content="${origin}/"`);
         },
         closeBundle(error?: Error): void {

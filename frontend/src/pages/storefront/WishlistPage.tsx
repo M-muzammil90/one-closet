@@ -18,11 +18,11 @@ export function WishlistPage() {
   return (
     <div className="bg-white">
       <Seo title="Wishlist" description="Your saved ZEVRANO items." canonicalPath="/wishlist" noindex />
-      <section className="border-b border-[#E8E8E5] bg-[#F5F5F2]/60 py-8 md:py-10">
+      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
         <div className="mz-container flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl font-medium text-[#171717]">Wishlist</h1>
-            <p className="mt-1 text-sm text-[#666663] tabular-nums">
+            <p className="mt-1 text-sm text-[#77736D] tabular-nums">
               {user
                 ? `${savedProducts.length} saved ${savedProducts.length === 1 ? 'item' : 'items'} · Synced to your account`
                 : 'Sign in to save and sync your wishlist across devices'}
@@ -32,7 +32,7 @@ export function WishlistPage() {
             <button
               type="button"
               onClick={() => clearWishlist()}
-              className="text-xs font-medium text-[#666663] underline underline-offset-4 hover:text-[#171717]"
+              className="text-xs font-medium text-[#77736D] underline underline-offset-4 hover:text-[#171717]"
             >
               Clear wishlist
             </button>
@@ -43,17 +43,17 @@ export function WishlistPage() {
       <section className="mz-section">
         <div className="mz-container">
           {savedProducts.length === 0 ? (
-            <div className="rounded-2xl border border-[#E8E8E5] bg-[#F5F5F2]/40 py-16 text-center px-4">
+            <div className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/40 py-16 text-center px-4">
               <Heart className="mx-auto h-8 w-8 text-[#777777]" strokeWidth={1.5} />
               <h2 className="mt-4 font-display text-lg font-medium text-[#171717]">
                 No saved garments yet
               </h2>
-              <p className="mt-1.5 text-sm text-[#666663]">
+              <p className="mt-1.5 text-sm text-[#1F1F1F]">
                 Select the heart icon on any piece to keep it here for later.
               </p>
               <Link
                 to="/shop"
-                className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#343B2E]"
+                className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]"
               >
                 Explore Products
               </Link>

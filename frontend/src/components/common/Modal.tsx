@@ -47,28 +47,28 @@ export function Modal({
     >
       <div
         className={cn(
-          'flex max-h-[90vh] w-full flex-col border border-[#E8E8E5] bg-white mz-animate-fade-up',
+          'flex max-h-[90vh] w-full flex-col border border-[#E8E3DC] bg-white mz-animate-fade-up',
           maxWidthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E8E8E5] px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E8E3DC] px-6 py-4">
           <div className="min-w-0">
             <h2 className="font-display text-lg font-medium text-[#171717]">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-[#666663]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-[#77736D]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="flex h-9 w-9 shrink-0 items-center justify-center text-[#666663] transition-colors hover:bg-[#F5F5F2] hover:text-[#171717]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center text-[#77736D] transition-colors hover:bg-[#F6F2EB] hover:text-[#171717]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5 mz-scroll">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 border-t border-[#E8E8E5] bg-[#F5F5F2]/60 px-6 py-3.5">
+          <div className="flex items-center justify-end gap-3 border-t border-[#E8E3DC] bg-[#F6F2EB]/60 px-6 py-3.5">
             {footer}
           </div>
         )}

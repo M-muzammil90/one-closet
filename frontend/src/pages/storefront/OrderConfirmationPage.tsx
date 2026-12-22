@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Check, Printer, ShoppingBag, Truck } from 'lucide-react';
+import { Check, MapPin, Package, Printer, ShoppingBag, Truck, Wallet } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
+import { Seo } from '../../components/common/Seo';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import { ORDER_STATUS_META, formatPrice, formatShortDate, getOrderItemVariantLabel } from '../../utils/format';
 import { api } from '../../services/api';
-import { Seo } from '../../components/common/Seo';
+
+/* ---------- Soft neutral design ---------- */
+const card = 'rounded-2xl border border-neutral-200 bg-white';
+const softBtn =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 text-sm font-medium text-neutral-700 hover:bg-neutral-100';
+const darkBtn =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-full bg-neutral-800 px-6 text-sm font-medium text-white hover:bg-neutral-700';
+const blockTitle = 'flex items-center gap-2 text-sm font-semibold text-neutral-800';
 
 function formatTime(iso: string): string {
   const date = new Date(iso);
@@ -23,142 +31,233 @@ export function OrderConfirmationPage() {
   const settings = useCmsStore((s) => s.settings);
   const [fetched, setFetched] = useState<any | null>(null);
 
-  const local = stateOrder || orders.find((o: any) => String(o._id || o.id) === String(orderId) || String(o.orderNumber) === String(orderId));
+  const local =
+    stateOrder ||
+    orders.find(
+      (o: any) =>
+        String(o._id || o.id) === String(orderId) ||
+        String(o.orderNumber) === String(orderId)
+    );
   const order = local || fetched;
 
   useEffect(() => {
     if (local || !orderId) return;
-    // try authenticated fetch by id
     if (user) {
-      api.get(`/orders/my/${orderId}`).then((r) => setFetched(r.data?.data?.item || null)).catch(() => {});
+      api
+        .get(`/orders/my/${orderId}`)
+        .then((r) => setFetched(r.data?.data?.item || null))
+        .catch(() => {});
     }
   }, [local, orderId, user]);
 
   if (!order) {
     return (
-      <div className="mz-container py-20 text-center">
+      <div className="mz-container py-16 text-center sm:py-24">
         <Seo title="Order Confirmation" description="Your order confirmation receipt." noindex />
-        <h1 className="font-display text-2xl font-medium text-[#171717]">Order confirmation</h1>
-        <p className="mt-2 text-sm text-[#666663]">
-          We couldn&apos;t load this order in this browser session. If you just placed it, check your email confirmation or use Track Order.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link to="/track-order" className="inline-flex h-10 items-center rounded-lg bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#343B2E]">Track Order</Link>
-          <Link to="/shop" className="inline-flex h-10 items-center rounded-lg border border-[#E8E8E5] px-6 text-xs font-medium text-[#171717] hover:border-[#171717]">Shop</Link>
+        <div className={`${card} mx-auto max-w-md p-8`}>
+          <Package className="mx-auto h-9 w-9 text-neutral-400" strokeWidth={1.5} />
+          <h1 className="mt-4 font-display text-2xl font-medium text-neutral-800">Order confirmation</h1>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+            We couldn&apos;t load this order in this browser session. If you just placed it, check
+            your email confirmation or track your order below.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            <Link to="/track-order" className={darkBtn}>Track Order</Link>
+            <Link to="/shop" className={softBtn}>Continue Shopping</Link>
+          </div>
         </div>
       </div>
     );
   }
 
+  const brandName = (settings.brandName || 'ZEVRANO').trim();
   const statusKey = (order as any).status || (order as any).orderStatus || 'order_placed';
   const statusMeta = (ORDER_STATUS_META as any)[statusKey] || { label: statusKey, description: '' };
   const items = (order.items || []) as any[];
   const itemCount = items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0);
+  const firstName = String(order.customerName || 'Customer').trim().split(/\s+/)[0];
+  const orderDate = formatShortDate(order.createdAt || order.placedAt);
+  const orderTime = formatTime(order.createdAt || order.placedAt);
+  const total = formatPrice(order.total || 0, settings);
+  const couponCode = order.coupon?.code || order.couponCode;
+
+  const steps = [
+    { icon: Check, title: 'Order Received', text: 'Verified & reserved in our studio inventory.', done: true },
+    { icon: Truck, title: 'Packing & Dispatch', text: 'Quality checked & handed to courier within 24–48 hrs.', done: false },
+    { icon: Wallet, title: 'Pay Cash on Delivery', text: `Pay ${total} in cash when your parcel arrives.`, done: false },
+  ];
+
+  const row = (label: string, value: string) => (
+    <div className="flex items-center justify-between text-neutral-600">
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
+    </div>
+  );
 
   return (
-    <div className="bg-[#F5F5F2]/65 py-8 md:py-12 print:bg-white print:py-0">
-      <Seo
-        title={`Order ${order.orderNumber || 'Confirmation'}`}
-        description="Private order confirmation receipt."
-        noindex
-      />
-      <div className="mz-container max-w-3xl">
-        <div className="print-hide mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8E8E5] bg-white px-5 py-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#343B2E] text-white"><Check className="h-5 w-5" /></div>
+    <div className="bg-neutral-50 py-8 text-neutral-800 sm:py-12 print:bg-white print:py-0">
+      <Seo title={`Order ${order.orderNumber || 'Confirmation'}`} description="Private order confirmation receipt." noindex />
+
+      <div className="mz-container max-w-3xl space-y-5">
+        {/* Thank you */}
+        <section className={`${card} p-6 text-center sm:p-8`}>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-neutral-100">
+            <Check className="h-6 w-6" strokeWidth={2.2} />
+          </div>
+          <h1 className="mt-4 font-display text-2xl font-medium sm:text-3xl">Thank you, {firstName}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+            Your order is confirmed. Placed on {orderDate}
+            {orderTime ? ` at ${orderTime}` : ''}. A confirmation copy has been sent to{' '}
+            <span className="break-all font-medium text-neutral-800">{order.email}</span>.
+          </p>
+          <div className="print-hide mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+            <Link
+              to={`/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.phone || '')}`}
+              className={darkBtn}
+            >
+              <Truck className="h-4 w-4" />
+              Track Order
+            </Link>
+            <button type="button" onClick={() => window.print()} className={softBtn}>
+              <Printer className="h-4 w-4" />
+              Print Receipt
+            </button>
+          </div>
+
+          <ol className="mt-8 grid grid-cols-1 gap-4 border-t border-neutral-100 pt-6 text-left sm:grid-cols-3 sm:text-center">
+            {steps.map(({ icon: Icon, title, text, done }) => (
+              <li key={title} className="flex gap-3 sm:block">
+                <span
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                    done ? 'bg-neutral-800 text-white' : 'bg-neutral-100 text-neutral-500'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium sm:mt-2">{title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Receipt */}
+        <article className={`${card} overflow-hidden`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-neutral-800 px-6 py-5 text-white [-webkit-print-color-adjust:exact] [print-color-adjust:exact]">
             <div>
-              <p className="text-xs font-medium text-[#626B55]">Order Placed Successfully</p>
-              <h1 className="font-display text-lg font-medium text-[#171717]">Receipt #{order.orderNumber}</h1>
+              <img
+                src={settings.logo || '/assets/brand/zavreno-logo-white.png'}
+                alt={brandName}
+                className="h-7 w-auto object-contain"
+              />
+              <p className="mt-1.5 text-xs text-white/60">{settings.tagline}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-white/60">Official receipt</p>
+              <p className="font-mono text-sm font-semibold tabular-nums">{order.orderNumber}</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button type="button" onClick={() => window.print()} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8E8E5] bg-white px-3.5 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"><Printer className="h-3.5 w-3.5" /><span>Print Receipt</span></button>
-            <Link to={`/track-order?order=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(order.phone || '')}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#171717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#343B2E]"><Truck className="h-3.5 w-3.5" /><span>Track Order</span></Link>
-          </div>
-        </div>
 
-        <article className="overflow-hidden rounded-xl border border-[#E8E8E5] bg-white shadow-sm print:rounded-none print:border-[#D8D8D2] print:shadow-none">
-          <div className="border-b border-dashed border-[#D8D8D2] bg-[#FAFAFA] px-6 py-6 sm:px-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-              <div>
-                <p className="font-display text-2xl font-semibold uppercase tracking-[0.22em] text-[#171717]">{settings.brandName}</p>
-                <p className="mt-1 text-xs text-[#666663]">{settings.tagline}</p>
-                <p className="mt-2 text-xs text-[#666663]">{[(settings as any).studioCity || (settings as any).city, (settings as any).contactEmail || (settings as any).supportEmail, (settings as any).contactPhone || (settings as any).supportPhone].filter(Boolean).join(' • ')}</p>
+          <div className="p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+              <h2 className="text-sm font-semibold">
+                Items ordered ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+              </h2>
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600">
+                {statusMeta.label}
+              </span>
+            </div>
+
+            <ul className="divide-y divide-neutral-100">
+              {items.map((item: any, idx: number) => {
+                const unit = Number(
+                  item.unitPrice ?? item.price ?? (item.lineTotal || 0) / Math.max(1, item.quantity || 1)
+                );
+                const line = Number(item.lineTotal ?? unit * (item.quantity || 1));
+                return (
+                  <li key={`${item.sku || item.productId || idx}-${idx}`} className="flex gap-4 py-4">
+                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-100 print:hidden">
+                      <BrandImage src={item.image} alt={item.title} preset={item.imagePreset ?? 'center'} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{item.title}</p>
+                      <p className="mt-1 text-xs text-neutral-500">
+                        {item.color} · {getOrderItemVariantLabel(item)} · Qty {item.quantity}
+                      </p>
+                      {item.sku && <p className="mt-1 font-mono text-[11px] text-neutral-400">SKU: {item.sku}</p>}
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="text-sm font-semibold">{formatPrice(line, settings)}</p>
+                      <p className="mt-1 text-xs text-neutral-400">
+                        {formatPrice(unit, settings)} × {item.quantity}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {order.notes && (
+              <div className="rounded-lg bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
+                <span className="font-semibold text-neutral-800">Delivery note: </span>
+                {order.notes}
               </div>
-              <div className="sm:text-right">
-                <span className="inline-block rounded-full border border-[#D7DDD0] bg-[#ECECE7] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#343B2E]">Order Receipt</span>
-                <p className="mt-2 font-mono text-sm font-semibold text-[#171717] tabular-nums">{order.orderNumber}</p>
-                <p className="mt-0.5 text-xs text-[#666663] tabular-nums">{formatShortDate(order.createdAt || order.placedAt)}{formatTime(order.createdAt || order.placedAt) ? ` at ${formatTime(order.createdAt || order.placedAt)}` : ''}</p>
+            )}
+
+            <dl className="mt-4 space-y-2.5 border-t border-neutral-200 pt-4 text-sm">
+              {row('Subtotal', formatPrice(order.subtotal || 0, settings))}
+              {(order.discount || 0) > 0 &&
+                row(`Discount${couponCode ? ` (${couponCode})` : ''}`, `-${formatPrice(order.discount, settings)}`)}
+              {row('Shipping', (order.shippingFee || 0) === 0 ? 'Free' : formatPrice(order.shippingFee, settings))}
+              <div className="flex items-center justify-between border-t border-neutral-200 pt-3 font-semibold">
+                <dt>Total payable (COD)</dt>
+                <dd className="text-lg tabular-nums">{total}</dd>
               </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 border-b border-dashed border-[#D8D8D2] px-6 py-5 text-sm sm:grid-cols-3 sm:px-8">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Customer</p>
-              <p className="mt-1.5 font-medium text-[#171717]">{order.customerName}</p>
-              <p className="mt-0.5 text-xs text-[#444441] tabular-nums">{order.phone}</p>
-              <p className="mt-0.5 break-all text-xs text-[#444441]">{order.email}</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Delivery Address</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#171717]">{order.shippingAddress?.line1 || order.address}</p>
-              <p className="mt-0.5 text-xs font-medium text-[#444441]">{order.shippingAddress?.city || order.city}</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#666663]">Payment &amp; Status</p>
-              <p className="mt-1.5 text-xs font-medium text-[#171717]">Cash on Delivery (COD)</p>
-              <p className="mt-1 inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium text-[#343B2E] border-[#D7DDD0] bg-[#F1F4EE]">{statusMeta.label}</p>
-            </div>
-          </div>
-
-          <div className="px-6 py-5 sm:px-8">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#666663]">Itemized Summary ({itemCount} {itemCount === 1 ? 'item' : 'items'})</h2>
-              <span className="font-mono text-[11px] text-[#777777]">Currency: {settings.currencyCode}</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead><tr className="border-b border-[#E8E8E5] text-[11px] uppercase tracking-[0.08em] text-[#666663]"><th className="py-2.5 pr-3 font-medium">Item</th><th className="px-2 py-2.5 text-center font-medium">Qty</th><th className="px-2 py-2.5 text-right font-medium">Unit</th><th className="py-2.5 pl-3 text-right font-medium">Amount</th></tr></thead>
-                <tbody className="divide-y divide-[#F0F0EC]">
-                  {items.map((item: any, idx: number) => {
-                    const unit = Number(item.unitPrice ?? item.price ?? (item.lineTotal || 0) / Math.max(1, item.quantity || 1));
-                    const line = Number(item.lineTotal ?? unit * (item.quantity || 1));
-                    return (
-                      <tr key={`${item.sku || item.productId || idx}-${idx}`}>
-                        <td className="py-3 pr-3"><div className="flex items-center gap-3"><div className="hidden h-12 w-9 shrink-0 overflow-hidden rounded bg-[#F5F5F2] sm:block print:hidden"><BrandImage src={item.image} alt={item.title} preset={item.imagePreset ?? 'center'} /></div><div className="min-w-0"><p className="font-medium text-[#171717]">{item.title}</p><p className="mt-0.5 text-[11px] text-[#666663]">{item.color} / {getOrderItemVariantLabel(item)} <span className="font-mono text-[#777777]">({item.sku})</span></p></div></div></td>
-                        <td className="px-2 py-3 text-center font-mono text-[#171717] tabular-nums">{item.quantity}</td>
-                        <td className="px-2 py-3 text-right font-mono text-[#444441] tabular-nums whitespace-nowrap">{formatPrice(unit, settings)}</td>
-                        <td className="py-3 pl-3 text-right font-mono font-medium text-[#171717] tabular-nums whitespace-nowrap">{formatPrice(line, settings)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {order.notes && <div className="mt-4 rounded-lg border border-[#E8E8E5] bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-[#444441]"><span className="font-medium text-[#171717]">Delivery Note: </span>{order.notes}</div>}
-          </div>
-
-          <div className="border-t border-dashed border-[#D8D8D2] bg-[#FAFAFA]/70 px-6 py-5 sm:px-8">
-            <dl className="ml-auto max-w-xs space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[#444441]"><dt>Subtotal</dt><dd className="font-mono tabular-nums">{formatPrice(order.subtotal || 0, settings)}</dd></div>
-              {(order.discount || 0) > 0 && <div className="flex items-center justify-between text-[#343B2E]"><dt>Discount{(order.coupon?.code || order.couponCode) ? ` (${order.coupon?.code || order.couponCode})` : ''}</dt><dd className="font-mono tabular-nums">-{formatPrice(order.discount, settings)}</dd></div>}
-              <div className="flex items-center justify-between text-[#444441]"><dt>Shipping</dt><dd className="font-mono tabular-nums">{(order.shippingFee || 0) === 0 ? 'Free' : formatPrice(order.shippingFee, settings)}</dd></div>
-              <div className="flex items-center justify-between border-t border-[#171717] pt-2.5 text-sm font-semibold text-[#171717]"><dt>Total Payable (COD)</dt><dd className="font-mono text-base tabular-nums">{formatPrice(order.total || 0, settings)}</dd></div>
             </dl>
+            <p className="mt-2 text-right text-xs text-neutral-400">Currency: {settings.currencyCode}</p>
           </div>
 
-          <div className="border-t border-dashed border-[#D8D8D2] px-6 py-4 text-center sm:px-8">
-            <p className="font-mono text-[11px] tracking-[0.08em] text-[#444441]">REF: {order.orderNumber} • CASH ON DELIVERY</p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#666663]">A confirmation email will be sent to {order.email}. Keep your order number for tracking.</p>
+          <div className="grid grid-cols-1 gap-6 border-t border-neutral-200 bg-neutral-50 p-6 sm:grid-cols-2">
+            <div>
+              <h3 className={blockTitle}>
+                <MapPin className="h-4 w-4 text-neutral-400" />
+                Delivery details
+              </h3>
+              <div className="mt-2 space-y-1 text-sm text-neutral-600">
+                <p className="font-medium text-neutral-800">{order.customerName}</p>
+                <p>{order.shippingAddress?.line1 || order.address}</p>
+                <p>{order.shippingAddress?.city || order.city}</p>
+                <p className="tabular-nums">{order.phone}</p>
+                <p className="break-all">{order.email}</p>
+              </div>
+            </div>
+            <div>
+              <h3 className={blockTitle}>
+                <Wallet className="h-4 w-4 text-neutral-400" />
+                Payment method
+              </h3>
+              <p className="mt-2 text-sm font-medium">Cash on Delivery (COD)</p>
+              <p className="mt-1 text-sm leading-relaxed text-neutral-500">
+                No advance online payment taken. Pay the courier when your parcel is delivered.
+              </p>
+            </div>
           </div>
+
+          <p className="border-t border-neutral-200 px-6 py-4 text-center text-xs leading-relaxed text-neutral-500">
+            Keep your order number <span className="font-medium text-neutral-800">{order.orderNumber}</span> and
+            phone number handy for tracking updates.
+          </p>
         </article>
 
-        <div className="print-hide mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link to="/shop" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#E8E8E5] bg-white px-5 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"><ShoppingBag className="h-3.5 w-3.5" /><span>Continue Shopping</span></Link>
+        <div className="print-hide flex justify-center">
+          <Link to="/shop" className={`${softBtn} w-full sm:w-auto`}>
+            <ShoppingBag className="h-4 w-4" />
+            Continue Shopping
+          </Link>
         </div>
       </div>
     </div>
   );
 }
-
