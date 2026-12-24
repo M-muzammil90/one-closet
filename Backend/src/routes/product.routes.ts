@@ -1,12 +1,15 @@
 import { Router } from 'express';
 import * as c from '../controllers/product.controller.js';
 import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { idParamSchema, updateProductInventoryStockSchema, updateVariantStockSchema } from '../validators/catalog.validators.js';
 const r = Router();
 r.get('/', optionalAuth, c.list);
 r.get('/id/:id', requireAuth, requireAdmin, c.getById);
 r.get('/:slug', optionalAuth, c.getBySlug);
 r.post('/', requireAuth, requireAdmin, c.create);
 r.patch('/:id', requireAuth, requireAdmin, c.update);
-r.patch('/:id/variants/:variantId/stock', requireAuth, requireAdmin, c.updateVariantStock);
-r.delete('/:id', requireAuth, requireAdmin, c.remove);
+r.patch('/:id/variants/:variantId/stock', requireAuth, requireAdmin, validate(updateVariantStockSchema), c.updateVariantStock);
+r.patch('/:id/inventory-stock', requireAuth, requireAdmin, validate(updateProductInventoryStockSchema), c.updateProductInventoryStock);
+r.delete('/:id', requireAuth, requireAdmin, validate(idParamSchema), c.remove);
 export default r;

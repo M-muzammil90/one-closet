@@ -46,9 +46,33 @@ type Intent = {
   intentId: string;
   checkoutToken: string;
   email: string;
+  expiresAt: string;
   pricing: { subtotal: number; discount: number; shippingFee: number; total: number };
   items: any[];
 };
+
+function isCheckoutSessionInvalid(error: unknown) {
+  const code = (error as any)?.response?.data?.error?.code;
+  return code === 'CHECKOUT_INACTIVE' || code === 'CHECKOUT_EXPIRED';
+}
+
+const CHECKOUT_INTENT_STORAGE_KEY = 'zavreno.checkout.intent';
+
+function restoreCheckoutIntent(): Intent | null {
+  try {
+    const raw = sessionStorage.getItem(CHECKOUT_INTENT_STORAGE_KEY);
+    if (!raw) return null;
+    const intent = JSON.parse(raw) as Intent;
+    if (!intent.intentId || !intent.checkoutToken || !intent.expiresAt || Date.parse(intent.expiresAt) <= Date.now()) {
+      sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
+      return null;
+    }
+    return intent;
+  } catch {
+    sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
+    return null;
+  }
+}
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -58,8 +82,8 @@ export function CheckoutPage() {
   const pushToast = useShopStore((s) => s.pushToast);
   const settings = useCmsStore((s) => s.settings);
 
-  const [step, setStep] = useState<'details' | 'verify'>('details');
-  const [intent, setIntent] = useState<Intent | null>(null);
+  const [intent, setIntent] = useState<Intent | null>(restoreCheckoutIntent);
+  const [step, setStep] = useState<'details' | 'verify'>(() => restoreCheckoutIntent() ? 'verify' : 'details');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -157,6 +181,7 @@ export function CheckoutPage() {
         })),
       });
       setIntent(created);
+      sessionStorage.setItem(CHECKOUT_INTENT_STORAGE_KEY, JSON.stringify(created));
       const otpResult = await sendCheckoutOtp({
         intentId: created.intentId,
         checkoutToken: created.checkoutToken,
@@ -184,11 +209,18 @@ export function CheckoutPage() {
         otp: otp.trim(),
       });
       await clearCart();
+      sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
       pushToast(`Order ${result.order.orderNumber} placed successfully.`, 'olive');
       navigate(`/order-confirmation/${result.order._id || result.order.id}`, {
         state: { order: result.order },
       });
     } catch (err) {
+      if (isCheckoutSessionInvalid(err)) {
+        setIntent(null);
+        setOtp('');
+        setStep('details');
+        sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
+      }
       setServerError(getErrorMessage(err, 'Verification failed.'));
     } finally {
       setPlacing(false);
@@ -483,6 +515,12 @@ export function CheckoutPage() {
                           });
                           pushToast(r.message || 'New code sent.');
                         } catch (e) {
+                          if (isCheckoutSessionInvalid(e)) {
+                            setIntent(null);
+                            setOtp('');
+                            setStep('details');
+                            sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
+                          }
                           setServerError(getErrorMessage(e, 'Could not resend.'));
                         } finally {
                           setSendingOtp(false);

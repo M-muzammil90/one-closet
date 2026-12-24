@@ -38,7 +38,7 @@ export function ZLoader({
     <div
       role="status"
       aria-live="polite"
-      aria-label={label || 'Loading ZEVRANO'}
+      aria-label={label || 'Loading ZAVRANO'}
       className={cn(
         'inline-flex flex-col items-center justify-center select-none',
         className
@@ -133,7 +133,7 @@ export function ZLoader({
                 : 'text-[#171717]'
             )}
           >
-            ZEVRANO
+            ZAVRENO
           </span>
           <div className="mt-2.5 flex items-center gap-2.5">
             <span

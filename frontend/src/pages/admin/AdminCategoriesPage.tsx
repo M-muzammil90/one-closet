@@ -335,9 +335,13 @@ export function AdminCategoriesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            updateCategory(cat.id, { archived: !cat.archived });
-                            pushToast(cat.archived ? `Restored ${cat.name}.` : `Archived ${cat.name}.`);
+                          onClick={async () => {
+                            try {
+                              await updateCategory(cat.id, { archived: !cat.archived });
+                              pushToast(cat.archived ? `Restored ${cat.name}.` : `Archived ${cat.name}.`);
+                            } catch (err) {
+                              pushToast(getErrorMessage(err, 'Could not update category.'), 'error');
+                            }
                           }}
                           aria-label={cat.archived ? `Restore ${cat.name}` : `Archive ${cat.name}`}
                           title={cat.archived ? 'Restore' : 'Archive'}
@@ -353,8 +357,10 @@ export function AdminCategoriesPage() {
                           type="button"
                           onClick={async () => {
                             try {
-                              await deleteCategory(cat.id);
-                              pushToast(`Deleted category "${cat.name}".`);
+                              const result = await deleteCategory(cat.id);
+                              pushToast(result.archived
+                                ? `Archived category "${cat.name}" because products or subcategories still use it.`
+                                : `Deleted category "${cat.name}".`);
                             } catch (err) {
                               pushToast(getErrorMessage(err, 'Could not delete category.'), 'error');
                             }

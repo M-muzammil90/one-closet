@@ -1,4 +1,4 @@
-import { connect } from 'mongoose';
+﻿import { connect } from 'mongoose';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 dotenv.config();
@@ -24,3 +24,5 @@ async function main() {
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
+
+

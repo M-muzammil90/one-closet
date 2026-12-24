@@ -2,6 +2,8 @@
 
 Full-stack contemporary clothing e-commerce platform built with React, Vite, TypeScript, Tailwind CSS, Zustand, Express 5, MongoDB Atlas (Mongoose), Cloudinary, and Nodemailer.
 
+- Hostinger deployment: see [HOSTINGER_DEPLOYMENT.md](HOSTINGER_DEPLOYMENT.md) for the single-domain full-stack setup and production environment variables.
+
 - `frontend/` — Storefront and Admin Dashboard (`Vite` + `React` + `TypeScript`, deployable to Vercel as `one-closet`)
 - `Backend/` — Express 5 REST API (`/api/v1`) and serverless Vercel handler (`Backend/api/index.mjs`, deployable to Vercel as `backend`)
 

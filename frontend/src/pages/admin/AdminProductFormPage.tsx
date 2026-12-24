@@ -45,6 +45,9 @@ const productSchema = z.object({
   department: z.enum(['men', 'women', 'unisex']),
   price: z.coerce.number().min(100, 'Enter a valid price.'),
   salePrice: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
+  discountActive: z.boolean().default(false),
+  discountType: z.enum(['', 'percentage', 'fixed']).default(''),
+  discountValue: z.union([z.coerce.number().min(0), z.literal('')]).optional(),
   skuPrefix: z.string().trim().min(2, 'SKU prefix is required.'),
   fabric: z.string().trim().min(2, 'Enter fabric composition.'),
   fit: z.string().trim().min(2, 'Enter fit silhouette.'),
@@ -145,6 +148,9 @@ export function AdminProductFormPage() {
           department: existingProduct.department,
           price: existingProduct.price,
           salePrice: existingProduct.salePrice ?? '',
+          discountActive: Boolean(existingProduct.discountActive),
+          discountType: existingProduct.discountType ?? '',
+          discountValue: existingProduct.discountValue ?? '',
           skuPrefix: existingProduct.skuPrefix,
           fabric: existingProduct.fabric,
           fit: existingProduct.fit,
@@ -167,6 +173,9 @@ export function AdminProductFormPage() {
           department: 'unisex',
           price: 4500,
           salePrice: '',
+          discountActive: false,
+          discountType: '',
+          discountValue: '',
           skuPrefix: `MZV-P${products.length + 1}`,
           fabric: '280 GSM Combed Cotton',
           fit: 'Relaxed Boxy',
@@ -182,6 +191,32 @@ export function AdminProductFormPage() {
 
   const skuPrefix = watch('skuPrefix');
   const selectedCatId = watch('categoryId');
+  const watchPrice = Number(watch('price') || 0);
+  const watchSalePrice = watch('salePrice');
+  const watchDiscountActive = Boolean(watch('discountActive'));
+  const watchDiscountType = watch('discountType');
+  const watchDiscountValue = watch('discountValue');
+
+  const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const previewFinalPrice = (() => {
+    const base = round2(Math.max(0, watchPrice));
+    const sp = watchSalePrice === '' || watchSalePrice === undefined ? null : Number(watchSalePrice);
+    if (sp !== null && Number.isFinite(sp) && sp >= 0 && sp < base) return round2(sp);
+    if (watchDiscountActive && watchDiscountType && watchDiscountValue !== '' && watchDiscountValue !== undefined) {
+      const val = Number(watchDiscountValue);
+      if (watchDiscountType === 'percentage' && val > 0 && val <= 100) {
+        return round2(Math.max(0, base - (base * val) / 100));
+      }
+      if (watchDiscountType === 'fixed' && val > 0 && val <= base) {
+        return round2(Math.max(0, base - val));
+      }
+    }
+    return base;
+  })();
+  const previewDiscountPct =
+    watchPrice > 0 && previewFinalPrice < watchPrice
+      ? Math.round(((watchPrice - previewFinalPrice) / watchPrice) * 100)
+      : 0;
 
   useEffect(() => {
     if (!isEdit || !id || storeProduct) {
@@ -208,6 +243,9 @@ export function AdminProductFormPage() {
           department: mapped.department,
           price: mapped.price,
           salePrice: mapped.salePrice ?? '',
+          discountActive: Boolean(mapped.discountActive),
+          discountType: mapped.discountType ?? '',
+          discountValue: mapped.discountValue ?? '',
           skuPrefix: mapped.skuPrefix,
           fabric: mapped.fabric,
           fit: mapped.fit,
@@ -315,10 +353,50 @@ export function AdminProductFormPage() {
       return;
     }
 
+    const regularPrice = Number(values.price);
+    if (!Number.isFinite(regularPrice) || regularPrice < 0) {
+      setFormError('Price must be a finite, non-negative number.');
+      return;
+    }
+    for (const variant of variants) {
+      const variantPrice = variant.price == null ? regularPrice : Number(variant.price);
+      const variantSalePrice = variant.salePrice == null ? null : Number(variant.salePrice);
+      if (!Number.isFinite(variantPrice) || variantPrice < 0) {
+        setFormError(`Variant price for ${variant.sku} must be a finite, non-negative number.`);
+        return;
+      }
+      if (
+        variantSalePrice !== null &&
+        (!Number.isFinite(variantSalePrice) ||
+          variantSalePrice < 0 ||
+          variantSalePrice > variantPrice)
+      ) {
+        setFormError(`Variant sale price for ${variant.sku} must be a finite, non-negative number no greater than its price.`);
+        return;
+      }
+    }
     const parsedSale =
       values.salePrice === '' || values.salePrice === undefined || Number(values.salePrice) <= 0
-        ? undefined
+        ? null
         : Number(values.salePrice);
+    if (parsedSale !== null && parsedSale >= regularPrice) {
+      setFormError('Sale price must be lower than the regular price.');
+      return;
+    }
+
+    const discountType = values.discountActive && values.discountType ? values.discountType : null;
+    const discountValue =
+      discountType && values.discountValue !== '' && values.discountValue !== undefined
+        ? Number(values.discountValue)
+        : null;
+    if (discountType === 'percentage' && discountValue !== null && (discountValue < 0 || discountValue > 100)) {
+      setFormError('Percentage discount must be between 0 and 100.');
+      return;
+    }
+    if (discountType === 'fixed' && discountValue !== null && (discountValue < 0 || discountValue > regularPrice)) {
+      setFormError('Fixed discount cannot exceed the regular price.');
+      return;
+    }
 
     const payload = {
       title: values.title,
@@ -326,8 +404,11 @@ export function AdminProductFormPage() {
       description: values.description,
       categoryId: values.categoryId,
       department: values.department,
-      price: Number(values.price),
-      salePrice: parsedSale && parsedSale < Number(values.price) ? parsedSale : undefined,
+      price: regularPrice,
+      salePrice: parsedSale,
+      discountActive: Boolean(values.discountActive && discountType),
+      discountType,
+      discountValue,
       images,
       colors,
       sizes: ALL_SIZES.filter((s) => sizes.includes(s)),
@@ -597,6 +678,8 @@ export function AdminProductFormPage() {
                       <th className="px-3 py-3 font-semibold">Color</th>
                       <th className="px-3 py-3 font-semibold">Size</th>
                       <th className="px-3 py-3 font-semibold">SKU</th>
+                      <th className="px-3 py-3 font-semibold">Price</th>
+                      <th className="px-3 py-3 font-semibold">Sale Price</th>
                       <th className="px-3 py-3 text-right font-semibold">Stock</th>
                     </tr>
                   </thead>
@@ -610,6 +693,38 @@ export function AdminProductFormPage() {
                             value={v.sku}
                             onChange={(e) => updateVariantField(idx, { sku: e.target.value })}
                             className={cn(cellField, 'w-full min-w-[130px]')}
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={v.price ?? ''}
+                            placeholder={`Product (${watchPrice})`}
+                            aria-label={`Price for ${v.sku}; blank uses product price`}
+                            onChange={(e) =>
+                              updateVariantField(idx, {
+                                price: e.target.value === '' ? null : Number(e.target.value),
+                              })
+                            }
+                            className={cn(cellField, 'w-28 text-right tabular-nums')}
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={v.salePrice ?? ''}
+                            placeholder="None"
+                            aria-label={`Sale price for ${v.sku}`}
+                            onChange={(e) =>
+                              updateVariantField(idx, {
+                                salePrice: e.target.value === '' ? null : Number(e.target.value),
+                              })
+                            }
+                            className={cn(cellField, 'w-28 text-right tabular-nums')}
                           />
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -645,7 +760,7 @@ export function AdminProductFormPage() {
                 {errors.price && <p className={errorCls}>{errors.price.message}</p>}
               </div>
               <div>
-                <label className={labelCls}>Sale Price (optional, must be lower)</label>
+                <label className={labelCls}>Sale Price (optional, overrides discount rule)</label>
                 <input
                   type="number"
                   min={0}
@@ -653,6 +768,56 @@ export function AdminProductFormPage() {
                   className={cn(field, 'tabular-nums')}
                   {...register('salePrice')}
                 />
+              </div>
+
+              <div className="space-y-3 border-t border-neutral-200 pt-4">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-black">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-black"
+                    {...register('discountActive')}
+                  />
+                  <span>Enable Sale / Discount</span>
+                </label>
+
+                {watchDiscountActive && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className={labelCls}>Discount Type</label>
+                      <select className={field} {...register('discountType')}>
+                        <option value="">Select type</option>
+                        <option value="percentage">Percentage (%)</option>
+                        <option value="fixed">Fixed ({settings.currencyCode})</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelCls}>
+                        Discount Value {watchDiscountType === 'percentage' ? '(%)' : `(${settings.currencyCode})`}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={watchDiscountType === 'percentage' ? 100 : undefined}
+                        step="any"
+                        placeholder={watchDiscountType === 'percentage' ? 'e.g. 15' : 'e.g. 500'}
+                        className={cn(field, 'tabular-nums')}
+                        {...register('discountValue')}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
+                  <span className="font-medium text-neutral-600">Preview Final Price</span>
+                  <span className="font-mono font-semibold text-black tabular-nums">
+                    {settings.currencySymbol} {previewFinalPrice.toLocaleString()}
+                    {previewDiscountPct > 0 && (
+                      <span className="ml-2 bg-black px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        -{previewDiscountPct}%
+                      </span>
+                    )}
+                  </span>
+                </div>
               </div>
             </div>
           </section>

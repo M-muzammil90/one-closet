@@ -36,15 +36,15 @@ function clearAuthCookies(req: Request, res: Response) {
 }
 
 export async function register(req: AuthedRequest, res: Response) {
-  const result = await auth.register(req.body);
+  const result = await auth.register({ ...req.body, ip: req.ip });
   return ok(res, result, 201);
 }
 export async function verifyEmail(req: AuthedRequest, res: Response) {
-  const result = await auth.verifyEmailOtp(req.body);
+  const result = await auth.verifyEmailOtp({ ...req.body, ip: req.ip });
   return ok(res, result);
 }
 export async function resendEmailOtp(req: AuthedRequest, res: Response) {
-  const result = await auth.resendRegisterOtp(req.body.email);
+  const result = await auth.resendRegisterOtp(req.body.email, req.ip);
   return ok(res, result);
 }
 export async function login(req: AuthedRequest, res: Response) {
@@ -75,10 +75,10 @@ export async function updateMe(req: AuthedRequest, res: Response) {
   return ok(res, { user });
 }
 export async function forgotPassword(req: AuthedRequest, res: Response) {
-  const result = await auth.forgotPassword(req.body.email);
+  const result = await auth.forgotPassword(req.body.email, req.ip);
   return ok(res, result);
 }
 export async function resetPassword(req: AuthedRequest, res: Response) {
-  const result = await auth.resetPassword(req.body);
+  const result = await auth.resetPassword({ ...req.body, ip: req.ip });
   return ok(res, result);
 }

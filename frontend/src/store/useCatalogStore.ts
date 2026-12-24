@@ -60,6 +60,12 @@ export function mapProduct(p: any): Product {
     department: p.department || 'unisex',
     price: Number(p.price || 0),
     salePrice: p.salePrice ?? undefined,
+    discountType: p.discountType ?? null,
+    discountValue: p.discountValue ?? null,
+    discountActive: Boolean(p.discountActive),
+    effectivePrice: typeof p.effectivePrice === 'number' ? Number(p.effectivePrice) : undefined,
+    discountPercent: typeof p.discountPercent === 'number' ? Number(p.discountPercent) : undefined,
+    isOnSale: typeof p.isOnSale === 'boolean' ? p.isOnSale : undefined,
     images: (p.images || []).map((i: any) => ({
       url: i.url || '',
       alt: i.alt || '',
@@ -75,6 +81,8 @@ export function mapProduct(p: any): Product {
       size: v.size || 'M',
       sku: v.sku || '',
       stock: Number(v.stock || 0),
+      price: v.price == null ? null : Number(v.price),
+      salePrice: v.salePrice == null ? null : Number(v.salePrice),
     })),
     skuPrefix: p.sku || p.skuPrefix || '',
     status: p.status || 'draft',
@@ -103,6 +111,30 @@ export function mapCollection(c: any): Collection {
   } as Collection;
 }
 
+function serializeCategoryPayload(input: Record<string, any>) {
+  const fields: Record<string, string> = {
+    name: 'name',
+    slug: 'slug',
+    description: 'description',
+    image: 'image',
+    imagePublicId: 'imagePublicId',
+    imagePreset: 'imagePreset',
+    parentId: 'parentCategory',
+    department: 'department',
+    enabled: 'active',
+    archived: 'archived',
+    showInNav: 'showInNavigation',
+    showOnHomepage: 'showOnHomepage',
+    displayOrder: 'displayOrder',
+  };
+  const payload: Record<string, unknown> = {};
+  for (const [source, target] of Object.entries(fields)) {
+    if (input[source] !== undefined) payload[target] = input[source];
+  }
+  if (input.parentId === '') payload.parentCategory = null;
+  return payload;
+}
+
 export function mapCoupon(c: any): Coupon {
   return {
     id: String(c._id || c.id),
@@ -111,9 +143,12 @@ export function mapCoupon(c: any): Coupon {
     discountType: c.discountType || 'percentage',
     value: Number(c.discountValue ?? c.value ?? 0),
     minOrder: Number(c.minimumOrder ?? c.minOrder ?? 0),
-    expiresAt: c.expiryDate ? String(c.expiryDate).slice(0, 10) : (c.expiresAt || ''),
+    maxDiscount: c.maximumDiscount != null ? Number(c.maximumDiscount) : null,
+    startDate: c.startDate ? String(c.startDate) : '',
+    expiresAt: c.expiryDate ? String(c.expiryDate) : (c.expiresAt || ''),
     usageCount: Number(c.usageCount || 0),
     usageLimit: Number(c.usageLimit || 0),
+    perUserUsageLimit: Number(c.perUserUsageLimit || 0),
     active: c.active !== false,
   } as Coupon;
 }
@@ -159,7 +194,16 @@ function serializeProductPayload(input: any) {
     delete payload.skuPrefix;
   }
   if ('salePrice' in input) {
-    payload.salePrice = input.salePrice === '' || input.salePrice === undefined ? null : Number(input.salePrice);
+    payload.salePrice = input.salePrice === '' || input.salePrice === undefined || input.salePrice === null ? null : Number(input.salePrice);
+  }
+  if ('discountType' in input) {
+    payload.discountType = input.discountType === '' || input.discountType === undefined ? null : input.discountType;
+  }
+  if ('discountValue' in input) {
+    payload.discountValue = input.discountValue === '' || input.discountValue === undefined || input.discountValue === null ? null : Number(input.discountValue);
+  }
+  if ('discountActive' in input) {
+    payload.discountActive = Boolean(input.discountActive);
   }
   if (Array.isArray(input.variants)) {
     payload.variants = input.variants.map((v: any) => {
@@ -168,6 +212,8 @@ function serializeProductPayload(input: any) {
         color: v.color,
         sku: v.sku,
         stock: Math.max(0, Math.floor(Number(v.stock || 0))),
+        price: v.price == null || v.price === '' ? null : Number(v.price),
+        salePrice: v.salePrice == null || v.salePrice === '' ? null : Number(v.salePrice),
       };
       if (v.id && /^[a-f\d]{24}$/i.test(String(v.id))) {
         copy._id = v.id;
@@ -202,7 +248,7 @@ interface CatalogState {
   updateVariantStock: (productId: string, variantId: string, stock: number) => Promise<Product>;
   addCategory: (input: any) => Promise<Category>;
   updateCategory: (id: string, patch: Partial<Category>) => Promise<Category>;
-  deleteCategory: (id: string) => Promise<void>;
+  deleteCategory: (id: string) => Promise<{ deleted?: boolean; archived?: boolean; reason?: string }>;
   addCollection: (input: any) => Promise<Collection>;
   updateCollection: (id: string, patch: Partial<Collection>) => Promise<Collection>;
   deleteCollection: (id: string) => Promise<void>;
@@ -521,12 +567,12 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   addCategory: async (input) => {
-    const payload = {
+    const payload = serializeCategoryPayload({
       ...input,
-      active: input.enabled !== false,
-      showInNavigation: input.showInNav !== false,
-      parentCategory: input.parentId || null,
-    };
+      enabled: input.enabled !== false,
+      showInNav: input.showInNav !== false,
+      parentId: input.parentId || null,
+    });
     const item = await adminApi.createCategory(payload);
     const mapped = mapCategory(item);
     const next = [...get().categories, mapped];
@@ -539,10 +585,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   updateCategory: async (id, patch) => {
-    const payload: any = { ...patch };
-    if (patch.enabled !== undefined) payload.active = patch.enabled;
-    if (patch.showInNav !== undefined) payload.showInNavigation = patch.showInNav;
-    if ((patch as any).parentId !== undefined) payload.parentCategory = (patch as any).parentId || null;
+    const payload = serializeCategoryPayload(patch as Record<string, any>);
     const item = await adminApi.updateCategory(id, payload);
     const mapped = mapCategory(item);
     const next = get().categories.map((c) => (c.id === id ? mapped : c));
@@ -555,13 +598,16 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   deleteCategory: async (id) => {
-    await adminApi.deleteCategory(id);
-    const next = get().categories.filter((c) => c.id !== id);
+    const result = await adminApi.deleteCategory(id);
+    const next = result?.archived
+      ? get().categories.map((c) => c.id === id ? { ...c, enabled: false, archived: true } : c)
+      : get().categories.filter((c) => c.id !== id);
     set({ categories: next });
     await writePublicCache(
       PUBLIC_CACHE_KEYS.categories,
       next.filter((c) => c.enabled && !c.archived)
     );
+    return result;
   },
 
   addCollection: async (input) => {
@@ -608,10 +654,22 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
   addCoupon: async (input) => {
     const payload = {
-      ...input,
-      discountValue: input.value,
-      minimumOrder: input.minOrder,
-      expiryDate: input.expiresAt || null,
+      code: String(input.code || '').trim().toUpperCase(),
+      description: String(input.description || '').trim(),
+      discountType: input.discountType,
+      discountValue: Number(input.discountValue ?? input.value ?? 0),
+      minimumOrder: Number(input.minimumOrder ?? input.minOrder ?? 0),
+      maximumDiscount:
+        input.maximumDiscount !== undefined
+          ? input.maximumDiscount
+          : input.maxDiscount != null && input.maxDiscount !== ''
+            ? Number(input.maxDiscount)
+            : null,
+      usageLimit: Number(input.usageLimit ?? 0),
+      perUserUsageLimit: Number(input.perUserUsageLimit ?? 0),
+      startDate: input.startDate || null,
+      expiryDate: input.expiryDate !== undefined ? input.expiryDate : (input.expiresAt || null),
+      active: input.active !== false,
     };
     const item = await adminApi.createCoupon(payload);
     const mapped = mapCoupon(item);
@@ -620,10 +678,29 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   },
 
   updateCoupon: async (id, patch) => {
-    const payload: any = { ...patch };
-    if ((patch as any).value !== undefined) payload.discountValue = (patch as any).value;
-    if ((patch as any).minOrder !== undefined) payload.minimumOrder = (patch as any).minOrder;
-    if ((patch as any).expiresAt !== undefined) payload.expiryDate = (patch as any).expiresAt || null;
+    const payload: Record<string, any> = {};
+    if (patch.code !== undefined) payload.code = String(patch.code).trim().toUpperCase();
+    if (patch.description !== undefined) payload.description = String(patch.description).trim();
+    if (patch.discountType !== undefined) payload.discountType = patch.discountType;
+    if ((patch as any).discountValue !== undefined || patch.value !== undefined) {
+      payload.discountValue = Number((patch as any).discountValue ?? patch.value ?? 0);
+    }
+    if ((patch as any).minimumOrder !== undefined || patch.minOrder !== undefined) {
+      payload.minimumOrder = Number((patch as any).minimumOrder ?? patch.minOrder ?? 0);
+    }
+    if ((patch as any).maximumDiscount !== undefined || patch.maxDiscount !== undefined) {
+      const md = (patch as any).maximumDiscount !== undefined ? (patch as any).maximumDiscount : patch.maxDiscount;
+      payload.maximumDiscount = md != null && md !== '' ? Number(md) : null;
+    }
+    if (patch.usageLimit !== undefined) payload.usageLimit = Number(patch.usageLimit ?? 0);
+    if (patch.perUserUsageLimit !== undefined) payload.perUserUsageLimit = Number(patch.perUserUsageLimit ?? 0);
+    if (patch.startDate !== undefined) payload.startDate = patch.startDate || null;
+    if ((patch as any).expiryDate !== undefined || patch.expiresAt !== undefined) {
+      const exp = (patch as any).expiryDate !== undefined ? (patch as any).expiryDate : patch.expiresAt;
+      payload.expiryDate = exp || null;
+    }
+    if (patch.active !== undefined) payload.active = Boolean(patch.active);
+
     const item = await adminApi.updateCoupon(id, payload);
     const mapped = mapCoupon(item);
     set((s) => ({ coupons: s.coupons.map((c) => (c.id === id ? mapped : c)) }));

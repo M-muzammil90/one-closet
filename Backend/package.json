@@ -1,5 +1,5 @@
 {
-  "name": "zevrano-backend",
+  "name": "zavreno-backend",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -13,7 +13,9 @@
     "vercel-build": "npm run build",
     "start": "node dist/server.js",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
-    "check:db": "tsx src/scripts/checkDb.ts"
+    "check:db": "tsx src/scripts/checkDb.ts",
+    "migrate:dry-run": "tsx src/scripts/migrate.ts",
+    "verify:staging": "tsx src/scripts/verifyStaging.ts"
   },
   "keywords": [],
   "author": "",
@@ -55,3 +57,4 @@
     "zod": "^4.6.7"
   }
 }
+

@@ -5,10 +5,15 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { ok, AppError, p } from '../utils/http.js';
 import { asObjectId } from '../utils/db.js';
+import { validate } from '../middleware/validate.js';
+import { reviewCreateSchema, reviewStatusSchema } from '../validators/commerce.validators.js';
+import { idParamSchema } from '../validators/catalog.validators.js';
+import { z } from 'zod';
+const listSchema = z.object({ body: z.any().optional(), params: z.object({}).optional(), query: z.object({ productId: z.string().regex(/^[a-fA-F0-9]{24}$/).optional(), limit: z.coerce.number().int().min(1).max(200).optional() }).strict() });
 
 const r = Router();
 
-r.get('/', async (req, res) => {
+r.get('/', validate(listSchema), async (req, res) => {
   const filter: any = {};
   if (req.query.productId) filter.product = asObjectId(String(req.query.productId), 'productId');
   filter.moderationStatus = 'approved';
@@ -29,7 +34,7 @@ r.get('/admin/all', requireAuth, requireAdmin, async (_req, res) => {
   return ok(res, { items });
 });
 
-r.post('/', requireAuth, async (req: any, res) => {
+r.post('/', requireAuth, validate(reviewCreateSchema), async (req: any, res) => {
   const { productId, rating, title, comment } = req.body || {};
   const product = asObjectId(String(productId || ''), 'productId');
   const productDoc = await Product.findById(product).select('_id status');
@@ -66,7 +71,7 @@ r.post('/', requireAuth, async (req: any, res) => {
   return ok(res, { item }, 201);
 });
 
-r.patch('/:id/status', requireAuth, requireAdmin, async (req, res) => {
+r.patch('/:id/status', requireAuth, requireAdmin, validate(reviewStatusSchema), async (req, res) => {
   const { status } = req.body || {};
   if (!['pending', 'approved', 'rejected'].includes(status)) throw new AppError(400, 'Invalid status');
   const item = await Review.findByIdAndUpdate(
@@ -80,8 +85,9 @@ r.patch('/:id/status', requireAuth, requireAdmin, async (req, res) => {
   return ok(res, { item });
 });
 
-r.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
-  await Review.findByIdAndDelete(asObjectId(p(req.params.id as any)));
+r.delete('/:id', requireAuth, requireAdmin, validate(idParamSchema), async (req, res) => {
+  const deleted = await Review.findByIdAndDelete(asObjectId(p(req.params.id as any)));
+  if (!deleted) throw new AppError(404, 'Review not found.');
   return ok(res, { deleted: true });
 });
 

@@ -36,7 +36,10 @@ function Stars({ rating }: { rating: number }) {
 
 export function ReviewSlider({
   reviews,
+  brandName,
+  eyebrow = 'Client Voices',
   heading = 'Verified Customer Reviews',
+  subheading = 'Real feedback. Genuine experiences.',
   buttonText = 'Shop All Pieces',
   buttonLink = '/shop',
   previewMode = false,
@@ -56,24 +59,34 @@ export function ReviewSlider({
   if (!reviews.length) return null;
 
   return (
-    <section className="border-y border-[#EAEAEA] bg-[#F5F5F5] py-14 md:py-20">
-      <div className="mx-auto max-w-[1320px] px-5 md:px-8">
+    <section className="border-y border-[#EAEAEA] bg-[#F5F5F5] py-7 sm:py-10 md:py-12">
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 md:px-8">
 
         {/* Header */}
-        <div className="mb-8 flex items-end justify-between gap-4 md:mb-10">
+        <div className="mb-5 flex flex-col items-start gap-3 sm:mb-7 sm:flex-row sm:items-end sm:justify-between md:mb-8">
           <div>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[#777]">
-              ZAVRENO / CUSTOMER STORIES
+            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#626B55] sm:text-[10px] sm:tracking-[0.24em]">
+              {brandName} / {eyebrow}
             </p>
 
-            <h2 className="font-display text-[26px] font-semibold tracking-tight text-[#111] md:text-[34px]">
+            <h2 className="font-display text-[23px] font-semibold leading-tight tracking-tight text-[#111] min-[380px]:text-[26px] md:text-[34px]">
               {heading}
             </h2>
 
-            <p className="mt-2 text-[13px] text-[#777]">
-              Real feedback. Genuine experiences.
+            <p className="mt-2 max-w-xl text-xs leading-5 text-[#777] sm:text-[13px]">
+              {subheading || 'Real feedback. Genuine experiences.'}
             </p>
           </div>
+
+          {buttonText && (
+            <Link
+              to={previewMode ? '#' : getSafeLink(buttonLink)}
+              className="group inline-flex min-h-10 items-center gap-2 rounded-full border border-[#DADADA] bg-white px-4 text-[11px] font-semibold text-[#222] transition-colors hover:border-[#25271f] hover:bg-[#25271f] hover:text-white sm:hidden"
+            >
+              {buttonText}
+              <ArrowRight size={14} />
+            </Link>
+          )}
 
           <div className="hidden items-center gap-3 sm:flex">
             {buttonText && (
@@ -109,15 +122,15 @@ export function ReviewSlider({
         {/* Slider */}
         <div
           ref={trackRef}
-          className="-mx-2 flex snap-x snap-mandatory gap-5 overflow-x-auto px-2 pb-3 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-6"
+          className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-2 sm:gap-5 sm:px-2 md:gap-6"
         >
           {reviews.map((rev) => (
             <article
               key={rev.id}
-              className="flex min-h-[270px] w-[88%] shrink-0 snap-start flex-col rounded-xl border border-[#E5E5E5] bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#BDBDBD] hover:shadow-lg sm:w-[calc((100%-20px)/2)] lg:w-[calc((100%-48px)/3)] md:p-7"
+              className="flex min-h-[220px] w-[calc(100%-4px)] shrink-0 snap-start flex-col rounded-xl border border-[#E5E5E5] bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#BDBDBD] hover:shadow-lg min-[480px]:w-[82%] sm:min-h-[250px] sm:w-[calc((100%-20px)/2)] sm:p-6 lg:w-[calc((100%-48px)/3)] md:p-7"
             >
               {/* Rating */}
-              <div className="mb-7 flex items-center justify-between">
+              <div className="mb-5 flex items-center justify-between sm:mb-7">
                 <Stars rating={rev.rating} />
 
                 {rev.verifiedPurchase && (
@@ -136,13 +149,13 @@ export function ReviewSlider({
                   </h3>
                 )}
 
-                <p className="text-[14px] leading-[1.9] text-[#626262]">
+                <p className="text-[13px] leading-7 text-[#626262] sm:text-[14px] sm:leading-[1.9]">
                   {rev.comment}
                 </p>
               </div>
 
               {/* Divider */}
-              <div className="my-6 h-px bg-[#EAEAEA]" />
+              <div className="my-4 h-px bg-[#EAEAEA] sm:my-6" />
 
               {/* Customer */}
               <div>
@@ -172,11 +185,7 @@ export function ReviewSlider({
 
         {/* Slider Controls */}
         {reviews.length > 1 && (
-          <div className="mt-5 flex items-center justify-between">
-            <p className="text-[11px] text-[#888]">
-              Swipe to explore customer reviews
-            </p>
-
+          <div className="mt-2 flex justify-end sm:mt-4">
             <div className="flex gap-2 sm:hidden">
               <button
                 type="button"

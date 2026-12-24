@@ -14,6 +14,7 @@ const fabricSchema = new Schema({
   salePrice: { type: Number, default: null },
   image: { type: String, default: '' },
   imagePublicId: { type: String, default: '' },
+  imagePreset: { type: String, enum: ['center', 'top', 'bottom', 'left', 'right', 'upper-body', 'lower-body', 'hero-left-space', 'hero-woman', 'hero-man', 'brand-left', 'brand-center', 'brand-right', 'detail-chest', 'detail-waist'], default: 'center' },
   swatchHex: { type: String, default: '#ccc' },
   featured: { type: Boolean, default: false },
   approvedForHome: { type: Boolean, default: false },

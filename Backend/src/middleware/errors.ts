@@ -12,6 +12,7 @@ export function errorHandler(err: any, _req: Request, res: Response, _next: Next
   const status = err.statusCode || 500;
   const isAppError = err instanceof AppError || Boolean(err.statusCode && err.code);
   const message = status >= 500 && !isAppError ? 'Internal server error' : err.message;
+  const details = status >= 500 ? undefined : err.details;
   if (status >= 500) console.error('[error]', err);
-  return fail(res, status, message, err.code, err.details);
+  return fail(res, status, message, err.code, details);
 }

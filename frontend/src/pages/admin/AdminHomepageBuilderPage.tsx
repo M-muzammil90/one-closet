@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, ExternalLink, Eye, EyeOff, Plus, Search, Trash2 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { MediaPickerModal } from '../../components/common/MediaPickerModal';
 import { Modal } from '../../components/common/Modal';
@@ -115,11 +115,18 @@ export function AdminHomepageBuilderPage() {
   const [selectedId, setSelectedId] = useState<string>(ordered[0]?.id ?? '');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [query, setQuery] = useState('');
   const [mediaField, setMediaField] = useState<
     'image' | 'secondaryImage' | 'leftImage' | 'rightImage' | null
   >(null);
 
   const selected = ordered.find((s) => s.id === selectedId) ?? ordered[0] ?? null;
+  const visibleCount = ordered.filter((section) => section.visible).length;
+  const filteredSections = useMemo(() => {
+    const value = query.trim().toLowerCase();
+    if (!value) return ordered;
+    return ordered.filter((section) => `${section.label} ${section.type}`.toLowerCase().includes(value));
+  }, [ordered, query]);
 
   const handleAdd = async (tpl: (typeof SECTION_TEMPLATES)[number]) => {
     try {
@@ -137,6 +144,47 @@ export function AdminHomepageBuilderPage() {
     const current = selected[field] ?? [];
     const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
     updateSection(selected.id, { [field]: next });
+  };
+
+  const duplicateSection = async (section: HomepageSection) => {
+    try {
+      const { id: _id, order: _order, ...content } = section;
+      const created = await addSection({ ...content, label: `${section.label} (copy)`, visible: false });
+      setSelectedId(created.id);
+      pushToast(`Created a hidden copy of "${section.label}".`, 'olive');
+    } catch (err) {
+      pushToast(getErrorMessage(err, 'Could not duplicate homepage section.'), 'error');
+    }
+  };
+
+  const handleDelete = async (section: HomepageSection) => {
+    if (!window.confirm(`Delete "${section.label}" from the homepage? This cannot be undone.`)) return;
+    try {
+      await deleteSection(section.id);
+      if (selectedId === section.id) {
+        const replacement = ordered.find((item) => item.id !== section.id);
+        setSelectedId(replacement?.id ?? '');
+      }
+      pushToast(`Removed "${section.label}".`, 'olive');
+    } catch (err) {
+      pushToast(getErrorMessage(err, 'Could not delete homepage section.'), 'error');
+    }
+  };
+
+  const handleMove = async (id: string, direction: 'up' | 'down') => {
+    try {
+      await moveSection(id, direction);
+    } catch (err) {
+      pushToast(getErrorMessage(err, 'Could not reorder homepage section.'), 'error');
+    }
+  };
+
+  const handleVisibility = async (id: string) => {
+    try {
+      await toggleSectionVisibility(id);
+    } catch (err) {
+      pushToast(getErrorMessage(err, 'Could not change section visibility.'), 'error');
+    }
   };
 
   const isBannerType =
@@ -171,7 +219,7 @@ export function AdminHomepageBuilderPage() {
         <div>
           <h1 className="font-display text-2xl font-semibold">Homepage Builder</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Reorder, add, hide, or edit storefront homepage sections. Saved directly to MongoDB Atlas.
+            Manage the content and order customers see on your storefront homepage. Changes save automatically.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -187,6 +235,18 @@ export function AdminHomepageBuilderPage() {
             <Plus className="h-3.5 w-3.5" />
             Add Section
           </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
+          <p className="text-xs text-neutral-500">Total sections</p><p className="mt-1 text-xl font-semibold tabular-nums">{ordered.length}</p>
+        </div>
+        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
+          <p className="text-xs text-neutral-500">Visible on homepage</p><p className="mt-1 text-xl font-semibold tabular-nums">{visibleCount}</p>
+        </div>
+        <div className="col-span-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 sm:col-span-1">
+          <p className="text-xs text-neutral-500">Hidden drafts</p><p className="mt-1 text-xl font-semibold tabular-nums">{ordered.length - visibleCount}</p>
         </div>
       </div>
 
@@ -206,11 +266,18 @@ export function AdminHomepageBuilderPage() {
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* Section list */}
           <div className={cn(card, 'lg:col-span-5')}>
-            <div className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium">
-              Sections ({ordered.length})
+            <div className="border-b border-neutral-200 bg-neutral-50 p-3">
+              <div className="mb-3 flex items-center justify-between text-sm font-medium">
+                <span>Page structure</span><span className="text-xs font-normal text-neutral-500">{ordered.length} sections</span>
+              </div>
+              <label className="relative block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a section…" aria-label="Find a homepage section" className={cn(field, 'pl-9')} />
+              </label>
             </div>
             <ul className="space-y-1 p-2">
-              {ordered.map((sec, idx) => {
+              {filteredSections.map((sec) => {
+                const idx = ordered.findIndex((item) => item.id === sec.id);
                 const active = selected?.id === sec.id;
                 return (
                   <li
@@ -218,28 +285,29 @@ export function AdminHomepageBuilderPage() {
                     className={cn('flex items-center justify-between gap-2 rounded-lg px-3 py-2.5', active ? 'bg-neutral-100' : 'hover:bg-neutral-50')}
                   >
                     <button type="button" onClick={() => setSelectedId(sec.id)} className="min-w-0 flex-1 text-left">
-                      <p className={cn('truncate text-sm font-medium', !sec.visible && 'text-neutral-400 line-through')}>
-                        {idx + 1}. {sec.label}
+                      <p className={cn('truncate text-sm font-medium', !sec.visible && 'text-neutral-400')}>
+                        <span className="mr-2 text-xs tabular-nums text-neutral-400">{String(idx + 1).padStart(2, '0')}</span>{sec.label}
                       </p>
-                      <p className="text-xs capitalize text-neutral-500">{(sec.type || 'section').replace(/_/g, ' ')}</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs capitalize text-neutral-500"><span>{(sec.type || 'section').replace(/_/g, ' ')}</span><span aria-hidden="true">·</span><span>{sec.visible ? 'Published' : 'Hidden'}</span></p>
                     </button>
                     <div className="flex shrink-0 items-center">
-                      <button type="button" disabled={idx === 0} onClick={() => moveSection(sec.id, 'up')} aria-label="Move up" className={iconBtn}>
+                      <button type="button" disabled={idx === 0} onClick={() => void handleMove(sec.id, 'up')} aria-label={`Move ${sec.label} up`} title="Move up" className={iconBtn}>
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" disabled={idx === ordered.length - 1} onClick={() => moveSection(sec.id, 'down')} aria-label="Move down" className={iconBtn}>
+                      <button type="button" disabled={idx === ordered.length - 1} onClick={() => void handleMove(sec.id, 'down')} aria-label={`Move ${sec.label} down`} title="Move down" className={iconBtn}>
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
-                      <button type="button" onClick={() => toggleSectionVisibility(sec.id)} aria-label={sec.visible ? 'Hide section' : 'Show section'} className={iconBtn}>
+                      <button type="button" onClick={() => void handleVisibility(sec.id)} aria-label={sec.visible ? `Hide ${sec.label}` : `Show ${sec.label}`} title={sec.visible ? 'Hide section' : 'Show section'} className={iconBtn}>
                         {sec.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                      </button>
+                      <button type="button" onClick={() => void duplicateSection(sec)} aria-label={`Duplicate ${sec.label}`} title="Duplicate as hidden draft" className={iconBtn}>
+                        <Copy className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteSection(sec.id);
-                          pushToast(`Removed "${sec.label}".`);
-                        }}
-                        aria-label="Delete section"
+                        onClick={() => void handleDelete(sec)}
+                        aria-label={`Delete ${sec.label}`}
+                        title="Delete section"
                         className={iconBtn}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -248,6 +316,7 @@ export function AdminHomepageBuilderPage() {
                   </li>
                 );
               })}
+              {filteredSections.length === 0 && <li className="px-3 py-8 text-center text-xs text-neutral-500">{ordered.length ? 'No sections match your search.' : 'Your homepage has no sections yet. Add one to get started.'}</li>}
             </ul>
           </div>
 

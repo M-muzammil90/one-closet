@@ -1,0 +1,12 @@
+{
+  "name": "zevrano-hostinger",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
+  "scripts": {
+    "build": "npm ci --include=dev --prefix Backend && npm ci --include=dev --prefix frontend && npm run build --prefix Backend && npm run build --prefix frontend",
+    "start": "node Backend/dist/server.js"
+  }
+}

@@ -2,7 +2,7 @@ import { api } from './api';
 
 export async function createCheckoutIntent(payload: any) {
   const res = await api.post('/checkout/intent', payload);
-  return res.data.data as { intentId: string; checkoutToken: string; pricing: any; items: any[]; email: string };
+  return res.data.data as { intentId: string; checkoutToken: string; expiresAt: string; pricing: any; items: any[]; email: string };
 }
 export async function sendCheckoutOtp(payload: { intentId: string; checkoutToken: string; email: string }) {
   const res = await api.post('/checkout/send-otp', payload);

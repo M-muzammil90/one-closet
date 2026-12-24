@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import * as c from '../controllers/wishlist.controller.js';
 import { requireAuth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { wishlistParamSchema } from '../validators/common.validators.js';
 const r = Router();
 r.use(requireAuth);
 r.get('/', c.getMine);
-r.post('/:productId', c.add);
-r.delete('/:productId', c.remove);
+r.post('/:productId', validate(wishlistParamSchema), c.add);
+r.delete('/:productId', validate(wishlistParamSchema), c.remove);
 r.delete('/', c.clear);
 export default r;

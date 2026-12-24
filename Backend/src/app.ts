@@ -7,6 +7,9 @@ import mongoose from 'mongoose';
 import { rateLimit } from 'express-rate-limit';
 import mongoSanitize from 'express-mongo-sanitize';
 import compression from 'compression';
+import { existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { connectDb } from './config/db.js';
 import { cloudinaryConfigured } from './config/cloudinary.js';
@@ -29,9 +32,17 @@ import contactRoutes from './routes/contact.routes.js';
 import collectionRoutes from './routes/collection.routes.js';
 import fabricRoutes from './routes/fabric.routes.js';
 import sizeGuideRoutes from './routes/sizeGuide.routes.js';
+import colorRoutes from './routes/color.routes.js';
+import themeRoutes from './routes/theme.routes.js';
+import internalRoutes from './routes/internal.routes.js';
 import { robotsTxt, sitemapXml } from './routes/seo.routes.js';
 
 export const app = express();
+
+const serveFrontend = process.env.SERVE_FRONTEND === 'true';
+const frontendDistPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../frontend/dist');
+const frontendIndexPath = resolve(frontendDistPath, 'index.html');
+const frontendReady = serveFrontend && existsSync(frontendIndexPath);
 
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
@@ -88,7 +99,7 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders:
 app.use('/api', limiter);
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many requests, please try again later.' } } });
-const otpLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many OTP requests, please wait.' } } });
+const otpLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: env.NODE_ENV === 'test' ? 100 : 10, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many OTP requests, please wait.' } } });
 app.use('/api/v1/auth/login', authLimiter);
 app.use('/api/v1/auth/register', authLimiter);
 app.use('/api/v1/auth/forgot-password', authLimiter);
@@ -119,7 +130,7 @@ async function healthHandler(_req: express.Request, res: express.Response) {
   const status = dbConnected ? 200 : 503;
   return res.status(status).json({
     ok: dbConnected,
-    service: 'zevrano-backend',
+    service: 'zavreno-backend',
     database: dbConnected ? 'connected' : 'disconnected',
     services: {
       cloudinary: cloudinaryConfigured ? 'configured' : 'unconfigured',
@@ -128,10 +139,23 @@ async function healthHandler(_req: express.Request, res: express.Response) {
   });
 }
 
-app.get('/', (_req, res) => res.status(200).json({ ok: true, service: 'zevrano-backend', health: '/health' }));
+app.get('/', (_req, res, next) => {
+  if (frontendReady) return res.sendFile(frontendIndexPath, (error) => error && next(error));
+  return res.status(200).json({ ok: true, service: 'zavreno-backend', health: '/health' });
+});
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);
+
+if (frontendReady) {
+  app.use(express.static(frontendDistPath, { index: false }));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path === '/api' || req.path.startsWith('/api/')) {
+      return next();
+    }
+    return res.sendFile(frontendIndexPath, (error) => error && next(error));
+  });
+}
 
 app.use(async (req, _res, next) => {
   if (req.path === '/health' || req.path === '/api/health' || req.path === '/api/v1/health') {
@@ -164,11 +188,16 @@ app.use('/api/v1/reviews', reviewRoutes);
 app.use('/api/v1/contact', contactRoutes);
 app.use('/api/v1/fabrics', fabricRoutes);
 app.use('/api/v1/size-guides', sizeGuideRoutes);
+app.use('/api/v1/colors', colorRoutes);
+app.use('/api/v1/theme', themeRoutes);
+app.use('/api/v1/internal', internalRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
+
 
 
 

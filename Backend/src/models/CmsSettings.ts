@@ -1,4 +1,4 @@
-import mongoose, { Schema, type InferSchemaType } from 'mongoose';
+﻿import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
 const cmsSchema = new Schema({
   key: { type: String, required: true, unique: true, default: 'main' },
@@ -30,6 +30,8 @@ const cmsSchema = new Schema({
     tiktok: { type: String, default: '' },
     youtube: { type: String, default: '' },
   },
+  // Storefront appearance tokens (admin-managed). Kept separate from product color variants.
+  theme: { type: Schema.Types.Mixed, default: {} },
   settings: { type: Schema.Types.Mixed, default: {} },
   navigation: { type: [Schema.Types.Mixed], default: [] },
   footer: { type: [Schema.Types.Mixed], default: [] },

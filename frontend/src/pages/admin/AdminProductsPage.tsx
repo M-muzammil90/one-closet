@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
+import { Modal } from '../../components/common/Modal';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
@@ -61,6 +62,21 @@ export function AdminProductsPage() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
+  const [productToDelete, setProductToDelete] = useState<{ id: string; title: string } | null>(null);
+
+  const confirmDelete = async () => {
+    if (!productToDelete) return;
+    try {
+      setBusyProductId(productToDelete.id);
+      await deleteProduct(productToDelete.id);
+      pushToast(`Permanently deleted ${productToDelete.title}.`);
+      setProductToDelete(null);
+    } catch (err) {
+      pushToast(getErrorMessage(err, 'Could not delete product.'), 'error');
+    } finally {
+      setBusyProductId(null);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -94,6 +110,7 @@ export function AdminProductsPage() {
   ];
 
   return (
+    <>
     <div className="space-y-6">
       {/* Page header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -384,17 +401,7 @@ export function AdminProductsPage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={async () => {
-                              try {
-                                setBusyProductId(product.id);
-                                await deleteProduct(product.id);
-                                pushToast(`Deleted ${product.title}.`);
-                              } catch (err) {
-                                pushToast(getErrorMessage(err, 'Could not delete product.'), 'error');
-                              } finally {
-                                setBusyProductId(null);
-                              }
-                            }}
+                            onClick={() => setProductToDelete({ id: product.id, title: product.title })}
                             aria-label={`Delete ${product.title}`}
                             title="Delete"
                             className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-black hover:text-white disabled:opacity-50"
@@ -412,5 +419,40 @@ export function AdminProductsPage() {
         </div>
       </div>
     </div>
+      <Modal
+        open={Boolean(productToDelete)}
+        onClose={() => busyProductId ? undefined : setProductToDelete(null)}
+        title="Permanently delete product?"
+        subtitle="This action cannot be undone."
+        maxWidthClass="max-w-lg"
+        footer={(
+          <>
+            <button
+              type="button"
+              disabled={busyProductId !== null}
+              onClick={() => setProductToDelete(null)}
+              className="h-10 border border-neutral-300 bg-white px-4 text-xs font-semibold text-black hover:border-black disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={busyProductId !== null}
+              onClick={confirmDelete}
+              className="h-10 bg-black px-4 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+            >
+              {busyProductId ? 'Deleting…' : 'Delete permanently'}
+            </button>
+          </>
+        )}
+      >
+        <p className="text-sm text-neutral-700">
+          {productToDelete && <strong className="text-black">{productToDelete.title}</strong>} will be removed from the product catalog and inventory.
+        </p>
+        <p className="mt-3 text-sm font-semibold text-red-700">
+          This cannot be undone. Product images in media storage will not be deleted.
+        </p>
+      </Modal>
+    </>
   );
 }

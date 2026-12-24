@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+﻿import { Request, Response } from 'express';
 import { Product } from '../models/Product.js';
 import { Category } from '../models/Category.js';
 import { Collection } from '../models/Collection.js';
@@ -6,7 +6,7 @@ import { env } from '../config/env.js';
 
 function getBaseUrl(req?: Request) {
   const first = env.FRONTEND_URL.split(',').map((s) => s.trim()).filter(Boolean)[0];
-  const candidate = first && !/localhost/i.test(first) ? first : (req?.headers['x-forwarded-host'] ? `https://${req.headers['x-forwarded-host']}` : first || 'https://zevrano.com');
+  const candidate = first && !/localhost/i.test(first) ? first : (req?.headers['x-forwarded-host'] ? `https://${req.headers['x-forwarded-host']}` : first || 'https://zavreno.com');
   return candidate.replace(/\/+$/, '').replace(/[\r\n]/g, '');
 }
 
@@ -98,3 +98,4 @@ export async function sitemapXml(req: Request, res: Response) {
     return res.status(503).type('text/plain').send('Sitemap temporarily unavailable.');
   }
 }
+

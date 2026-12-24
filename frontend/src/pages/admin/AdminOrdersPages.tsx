@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ExternalLink, Mail, MapPin, Phone, Printer, Search } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Mail, MapPin, Phone, Printer, Search, Trash2 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { PageLoader } from '../../components/common/ZevranoLoader';
 import { useCmsStore } from '../../store/useCmsStore';
@@ -31,11 +31,24 @@ function getStatusLabel(st: string) {
 
 export function AdminOrdersPage() {
   const settings = useCmsStore((s) => s.settings);
+  const pushToast = useShopStore((s) => s.pushToast);
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  const handleDeleteOrder = async (order: any) => {
+    const id = String(order._id || order.id);
+    if (!window.confirm(`Permanently delete order ${order.orderNumber}? This cannot be undone. Inventory will not be changed; its audit history will be retained.`)) return;
+    try {
+      await adminApi.deleteOrder(id);
+      setOrders((current) => current.filter((item) => String(item._id || item.id) !== id));
+      pushToast(`Order ${order.orderNumber} permanently deleted.`, 'olive');
+    } catch (e) {
+      pushToast(getErrorMessage(e, 'Failed to delete order.'), 'error');
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -196,18 +209,19 @@ export function AdminOrdersPage() {
                 <th className="px-5 py-3.5 font-semibold">Status</th>
                 <th className="px-5 py-3.5 text-right font-semibold">Items</th>
                 <th className="px-5 py-3.5 text-right font-semibold">Total</th>
+                <th className="px-5 py-3.5 text-right font-semibold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14 text-center">
+                  <td colSpan={8} className="px-5 py-14 text-center">
                     <PageLoader variant="inline" delayMs={0} label="Loading orders…" />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-5 py-14 text-center text-sm text-neutral-500">
+                  <td colSpan={8} className="px-5 py-14 text-center text-sm text-neutral-500">
                     No orders found.
                   </td>
                 </tr>
@@ -250,6 +264,9 @@ export function AdminOrdersPage() {
                       </td>
                       <td className="px-5 py-4 text-right font-semibold text-black tabular-nums">
                         {formatPrice(order.total || 0, settings)}
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <button type="button" aria-label={`Delete order ${order.orderNumber}`} title="Permanently delete order" onClick={() => void handleDeleteOrder(order)} className="rounded-lg p-2 text-neutral-500 hover:bg-red-50 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
                       </td>
                     </tr>
                   );

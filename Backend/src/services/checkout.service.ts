@@ -6,17 +6,23 @@ import { Coupon } from '../models/Coupon.js';
 import { CheckoutIntent } from '../models/CheckoutIntent.js';
 import { EmailOtpChallenge } from '../models/EmailOtpChallenge.js';
 import { Order } from '../models/Order.js';
+import { EmailOutbox } from '../models/EmailOutbox.js';
 import { CmsSettings } from '../models/CmsSettings.js';
+import { InventoryHistory } from '../models/InventoryHistory.js';
 import { AppError } from '../utils/http.js';
-import { generateOtp, generateToken, hashSha256, hashesEqual, normalizeEmail } from '../utils/crypto.js';
+import { generateOtp, generateToken, hashSha256, hashOtp, hashesEqual, normalizeEmail } from '../utils/crypto.js';
 import { asObjectId } from '../utils/db.js';
 import { resolveVariant } from '../utils/variants.js';
-import { sendCheckoutOtpEmail, sendOrderConfirmationEmail } from './email.service.js';
-import { env } from '../config/env.js';
+import { sendCheckoutOtpEmail } from './email.service.js';
+import { enqueueOrderCreated } from './emailOutbox.service.js';
+import { enforceOtpRateLimits } from './otpRateLimit.service.js';
+import { computeProductPricing } from '../utils/pricing.js';
 
 const CHECKOUT_TTL_MS = 30 * 60 * 1000;
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_MS = 60 * 1000;
+const MAX_CHECKOUT_RESENDS = 5;
+const OTP_SEND_LOCK_MS = 30 * 1000;
 
 function money(n: number) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 
@@ -32,13 +38,54 @@ async function getShippingConfig() {
   };
 }
 
+function cartTokenHashes(token: string) {
+  const primary = hashSha256(token);
+  const legacy = crypto.createHash('sha256').update(token).digest('hex');
+  return primary === legacy ? [primary] : [primary, legacy];
+}
+
 async function loadActiveCart(opts: { userId?: string; cartToken?: string }) {
   let cart: any = null;
   if (opts.userId) cart = await Cart.findOne({ user: asObjectId(opts.userId) });
-  else if (opts.cartToken) cart = await Cart.findOne({ anonymousCartTokenHash: hashSha256(opts.cartToken) });
+  else if (opts.cartToken) cart = await Cart.findOne({ anonymousCartTokenHash: { $in: cartTokenHashes(opts.cartToken) } });
   if (!cart) return null;
   await cart.populate('items.product');
   return cart;
+}
+
+function unitPriceFor(product: any, variant?: any) {
+  const basePrice = variant?.price != null ? Number(variant.price) : Number(product.price ?? 0);
+  const pricing = computeProductPricing({
+    price: basePrice,
+    compareAtPrice: variant?.price == null ? product.compareAtPrice : null,
+    salePrice: variant?.salePrice ?? (variant?.price == null ? product.salePrice : null),
+    discountType: variant?.price == null ? product.discountType : null,
+    discountValue: variant?.price == null ? product.discountValue : null,
+    discountStartAt: variant?.price == null ? product.discountStartAt : null,
+    discountEndAt: variant?.price == null ? product.discountEndAt : null,
+    discountActive: variant?.price == null ? product.discountActive : false,
+  });
+  return pricing.finalPrice;
+}
+
+function validateCouponDoc(coupon: any, subtotal: number) {
+  const now = new Date();
+  if (!coupon || !coupon.active) throw new AppError(400, 'Coupon code is invalid.');
+  if (coupon.startDate && coupon.startDate > now) throw new AppError(400, 'Coupon is not active yet.');
+  if (coupon.expiryDate && coupon.expiryDate < now) throw new AppError(400, 'Coupon has expired.');
+  if (coupon.usageLimit > 0 && coupon.usageCount >= coupon.usageLimit) throw new AppError(400, 'Coupon usage limit reached.');
+  if (subtotal < (coupon.minimumOrder || 0)) throw new AppError(400, `Minimum order for this coupon is ${coupon.minimumOrder}.`);
+  if (coupon.discountType === 'percentage' && (coupon.discountValue < 0 || coupon.discountValue > 100)) throw new AppError(400, 'Coupon discount is invalid.');
+  if (coupon.discountType === 'fixed' && coupon.discountValue < 0) throw new AppError(400, 'Coupon discount is invalid.');
+}
+
+function computeCouponDiscount(coupon: any, subtotal: number) {
+  let discount = coupon.discountType === 'percentage'
+    ? money((subtotal * Number(coupon.discountValue)) / 100)
+    : money(Number(coupon.discountValue));
+  if (coupon.maximumDiscount != null) discount = Math.min(discount, money(Number(coupon.maximumDiscount)));
+  discount = Math.min(discount, subtotal);
+  return Math.max(0, money(discount));
 }
 
 async function priceCart(cart: any, couponCode?: string) {
@@ -47,23 +94,16 @@ async function priceCart(cart: any, couponCode?: string) {
   for (const it of cart.items) {
     const p: any = it.product;
     if (!p || p.status !== 'active') throw new AppError(400, `Product is unavailable in your cart. Please review your cart.`);
-    // A stale/invalid variantId (admin edits, older carts) must never block a legitimate order:
-    // resolve by id, then sku, then normalized color/size, then closest in-stock variant.
-    let variant = resolveVariant(p.variants as any[], {
-      variantId: it.variantId,
-      color: it.color,
-      size: it.size,
-    });
+    let variant = resolveVariant(p.variants as any[], { variantId: it.variantId, color: it.color, size: it.size });
     if ((p.variants || []).length > 0 && !variant) {
-      variant = resolveVariant(p.variants as any[], { variantId: it.variantId }, {
-        allowFallback: true,
-        quantity: it.quantity,
-      });
-      if (variant) console.warn(`[checkout] Re-matched stale variant for "${p.title}" to ${String(variant.sku || variant.color || '')} ${String(variant.size || '')}`.trim());
+      variant = resolveVariant(p.variants as any[], { variantId: it.variantId }, { allowFallback: true, quantity: it.quantity });
+      if (variant) console.warn(`[checkout] Re-matched stale variant for "${p.title}"`);
     }
     if ((p.variants || []).length > 0 && !variant) throw new AppError(400, `Selected variant is unavailable for ${p.title}.`);
-    if (variant && Number(variant.stock ?? 0) < it.quantity) throw new AppError(400, `Insufficient stock for ${p.title} (${it.color}/${it.size}).`);
-    const unitPrice = money(Number(p.salePrice ?? p.price ?? 0));
+    if (variant && variant.active === false) throw new AppError(400, `Selected variant is unavailable for ${p.title}.`);
+    const available = variant ? Math.max(0, Number(variant.stock ?? 0)) : ((p as any).inventoryStock == null ? Number.POSITIVE_INFINITY : Math.max(0, Number((p as any).inventoryStock || 0))); // reservedStock not used as reservation lifecycle
+    if (available < it.quantity) throw new AppError(400, `Insufficient stock for ${p.title}${it.color || it.size ? ` (${[it.color, it.size].filter(Boolean).join('/')})` : ''}.`);
+    const unitPrice = money(unitPriceFor(p, variant));
     const lineTotal = money(unitPrice * it.quantity);
     subtotal = money(subtotal + lineTotal);
     items.push({
@@ -86,23 +126,22 @@ async function priceCart(cart: any, couponCode?: string) {
   if (couponCode) {
     const code = couponCode.trim().toUpperCase();
     const coupon = await Coupon.findOne({ code, active: true });
-    if (!coupon) throw new AppError(400, 'Coupon code is invalid.');
-    const now = new Date();
-    if (coupon.startDate && coupon.startDate > now) throw new AppError(400, 'Coupon is not active yet.');
-    if (coupon.expiryDate && coupon.expiryDate < now) throw new AppError(400, 'Coupon has expired.');
-    if (coupon.usageLimit > 0 && coupon.usageCount >= coupon.usageLimit) throw new AppError(400, 'Coupon usage limit reached.');
-    if (subtotal < (coupon.minimumOrder || 0)) throw new AppError(400, `Minimum order for this coupon is ${coupon.minimumOrder}.`);
-    if (coupon.discountType === 'percentage') discount = money((subtotal * coupon.discountValue) / 100);
-    else discount = money(coupon.discountValue);
-    if (coupon.maximumDiscount != null) discount = Math.min(discount, money(coupon.maximumDiscount));
-    discount = Math.min(discount, subtotal);
-    appliedCoupon = { code: coupon.code, discountAmount: discount, _id: coupon._id };
+    validateCouponDoc(coupon, subtotal);
+    const safeCoupon = coupon!;
+    discount = computeCouponDiscount(safeCoupon, subtotal);
+    appliedCoupon = { code: safeCoupon.code, discountAmount: discount, _id: safeCoupon._id };
   }
   const shipCfg = await getShippingConfig();
   if (!shipCfg.codEnabled) throw new AppError(400, 'Cash on Delivery is currently disabled.');
   const shippingFee = shipCfg.freeShippingThreshold > 0 && (subtotal - discount) >= shipCfg.freeShippingThreshold ? 0 : shipCfg.shippingFee;
   const total = money(subtotal - discount + shippingFee);
   return { items, subtotal, discount, shippingFee, total, coupon: appliedCoupon ? { code: appliedCoupon.code, discountAmount: discount } : { code: '', discountAmount: 0 }, couponDocId: appliedCoupon?._id || null };
+}
+
+async function repriceIntentSnapshot(intent: any) {
+  const cartLike = { items: (intent.validatedCartSnapshot || []).map((s: any) => ({ product: s.product, quantity: s.quantity, variantId: s.variantId, color: s.color, size: s.size })) } as any;
+  for (const it of cartLike.items) { it.product = await Product.findById(it.product); }
+  return priceCart(cartLike, intent.coupon?.code || '');
 }
 
 function makeOrderNumber() {
@@ -112,119 +151,256 @@ function makeOrderNumber() {
   return `MZV-${y}-${rand}`;
 }
 
+
 export async function createCheckoutIntent(input: {
   userId?: string; cartToken?: string; email: string; customerName: string; phone: string;
   address: { line1: string; line2?: string; city: string; state?: string; postalCode?: string; country?: string };
   notes?: string; couponCode?: string;
   items?: Array<{ productId: string; variantId?: string; color?: string; size?: string; quantity: number }>;
+  acceptedPricingTotal?: number; acceptPriceChange?: boolean;
 }) {
   if (!input.email || !input.customerName || !input.phone || !input.address?.line1 || !input.address?.city) {
     throw new AppError(400, 'Please fill in all required contact and delivery fields.');
   }
   let cart = await loadActiveCart({ userId: input.userId, cartToken: input.cartToken });
   if ((!cart || !cart.items?.length) && Array.isArray(input.items) && input.items.length > 0) {
-    // Build a transient cart-like object from client-submitted item IDs (prices are NEVER trusted; fetched from DB below)
     cart = { items: input.items.map((it) => ({ product: it.productId, variantId: it.variantId || '', color: it.color || '', size: it.size || '', quantity: Math.max(1, Math.floor(Number(it.quantity || 1))) })) } as any;
-    // populate product docs
-    for (const it of cart.items as any[]) {
-      it.product = await Product.findById(it.product);
-    }
+    for (const it of cart.items as any[]) { it.product = await Product.findById(it.product); }
   }
   if (!cart || !cart.items?.length) throw new AppError(400, 'Cart not found.');
   const pricing = await priceCart(cart, input.couponCode);
-  const token = generateToken(24);
-  const intent = await CheckoutIntent.create({
-    checkoutTokenHash: hashSha256(token),
+  let token = input.cartToken || generateToken(24);
+  let checkoutTokenHash = hashSha256(token);
+  const existingAny = await CheckoutIntent.findOne({ checkoutTokenHash }).sort({ createdAt: -1 });
+  const activeStatuses = new Set(['pending_otp', 'otp_sent', 'price_confirmation_required', 'otp_verified', 'verified']);
+  let existing: any = null;
+  if (existingAny) {
+    if (activeStatuses.has(existingAny.status)) {
+      existing = existingAny;
+    } else {
+      // Previous intent with this cartToken is completed/expired/locked; issue a fresh checkoutTokenHash
+      token = generateToken(24);
+      checkoutTokenHash = hashSha256(token);
+    }
+  }
+  const previousTotal = Number((existing as any)?.acceptedPricingTotal || (existing as any)?.pricingSnapshot?.total || 0);
+  const pricingChanged = previousTotal > 0 && Math.abs(money(previousTotal) - money(pricing.total)) >= 0.01;
+  const acceptedProvided = input.acceptedPricingTotal != null ? money(Number(input.acceptedPricingTotal)) : null;
+  const explicitAccept = input.acceptPriceChange === true;
+  // stale/invalid acceptance: client must accept the CURRENT total
+  const acceptedMatchesCurrent = acceptedProvided == null ? explicitAccept : Math.abs(acceptedProvided - money(pricing.total)) < 0.01;
+  const requiresPriceConfirmation = pricingChanged && !(explicitAccept && acceptedMatchesCurrent);
+  if (explicitAccept && !acceptedMatchesCurrent) {
+    throw new AppError(409, 'Accepted total does not match the latest pricing. Please review the updated total.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, total: pricing.total, requiresPriceConfirmation: true, pricingChanged });
+  }
+  const status = requiresPriceConfirmation ? 'price_confirmation_required' : 'pending_otp';
+  const acceptedPricingTotal = (!requiresPriceConfirmation) ? pricing.total : (acceptedProvided ?? (previousTotal > 0 ? previousTotal : pricing.total));
+  // For first-time intent, if client provided an accepted total that doesn't match, force confirmation.
+  const firstTimeMismatch = !existing && acceptedProvided != null && Math.abs(acceptedProvided - money(pricing.total)) >= 0.01 && !explicitAccept;
+  const finalRequiresPriceConfirmation = requiresPriceConfirmation || firstTimeMismatch;
+  const finalStatus = finalRequiresPriceConfirmation ? 'price_confirmation_required' : 'pending_otp';
+  const payload: any = {
+    checkoutTokenHash,
     email: normalizeEmail(input.email),
     user: input.userId || null,
     shippingAddress: { name: input.customerName, phone: input.phone, line1: input.address.line1, line2: input.address.line2 || '', city: input.address.city, state: input.address.state || '', postalCode: input.address.postalCode || '', country: input.address.country || 'Pakistan' },
     validatedCartSnapshot: pricing.items,
     coupon: pricing.coupon,
     pricingSnapshot: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total },
-    notes: input.notes || '',
-    status: 'pending_otp',
+    notes: String(input.notes || '').slice(0, 1000),
+    status: finalStatus,
+    requiresPriceConfirmation: finalRequiresPriceConfirmation,
+    acceptedPricingTotal: finalRequiresPriceConfirmation ? (acceptedProvided ?? pricing.total) : pricing.total,
+    priceConfirmedAt: input.acceptPriceChange === true ? new Date() : ((existing as any)?.priceConfirmedAt || null),
     expiresAt: new Date(Date.now() + CHECKOUT_TTL_MS),
-  });
-  return { intentId: String(intent._id), checkoutToken: token, pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, items: pricing.items.map(i => ({ title: i.title, quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.lineTotal, image: i.image, color: i.color, size: i.size })) , email: intent.email };
+    verifiedAt: null,
+    completedAt: null,
+    order: null,
+  };
+  const intent = existing ? (Object.assign(existing, payload), await existing.save(), existing) : await CheckoutIntent.create(payload);
+  return { intentId: String(intent._id), checkoutToken: token, expiresAt: intent.expiresAt, pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, items: pricing.items.map(i => ({ title: i.title, quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.lineTotal, image: i.image, color: i.color, size: i.size })), email: intent.email, requiresPriceConfirmation: finalRequiresPriceConfirmation, pricingChanged: pricingChanged || firstTimeMismatch, previousAcceptedTotal: (pricingChanged || firstTimeMismatch) ? (previousTotal || acceptedProvided) : null, status: finalStatus };
 }
 
-export async function sendCheckoutOtp(input: { intentId: string; checkoutToken: string; email: string }) {
+export async function sendCheckoutOtp(input: { intentId: string; checkoutToken: string; email: string; ip?: string }) {
   const intent = await CheckoutIntent.findById(input.intentId);
-  if (!intent) throw new AppError(404, 'Checkout session not found.');
+  if (!intent) throw new AppError(404, 'Checkout session has expired. Please restart checkout.', 'CHECKOUT_INACTIVE');
   if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
-  if (['completed','expired','cancelled'].includes(intent.status)) throw new AppError(400, 'This checkout session is no longer active.');
-  if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired. Please place order again.'); }
+  if (!['pending_otp', 'otp_sent'].includes(intent.status)) throw new AppError(400, 'This checkout session is no longer active. Please restart checkout.', 'CHECKOUT_INACTIVE');
+  if ((intent as any).requiresPriceConfirmation || intent.status === 'price_confirmation_required') throw new AppError(409, 'Price changed. Please review and confirm the updated total before requesting OTP.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: intent.pricingSnapshot, total: (intent as any).pricingSnapshot?.total, requiresPriceConfirmation: true });
+  if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired. Please place order again.', 'CHECKOUT_EXPIRED'); }
   const email = normalizeEmail(input.email);
   if (email !== intent.email) throw new AppError(400, 'Email does not match this checkout session.');
+  await enforceOtpRateLimits({ purpose: 'checkout', email, ip: input.ip, emailLimit: 5, ipLimit: 20 });
+
+  const now = new Date();
+  const lockUntil = new Date(now.getTime() + OTP_SEND_LOCK_MS);
+  const claimedIntent = await CheckoutIntent.findOneAndUpdate(
+    {
+      _id: intent._id,
+      status: { $in: ['pending_otp', 'otp_sent'] },
+      expiresAt: { $gt: now },
+      $or: [{ otpSendLockUntil: null }, { otpSendLockUntil: { $lte: now } }, { otpSendLockUntil: { $exists: false } }],
+    },
+    { $set: { otpSendLockUntil: lockUntil } },
+    { new: true }
+  );
+  if (!claimedIntent) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
 
   const last = await EmailOtpChallenge.findOne({ email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }).sort({ createdAt: -1 });
   if (last && last.resendAvailableAt.getTime() > Date.now()) {
     const wait = Math.ceil((last.resendAvailableAt.getTime() - Date.now()) / 1000);
+    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
     throw new AppError(429, `Please wait ${wait}s before requesting another code.`, 'OTP_RESEND_COOLDOWN');
   }
-  await EmailOtpChallenge.updateMany({ email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }, { $set: { consumedAt: new Date() } });
+  if (last && Number((claimedIntent as any).otpResendCount || 0) >= MAX_CHECKOUT_RESENDS) {
+    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
+    throw new AppError(429, 'You have requested too many verification codes. Please restart checkout later.', 'OTP_RESEND_LIMIT');
+  }
+
   const otp = generateOtp();
-  await EmailOtpChallenge.create({
-    email, purpose: 'checkout', hashedOtp: hashSha256(otp),
-    expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5,
-    resendAvailableAt: new Date(Date.now() + RESEND_MS), associatedCheckoutIntent: intent._id,
-  });
-  await sendCheckoutOtpEmail(email, otp);
-  intent.status = 'otp_sent';
-  await intent.save();
+  let challenge: any = null;
+  try {
+    challenge = await EmailOtpChallenge.create({
+      email, purpose: 'checkout', hashedOtp: hashOtp(otp, 'checkout', email),
+      expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5,
+      resendAvailableAt: new Date(Date.now() + RESEND_MS), associatedCheckoutIntent: intent._id,
+    });
+    await sendCheckoutOtpEmail(email, otp, `checkout:${challenge._id}`);
+    await EmailOtpChallenge.updateMany({ _id: { $ne: challenge._id }, email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }, { $set: { consumedAt: new Date() } });
+    await CheckoutIntent.updateOne(
+      { _id: intent._id, otpSendLockUntil: lockUntil },
+      { $set: { status: 'otp_sent', otpSendLockUntil: null }, ...(last ? { $inc: { otpResendCount: 1 } } : {}) }
+    );
+  } catch (error) {
+    if (challenge?._id) await EmailOtpChallenge.deleteOne({ _id: challenge._id, consumedAt: null }).catch(() => undefined);
+    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } }).catch(() => undefined);
+    throw error;
+  }
   return { message: 'Verification code sent to your email.', expiresInSeconds: 300 };
 }
 
-export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; checkoutToken: string; email: string; otp: string; cartToken?: string }) {
+export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; checkoutToken: string; email: string; otp: string; cartToken?: string; ip?: string }) {
   const email = normalizeEmail(input.email);
-  const challenge = await EmailOtpChallenge.findOne({ email, purpose: 'checkout', associatedCheckoutIntent: asObjectId(input.intentId, 'intentId'), consumedAt: null }).sort({ createdAt: -1 });
-  if (!challenge) throw new AppError(400, 'Verification code not found. Please request a new code.', 'OTP_NOT_FOUND');
-  if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Verification code expired. Please request a new code.', 'OTP_EXPIRED');
-  if (challenge.attempts >= challenge.maxAttempts) throw new AppError(429, 'Too many invalid attempts. Please request a new code.', 'OTP_ATTEMPTS_EXCEEDED');
-  if (!hashesEqual(challenge.hashedOtp, hashSha256(input.otp.trim()))) {
-    challenge.attempts += 1; await challenge.save();
-    throw new AppError(400, 'Invalid verification code.', 'OTP_INVALID');
-  }
-
-  // verify intent
-  const intent = await CheckoutIntent.findById(input.intentId);
-  if (!intent) throw new AppError(404, 'Checkout session not found.');
+  await enforceOtpRateLimits({ purpose: 'checkout', action: 'verify', email, ip: input.ip, emailLimit: 10, ipLimit: 30, windowMs: 15 * 60 * 1000 });
+  const intent = await CheckoutIntent.findById(asObjectId(input.intentId, 'intentId'));
+  if (!intent) throw new AppError(404, 'Checkout session has expired. Please restart checkout.', 'CHECKOUT_INACTIVE');
   if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
   if (intent.status === 'completed' && intent.order) {
     const existing = await Order.findById(intent.order);
     if (existing) return { order: existing, alreadyPlaced: true };
   }
-  if (!['otp_sent','pending_otp','verified'].includes(intent.status)) throw new AppError(400, 'Checkout session is no longer active.');
-  if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired.'); }
+  const challenge = await EmailOtpChallenge.findOne({ email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }).sort({ createdAt: -1 });
+  if (!challenge) throw new AppError(400, 'Verification code not found. Please request a new code.', 'OTP_NOT_FOUND');
+  if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Verification code expired. Please request a new code.', 'OTP_EXPIRED');
+  if (challenge.attempts >= challenge.maxAttempts) throw new AppError(429, 'Too many invalid attempts. Please request a new code.', 'OTP_ATTEMPTS_EXCEEDED');
+  if (!hashesEqual(challenge.hashedOtp, hashOtp(input.otp.trim(), 'checkout', email))) {
+    await EmailOtpChallenge.updateOne({ _id: challenge._id, consumedAt: null, attempts: { $lt: challenge.maxAttempts } }, { $inc: { attempts: 1 } });
+    throw new AppError(400, 'Invalid verification code.', 'OTP_INVALID');
+  }
+  if ((intent as any).requiresPriceConfirmation || intent.status === 'price_confirmation_required') throw new AppError(409, 'Price changed. Please review and confirm the updated total before verifying OTP.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: intent.pricingSnapshot, total: (intent as any).pricingSnapshot?.total, requiresPriceConfirmation: true });
+  if (!['otp_sent','pending_otp','verified','otp_verified'].includes(intent.status)) throw new AppError(400, 'Checkout session is no longer active.');
+  if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired. Please restart checkout.', 'CHECKOUT_EXPIRED'); }
   if (intent.email !== email) throw new AppError(400, 'Email mismatch.');
 
-  // transactional order placement
-  const session = await mongoose.startSession();
+  // Revalidate live pricing before consuming OTP/placing order (covers price change after OTP issuance).
+  const repriced = await repriceIntentSnapshot(intent);
+  const snapTotal = money(Number((intent as any).pricingSnapshot?.total ?? 0));
+  const acceptedTotal = money(Number((intent as any).acceptedPricingTotal ?? 0));
+  if (
+    Math.abs(money(repriced.total) - snapTotal) >= 0.01 ||
+    (acceptedTotal > 0 && Math.abs(money(repriced.total) - acceptedTotal) >= 0.01)
+  ) {
+    intent.status = 'price_confirmation_required' as any;
+    (intent as any).requiresPriceConfirmation = true;
+    (intent as any).pricingSnapshot = { subtotal: repriced.subtotal, discount: repriced.discount, shippingFee: repriced.shippingFee, total: repriced.total };
+    (intent as any).coupon = repriced.coupon;
+    (intent as any).validatedCartSnapshot = repriced.items as any;
+    await intent.save();
+    throw new AppError(409, 'Price changed. Please review and confirm the updated total before placing the order.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: (intent as any).pricingSnapshot, total: repriced.total, requiresPriceConfirmation: true, pricingChanged: true });
+  }
+
   let order: any = null;
-  try {
-    await session.withTransaction(async () => {
-      // revalidate stock/prices
+  const runPlacement = async (session?: mongoose.ClientSession) => {
+      const deductedItems: Array<{ productId: any; variantId?: string; quantity: number }> = [];
+      let incrementedCouponId: any = null;
+      let lockedIntentRef: any = null;
+      let createdOrderId: any = null;
+      const compensateStandalone = async () => {
+        if (session) return;
+        if (createdOrderId) {
+          try {
+            await EmailOutbox.deleteMany({ order: createdOrderId });
+            await Order.deleteOne({ _id: createdOrderId });
+          } catch (rbErr) { console.error('[checkout] order rollback failed', (rbErr as Error).message); }
+        }
+        for (const d of deductedItems) {
+          try {
+            if (d.variantId) {
+              await Product.updateOne({ _id: d.productId, 'variants._id': d.variantId }, { $inc: { 'variants.$.stock': d.quantity } });
+            } else {
+              await Product.updateOne({ _id: d.productId, inventoryStock: { $ne: null } }, { $inc: { inventoryStock: d.quantity } });
+            }
+          } catch (rbErr) { console.error('[checkout] stock rollback failed', (rbErr as Error).message); }
+        }
+        if (lockedIntentRef) {
+          try {
+            await InventoryHistory.deleteMany({ 'meta.checkoutIntentId': String(lockedIntentRef._id), orderNumber: '' });
+          } catch (rbErr) { console.error('[checkout] history rollback failed', (rbErr as Error).message); }
+        }
+        if (incrementedCouponId) {
+          try {
+            await Coupon.updateOne({ _id: incrementedCouponId, usageCount: { $gt: 0 } }, { $inc: { usageCount: -1 } });
+          } catch (rbErr) { console.error('[checkout] coupon rollback failed', (rbErr as Error).message); }
+        }
+        if (lockedIntentRef && lockedIntentRef.status === 'order_creating') {
+          try {
+            lockedIntentRef.status = (lockedIntentRef as any).requiresPriceConfirmation ? 'price_confirmation_required' : 'otp_sent';
+            await lockedIntentRef.save();
+          } catch (rbErr) { console.error('[checkout] intent rollback failed', (rbErr as Error).message); }
+        }
+      };
+
+      const lockedIntent: any = await CheckoutIntent.findOneAndUpdate(
+        { _id: intent._id, status: { $in: ['otp_sent','pending_otp','verified','otp_verified'] }, order: null },
+        { $set: { status: 'order_creating' } },
+        session ? ({ new: true, session } as any) : ({ new: true } as any)
+      );
+      if (!lockedIntent) {
+        const qDone = CheckoutIntent.findById(intent._id); const done = await (session ? qDone.session(session as any) : qDone);
+        if (done?.order) { order = await Order.findById(done.order).session(session as any); return; }
+        throw new AppError(409, 'This checkout has already been processed. Please refresh the page.');
+      }
+      lockedIntentRef = lockedIntent;
+      try {
+      const claimedChallenge = await EmailOtpChallenge.findOneAndUpdate(
+        {
+          _id: challenge._id,
+          email,
+          purpose: 'checkout',
+          associatedCheckoutIntent: lockedIntent._id,
+          consumedAt: null,
+          expiresAt: { $gt: new Date() },
+          attempts: { $lt: challenge.maxAttempts },
+        },
+        { $set: { consumedAt: new Date() } },
+        (session ? { new: true, session } : { new: true }) as any
+      );
+      if (!claimedChallenge) throw new AppError(400, 'Verification code has expired or has already been used. Please request a new code.', 'OTP_ALREADY_USED');
+      if ((lockedIntent as any).requiresPriceConfirmation) throw new AppError(409, 'Price changed. Please confirm the updated total before placing the order.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: lockedIntent.pricingSnapshot, total: (lockedIntent as any).pricingSnapshot?.total });
+
       let subtotal = 0;
       const orderItems: any[] = [];
-      for (const snap of intent.validatedCartSnapshot as any[]) {
-        const product = await Product.findById(snap.product).session(session);
+      for (const snap of (lockedIntent.validatedCartSnapshot || []) as any[]) {
+        const product = await Product.findById(snap.product).session(session as any);
         if (!product || product.status !== 'active') throw new AppError(400, `${snap.title} is no longer available.`);
-        let variant = resolveVariant(product.variants as any[], {
-          variantId: snap.variantId,
-          sku: snap.sku,
-          color: snap.color,
-          size: snap.size,
-        });
+        let variant = resolveVariant(product.variants as any[], { variantId: snap.variantId, sku: snap.sku, color: snap.color, size: snap.size });
         if ((product.variants || []).length > 0 && !variant) {
-          variant = resolveVariant(product.variants as any[], { variantId: snap.variantId, sku: snap.sku }, {
-            allowFallback: true,
-            quantity: snap.quantity,
-          });
+          variant = resolveVariant(product.variants as any[], { variantId: snap.variantId, sku: snap.sku }, { allowFallback: true, quantity: snap.quantity });
           if (variant) console.warn(`[checkout] Re-matched stale variant at order placement for "${product.title}"`);
         }
         if ((product.variants || []).length > 0 && !variant) throw new AppError(400, `Variant unavailable for ${product.title}.`);
-        if (variant && Number(variant.stock ?? 0) < snap.quantity) throw new AppError(400, `Insufficient stock for ${product.title} (${snap.color}/${snap.size}).`);
-        const unitPrice = money(Number(product.salePrice ?? product.price ?? 0));
+        if (variant && variant.active === false) throw new AppError(400, `Variant unavailable for ${product.title}.`);
+        const unitPrice = money(unitPriceFor(product, variant));
         const lineTotal = money(unitPrice * snap.quantity);
         subtotal = money(subtotal + lineTotal);
         orderItems.push({
@@ -233,55 +409,74 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
           variantId: String(variant?._id || snap.variantId || ''), color: snap.color || variant?.color || '', size: snap.size || variant?.size || '',
           quantity: snap.quantity, unitPrice, lineTotal,
         });
-        // decrement stock atomically
         if (variant) {
+          const prevStock = Number((variant as any).stock ?? 0);
           const upd = await Product.updateOne(
-            {
-              _id: product._id,
-              variants: { $elemMatch: { _id: variant._id, stock: { $gte: snap.quantity } } },
-            },
+            { _id: product._id, variants: { $elemMatch: { _id: variant._id, stock: { $gte: snap.quantity }, active: { $ne: false } } } },
             { $inc: { 'variants.$.stock': -snap.quantity } },
-            { session }
+            (session ? { session } : {}) as any
           );
           if (upd.modifiedCount !== 1) throw new AppError(409, `Stock changed for ${product.title}. Please try again.`);
+          deductedItems.push({ productId: product._id, variantId: String(variant._id), quantity: Number(snap.quantity) });
+          await InventoryHistory.create([{ product: product._id, variantId: String(variant._id || ''), sku: variant.sku || '', productTitle: product.title, variantLabel: [snap.color || variant.color, snap.size || variant.size].filter(Boolean).join(' / '), previousStock: prevStock, newStock: prevStock - Number(snap.quantity || 0), quantityChanged: -Number(snap.quantity || 0), adjustmentType: 'order_deduction', reason: 'Order placed (COD checkout)', orderNumber: '', meta: { checkoutIntentId: String(lockedIntent._id) } }], (session ? { session, ordered: true } : { ordered: true }) as any);
+        } else if ((product as any).inventoryStock != null) {
+          const prevStock = Number((product as any).inventoryStock || 0);
+          const upd = await Product.updateOne({ _id: product._id, inventoryStock: { $gte: snap.quantity } }, { $inc: { inventoryStock: -snap.quantity } }, (session ? { session } : {}) as any);
+          if (upd.modifiedCount !== 1) throw new AppError(409, `Stock changed for ${product.title}. Please try again.`);
+          deductedItems.push({ productId: product._id, quantity: Number(snap.quantity) });
+          await InventoryHistory.create([{ product: product._id, variantId: '', sku: product.sku || '', productTitle: product.title, variantLabel: '', previousStock: prevStock, newStock: prevStock - Number(snap.quantity || 0), quantityChanged: -Number(snap.quantity || 0), adjustmentType: 'order_deduction', reason: 'Order placed (COD checkout)', orderNumber: '', meta: { checkoutIntentId: String(lockedIntent._id) } }], (session ? { session, ordered: true } : { ordered: true }) as any);
         }
       }
-      // revalidate coupon
+
       let discount = 0;
       let couponInfo: any = { code: '', discountAmount: 0 };
-      if (intent.coupon?.code) {
-        const coupon = await Coupon.findOne({ code: intent.coupon.code, active: true }).session(session);
+      if (lockedIntent.coupon?.code) {
+        const coupon = await Coupon.findOne({ code: lockedIntent.coupon.code, active: true }).session(session as any);
         if (!coupon) throw new AppError(400, 'Coupon is no longer valid.');
-        const now = new Date();
-        if ((coupon.startDate && coupon.startDate > now) || (coupon.expiryDate && coupon.expiryDate < now)) throw new AppError(400, 'Coupon is no longer valid.');
-        if (coupon.usageLimit > 0 && coupon.usageCount >= coupon.usageLimit) throw new AppError(400, 'Coupon usage limit reached.');
-        if (subtotal < (coupon.minimumOrder || 0)) throw new AppError(400, 'Coupon minimum order not met.');
-        discount = coupon.discountType === 'percentage' ? money((subtotal * coupon.discountValue) / 100) : money(coupon.discountValue);
-        if (coupon.maximumDiscount != null) discount = Math.min(discount, money(coupon.maximumDiscount));
-        discount = Math.min(discount, subtotal);
+        validateCouponDoc(coupon, subtotal);
+        if (coupon.usageLimit > 0) {
+          const inc = await Coupon.updateOne({ _id: coupon._id, $or: [{ usageLimit: 0 }, { usageCount: { $lt: coupon.usageLimit } }] }, { $inc: { usageCount: 1 } }, (session ? { session } : {}) as any);
+          if (inc.modifiedCount !== 1) throw new AppError(400, 'Coupon usage limit reached.');
+        } else {
+          await Coupon.updateOne({ _id: coupon._id }, { $inc: { usageCount: 1 } }, (session ? { session } : {}) as any);
+        }
+        incrementedCouponId = coupon._id;
+        discount = computeCouponDiscount(coupon, subtotal);
         couponInfo = { code: coupon.code, discountAmount: discount };
-        coupon.usageCount += 1;
-        await coupon.save({ session });
       }
       const shipCfg = await getShippingConfig();
       const shippingFee = shipCfg.freeShippingThreshold > 0 && (subtotal - discount) >= shipCfg.freeShippingThreshold ? 0 : shipCfg.shippingFee;
       const total = money(subtotal - discount + shippingFee);
 
+      const snapTotal = money(Number((lockedIntent as any).pricingSnapshot?.total ?? 0));
+      const lockedAccepted = money(Number((lockedIntent as any).acceptedPricingTotal ?? 0));
+      if (
+        (snapTotal > 0 && Math.abs(snapTotal - total) >= 0.01) ||
+        (lockedAccepted > 0 && Math.abs(lockedAccepted - total) >= 0.01)
+      ) {
+        lockedIntent.status = 'price_confirmation_required' as any;
+        (lockedIntent as any).requiresPriceConfirmation = true;
+        (lockedIntent as any).pricingSnapshot = { subtotal, discount, shippingFee, total };
+        (lockedIntent as any).coupon = couponInfo;
+        await lockedIntent.save((session ? { session } : {}) as any);
+        throw new AppError(409, 'Price changed before order placement. Please review and confirm the updated total.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: { subtotal, discount, shippingFee, total }, total, requiresPriceConfirmation: true });
+      }
+
       const orderNumber = makeOrderNumber();
       const created = await Order.create([{
         orderNumber,
-        user: intent.user || null,
-        customerName: intent.shippingAddress?.name || '',
-        email: intent.email,
-        phone: intent.shippingAddress?.phone || '',
+        user: lockedIntent.user || null,
+        customerName: lockedIntent.shippingAddress?.name || '',
+        email: lockedIntent.email,
+        phone: lockedIntent.shippingAddress?.phone || '',
         emailVerifiedForOrder: true,
         shippingAddress: {
-          line1: intent.shippingAddress?.line1 || '',
-          line2: intent.shippingAddress?.line2 || '',
-          city: intent.shippingAddress?.city || '',
-          state: intent.shippingAddress?.state || '',
-          postalCode: intent.shippingAddress?.postalCode || '',
-          country: intent.shippingAddress?.country || 'Pakistan',
+          line1: lockedIntent.shippingAddress?.line1 || '',
+          line2: lockedIntent.shippingAddress?.line2 || '',
+          city: lockedIntent.shippingAddress?.city || '',
+          state: lockedIntent.shippingAddress?.state || '',
+          postalCode: lockedIntent.shippingAddress?.postalCode || '',
+          country: lockedIntent.shippingAddress?.country || 'Pakistan',
         },
         items: orderItems,
         subtotal, discount, shippingFee, total,
@@ -290,36 +485,48 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
         paymentStatus: 'pending',
         orderStatus: 'order_placed',
         statusHistory: [{ status: 'order_placed', note: 'Order placed after email verification', at: new Date() }],
-        notes: intent.notes || '',
-      }], { session });
+        notes: lockedIntent.notes || '',
+      }], (session ? { session } : {}) as any);
       order = created[0];
+      createdOrderId = order._id;
+      await enqueueOrderCreated(order, session);
 
-      // mark intent/challenge
-      intent.status = 'completed';
-      intent.verifiedAt = new Date();
-      intent.completedAt = new Date();
-      intent.order = order._id as any;
-      await intent.save({ session });
+      await InventoryHistory.updateMany({ 'meta.checkoutIntentId': String(lockedIntent._id), orderNumber: '' }, { $set: { orderNumber: order.orderNumber, order: order._id } }, (session ? { session } : {}) as any);
 
-      challenge.consumedAt = new Date();
-      await challenge.save({ session });
+      lockedIntent.status = 'completed';
+      lockedIntent.verifiedAt = new Date();
+      lockedIntent.completedAt = new Date();
+      lockedIntent.order = order._id as any;
+      (lockedIntent as any).requiresPriceConfirmation = false;
+      await lockedIntent.save((session ? { session } : {}) as any);
 
-      // clear cart
-      if (intent.user) {
-        await Cart.updateOne({ user: intent.user }, { $set: { items: [] } }, { session });
+      if (lockedIntent.user) {
+        await Cart.updateOne({ user: lockedIntent.user }, { $set: { items: [] } }, session ? (session ? { session } : {}) as any : {});
       } else if (input.cartToken) {
-        await Cart.updateOne({ anonymousCartTokenHash: hashSha256(input.cartToken) }, { $set: { items: [] } }, { session });
+        await Cart.updateOne({ anonymousCartTokenHash: { $in: cartTokenHashes(input.cartToken) } }, { $set: { items: [] } }, session ? (session ? { session } : {}) as any : {});
       }
-    });
+      } catch (placementErr) {
+        await compensateStandalone();
+        throw placementErr;
+      }
+  };
+
+  const session = await mongoose.startSession();
+  try {
+    try {
+      await session.withTransaction(async () => { await runPlacement(session); });
+    } catch (txErr: any) {
+      const msg = String(txErr?.message || '');
+      if (msg.includes('Transaction numbers are only allowed') || msg.includes('replica set') || msg.includes('mongos')) {
+        // Standalone Mongo (e.g. local test) fallback: atomic operators still protect stock/coupon.
+        await runPlacement(undefined);
+      } else {
+        throw txErr;
+      }
+    }
   } finally {
     session.endSession();
   }
-
-  // send confirmation email (outside tx)
-  try {
-    const itemsHtml = (order.items || []).map((it: any) => `<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:13px;"><strong>${it.title}</strong> <span style="color:#666;">(${it.color}/${it.size}) x${it.quantity}</span> <span style="float:right;">PKR ${it.lineTotal}</span></div>`).join('');
-    await sendOrderConfirmationEmail(order.email, order.customerName, order.orderNumber, `PKR ${order.total}`, itemsHtml);
-  } catch (e) { console.error('[mail] order confirmation failed', (e as Error).message); }
 
   return { order, alreadyPlaced: false };
 }
@@ -328,7 +535,12 @@ export async function getCheckoutStatus(intentId: string, checkoutToken: string)
   const intent = await CheckoutIntent.findById(intentId).populate('order');
   if (!intent) throw new AppError(404, 'Checkout session not found.');
   if (!hashesEqual(intent.checkoutTokenHash, hashSha256(checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
-  return { status: intent.status, order: intent.order || null, email: intent.email };
+  return { status: intent.status, order: intent.order || null, email: intent.email, pricing: (intent as any).pricingSnapshot || null, requiresPriceConfirmation: Boolean((intent as any).requiresPriceConfirmation || intent.status === 'price_confirmation_required'), acceptedPricingTotal: (intent as any).acceptedPricingTotal || 0 };
 }
+
+export async function getCheckoutIntentPublic(intentId: string, checkoutToken: string) {
+  return getCheckoutStatus(intentId, checkoutToken);
+}
+
 
 

@@ -1,4 +1,4 @@
-import type { Types } from 'mongoose';
+﻿import type { Types } from 'mongoose';
 
 export interface VariantLike {
   _id?: Types.ObjectId | string;
@@ -7,6 +7,10 @@ export interface VariantLike {
   color?: string;
   size?: string;
   stock?: number;
+  reservedStock?: number;
+  price?: number | null;
+  salePrice?: number | null;
+  active?: boolean;
 }
 
 export interface VariantRef {
@@ -82,7 +86,7 @@ export function resolveVariant(
 
   if (options.allowFallback) {
     const qty = Math.max(1, Number(options.quantity ?? 1));
-    const inStock = list.filter((v) => Number(v.stock ?? 0) >= qty);
+    const inStock = list.filter((v) => Number(v.stock ?? 0) >= qty && v.active !== false);
     if (inStock.length > 0) return inStock[0];
     return list.slice().sort((a, b) => Number(b.stock ?? 0) - Number(a.stock ?? 0))[0] ?? null;
   }

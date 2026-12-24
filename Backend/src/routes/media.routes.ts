@@ -4,7 +4,12 @@ import { uploadImage } from '../middleware/upload.js';
 import { cloudinary, cloudinaryConfigured } from '../config/cloudinary.js';
 import { Media } from '../models/Media.js';
 import { ok, AppError, p } from '../utils/http.js';
+import { findAssetReferences } from '../utils/mediaCleanup.js';
 import { asObjectId } from '../utils/db.js';
+import { validate } from '../middleware/validate.js';
+import { idParamSchema } from '../validators/catalog.validators.js';
+import { z } from 'zod';
+const uploadSchema = z.object({ body: z.object({ folder: z.string().max(120).optional(), category: z.string().max(60).optional(), alt: z.string().max(200).optional() }).passthrough(), params: z.object({}).optional(), query: z.object({}).optional() });
 
 const r = Router();
 
@@ -26,7 +31,8 @@ function hasValidImageSignature(buffer: Buffer): boolean {
   return false;
 }
 
-r.post('/upload', requireAuth, requireAdmin, uploadImage.single('file'), async (req: any, res) => {
+r.post('/upload', requireAuth, requireAdmin, uploadImage.single('file'), validate(uploadSchema), async (req: any, res) => {
+  if (!req.file) throw new AppError(400, 'No file uploaded');
   if (!cloudinaryConfigured) throw new AppError(503, 'Media uploads are temporarily unavailable.', 'CLOUDINARY_NOT_CONFIGURED');
   const file = req.file;
   if (!file) throw new AppError(400, 'No file uploaded');
@@ -47,18 +53,25 @@ r.post('/upload', requireAuth, requireAdmin, uploadImage.single('file'), async (
     const status = err?.http_code === 401 || err?.http_code === 403 ? 502 : 400;
     throw new AppError(status, 'Image upload failed. Please try again.', 'CLOUDINARY_UPLOAD_FAILED');
   }
-  const media = await Media.create({
-    name: file.originalname,
-    url: result.secure_url,
-    publicId: result.public_id,
-    category: String(req.body.category || 'upload'),
-    alt: String(req.body.alt || ''),
-    sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
-    mimeType: file.mimetype,
-    width: result.width || 0,
-    height: result.height || 0,
-    createdBy: req.user?.id || null,
-  });
+  let media;
+  try {
+    media = await Media.create({
+      name: file.originalname,
+      url: result.secure_url,
+      publicId: result.public_id,
+      category: String(req.body.category || 'upload'),
+      alt: String(req.body.alt || ''),
+      sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+      mimeType: file.mimetype,
+      width: result.width || 0,
+      height: result.height || 0,
+      createdBy: req.user?.id || null,
+    });
+  } catch (err) {
+    // Prevent orphaned Cloudinary asset when DB record creation fails.
+    try { if (result.public_id) await cloudinary.uploader.destroy(result.public_id); } catch (cleanupErr) { console.error('[cloudinary] orphan cleanup failed', (cleanupErr as Error).message); }
+    throw err;
+  }
   return ok(res, { item: media }, 201);
 });
 
@@ -67,15 +80,24 @@ r.get('/', requireAuth, requireAdmin, async (_req, res) => {
   return ok(res, { items });
 });
 
-r.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
+r.delete('/:id', requireAuth, requireAdmin, validate(idParamSchema), async (req, res) => {
   const media = await Media.findById(asObjectId(p(req.params.id as any)));
   if (!media) throw new AppError(404, 'Media not found');
+
+  // Safety: refuse deletion when the asset is still referenced by content records.
+  const refs = await findAssetReferences(
+    { url: media.url, publicId: media.publicId },
+    { mediaId: String(media._id) }
+  );
+  if (refs.length > 0) throw new AppError(409, `Media is still referenced (${refs.join(', ')}). Remove references before deleting.`, 'MEDIA_IN_USE');
+
   if (media.publicId && cloudinaryConfigured) {
-    try { await cloudinary.uploader.destroy(media.publicId); } catch (e) { console.error('[cloudinary] delete failed', (e as Error).message); }
+    try { await cloudinary.uploader.destroy(media.publicId); } catch (e) { console.error('[cloudinary] delete failed', (e as Error).message); throw new AppError(502, 'Failed to delete media from storage. Please retry.'); }
   }
   await media.deleteOne();
   return ok(res, { deleted: true });
 });
 
 export default r;
+
 

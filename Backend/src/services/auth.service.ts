@@ -4,11 +4,12 @@ import { User } from '../models/User.js';
 import { RefreshSession } from '../models/RefreshSession.js';
 import { EmailOtpChallenge } from '../models/EmailOtpChallenge.js';
 import { AppError } from '../utils/http.js';
-import { generateOtp, generateToken, hashSha256, hashesEqual, normalizeEmail } from '../utils/crypto.js';
+import { generateOtp, generateToken, hashSha256, hashOtp, hashesEqual, normalizeEmail } from '../utils/crypto.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/tokens.js';
 import { sendPasswordResetConfirmation, sendPasswordResetEmail, sendRegistrationOtpEmail, sendWelcomeEmail } from './email.service.js';
 import { mergeGuestCart } from './cart.service.js';
 import { env } from '../config/env.js';
+import { acquireOtpSendLock, enforceOtpRateLimits, releaseOtpSendLock } from './otpRateLimit.service.js';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESET_TTL_MS = 30 * 60 * 1000;
@@ -34,8 +35,12 @@ async function createSession(user: any, meta?: { userAgent?: string; ip?: string
   return { accessToken, refreshToken };
 }
 
-export async function register(input: { name: string; email: string; phone?: string; password: string }) {
+export async function register(input: { name: string; email: string; phone?: string; password: string; ip?: string }) {
   const email = normalizeEmail(input.email);
+  await enforceOtpRateLimits({ purpose: 'register', email, ip: input.ip, emailLimit: 5, ipLimit: 20 });
+  const sendLock = await acquireOtpSendLock('register', email);
+  if (!sendLock) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
+  try {
   const existing = await User.findOne({ normalizedEmail: email });
   if (existing && existing.emailVerified) {
     throw new AppError(409, 'An account with this email already exists.', 'EMAIL_EXISTS');
@@ -57,35 +62,54 @@ export async function register(input: { name: string; email: string; phone?: str
     await user.save();
   }
 
-  await EmailOtpChallenge.updateMany({ email, purpose: 'register', consumedAt: null }, { $set: { consumedAt: new Date() } });
+  if (existing && !existing.emailVerified) {
+    const latest = await EmailOtpChallenge.findOne({ email, purpose: 'register', consumedAt: null }).sort({ createdAt: -1 });
+    if (latest && latest.resendAvailableAt.getTime() > Date.now()) {
+      throw new AppError(429, 'A verification code was already sent. Please wait before requesting another.', 'OTP_RESEND_WAIT');
+    }
+  }
+
   const otp = generateOtp();
-  await EmailOtpChallenge.create({
+  const challenge = await EmailOtpChallenge.create({
     email,
     purpose: 'register',
-    hashedOtp: hashSha256(otp),
+    hashedOtp: hashOtp(otp, 'register', email),
     expiresAt: new Date(Date.now() + OTP_TTL_MS),
     attempts: 0,
     maxAttempts: 5,
     resendAvailableAt: new Date(Date.now() + RESEND_MS),
     consumedAt: null,
   });
-  await sendRegistrationOtpEmail(email, user.name, otp);
+  try {
+    await sendRegistrationOtpEmail(email, user.name, otp, `register:${challenge._id}`);
+    await EmailOtpChallenge.updateMany({ _id: { $ne: challenge._id }, email, purpose: 'register', consumedAt: null }, { $set: { consumedAt: new Date() } });
+  } catch (error) {
+    await EmailOtpChallenge.deleteOne({ _id: challenge._id });
+    throw error;
+  }
   return { message: 'Verification code sent to your email.', email };
+  } finally {
+    await releaseOtpSendLock(sendLock);
+  }
 }
 
-export async function verifyEmailOtp(input: { email: string; otp: string }) {
+export async function verifyEmailOtp(input: { email: string; otp: string; ip?: string }) {
   const email = normalizeEmail(input.email);
+  await enforceOtpRateLimits({ purpose: 'register', action: 'verify', email, ip: input.ip, emailLimit: 10, ipLimit: 30, windowMs: 15 * 60 * 1000 });
   const challenge = await EmailOtpChallenge.findOne({ email, purpose: 'register', consumedAt: null }).sort({ createdAt: -1 });
   if (!challenge) throw new AppError(400, 'Verification code not found. Please register again.', 'OTP_NOT_FOUND');
   if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Verification code expired. Please request a new one.', 'OTP_EXPIRED');
   if (challenge.attempts >= (challenge.maxAttempts || 5)) throw new AppError(400, 'Too many invalid attempts. Please request a new code.', 'OTP_ATTEMPTS');
-  if (!hashesEqual(String((challenge as any).hashedOtp), hashSha256(input.otp))) {
-    challenge.attempts += 1;
-    await challenge.save();
+  if (!hashesEqual(String((challenge as any).hashedOtp), hashOtp(input.otp, 'register', email))) {
+    await EmailOtpChallenge.updateOne({ _id: challenge._id, consumedAt: null, attempts: { $lt: challenge.maxAttempts || 5 } }, { $inc: { attempts: 1 } });
     throw new AppError(400, 'Invalid verification code.', 'OTP_INVALID');
   }
-  challenge.consumedAt = new Date();
-  await challenge.save();
+  const claimed = await EmailOtpChallenge.findOneAndUpdate(
+    { _id: challenge._id, email, purpose: 'register', consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: challenge.maxAttempts || 5 } },
+    { $set: { consumedAt: new Date() } },
+    { returnDocument: 'after' }
+  );
+  if (!claimed) throw new AppError(400, 'Verification code has already been used.', 'OTP_ALREADY_USED');
   const user = await User.findOne({ normalizedEmail: email });
   if (!user) throw new AppError(404, 'User not found.');
   (user as any).emailVerified = true;
@@ -95,20 +119,32 @@ export async function verifyEmailOtp(input: { email: string; otp: string }) {
   return { message: 'Email verified successfully. You can now sign in.' };
 }
 
-export async function resendRegisterOtp(emailRaw: string) {
+export async function resendRegisterOtp(emailRaw: string, ip?: string) {
   const email = normalizeEmail(emailRaw);
+  await enforceOtpRateLimits({ purpose: 'register', email, ip, emailLimit: 5, ipLimit: 20 });
+  const sendLock = await acquireOtpSendLock('register', email);
+  if (!sendLock) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
+  try {
+  const genericMessage = 'If the account needs verification, a new code has been sent.';
   const user = await User.findOne({ normalizedEmail: email });
-  if (!user) throw new AppError(404, 'Account not found.');
-  if ((user as any).emailVerified) return { message: 'Email is already verified.' };
+  if (!user || (user as any).emailVerified) return { message: genericMessage };
   const last = await EmailOtpChallenge.findOne({ email, purpose: 'register', consumedAt: null }).sort({ createdAt: -1 });
   if (last && last.resendAvailableAt.getTime() > Date.now()) {
     throw new AppError(429, 'Please wait before requesting another code.', 'OTP_RESEND_WAIT');
   }
-  await EmailOtpChallenge.updateMany({ email, purpose: 'register', consumedAt: null }, { $set: { consumedAt: new Date() } });
   const otp = generateOtp();
-  await EmailOtpChallenge.create({ email, purpose: 'register', hashedOtp: hashSha256(otp), expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5, resendAvailableAt: new Date(Date.now() + RESEND_MS), consumedAt: null });
-  await sendRegistrationOtpEmail(email, user.name, otp);
+  const challenge = await EmailOtpChallenge.create({ email, purpose: 'register', hashedOtp: hashOtp(otp, 'register', email), expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5, resendAvailableAt: new Date(Date.now() + RESEND_MS), consumedAt: null });
+  try {
+    await sendRegistrationOtpEmail(email, user.name, otp, `register:${challenge._id}`);
+    await EmailOtpChallenge.updateMany({ _id: { $ne: challenge._id }, email, purpose: 'register', consumedAt: null }, { $set: { consumedAt: new Date() } });
+  } catch (error) {
+    await EmailOtpChallenge.deleteOne({ _id: challenge._id });
+    throw error;
+  }
   return { message: 'A new verification code was sent.' };
+  } finally {
+    await releaseOtpSendLock(sendLock);
+  }
 }
 
 export async function login(input: { email: string; password: string; userAgent?: string; ip?: string; cartToken?: string }) {
@@ -132,13 +168,14 @@ export async function refreshSession(refreshToken: string) {
   let payload: any;
   try { payload = verifyRefreshToken(refreshToken); } catch { throw new AppError(401, 'Invalid refresh session.', 'INVALID_REFRESH'); }
   const tokenHash = hashSha256(refreshToken);
-  const session = await RefreshSession.findOne({ hashedRefreshToken: tokenHash, revokedAt: null });
+  const session = await RefreshSession.findOneAndUpdate(
+    { hashedRefreshToken: tokenHash, revokedAt: null, expiresAt: { $gt: new Date() } },
+    { $set: { revokedAt: new Date() } },
+    { returnDocument: 'after' }
+  );
   if (!session) throw new AppError(401, 'Refresh session expired or revoked.', 'INVALID_REFRESH');
-  if (session.expiresAt.getTime() < Date.now()) throw new AppError(401, 'Refresh session expired.', 'INVALID_REFRESH');
   const user = await User.findById((payload as any).sub);
   if (!user || (user as any).accountStatus !== 'active') throw new AppError(401, 'Account not available.', 'INVALID_REFRESH');
-  session.revokedAt = new Date();
-  await session.save();
   const tokens = await createSession(user);
   return { user: safeUser(user), ...tokens };
 }
@@ -190,8 +227,13 @@ export async function updateMe(userId: string, input: { name?: string; phone?: s
   return safeUser(user);
 }
 
-export async function forgotPassword(emailRaw: string) {
+export async function forgotPassword(emailRaw: string, ip?: string) {
   const email = normalizeEmail(emailRaw);
+  const allowed = await enforceOtpRateLimits({ purpose: 'password_reset', email, ip, emailLimit: 5, ipLimit: 20, generic: true });
+  if (!allowed) return { message: 'If an account exists for this email, a reset link has been sent.' };
+  const sendLock = await acquireOtpSendLock('password_reset', email);
+  if (!sendLock) return { message: 'If an account exists for this email, a reset link has been sent.' };
+  try {
   const user = await User.findOne({ normalizedEmail: email });
   if (!user) return { message: 'If an account exists for this email, a reset link has been sent.' };
   const last = await EmailOtpChallenge.findOne({ email, purpose: 'password_reset', consumedAt: null }).sort({ createdAt: -1 });
@@ -199,28 +241,49 @@ export async function forgotPassword(emailRaw: string) {
     return { message: 'If an account exists for this email, a reset link has been sent.' };
   }
   const token = generateToken(32);
-  await EmailOtpChallenge.create({ email, purpose: 'password_reset', hashedOtp: hashSha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MS), attempts: 0, maxAttempts: 5, resendAvailableAt: new Date(Date.now() + RESEND_MS), consumedAt: null });
-  const primaryOrigin = env.FRONTEND_URL.split(',')[0]?.trim() || 'http://localhost:3000';
+  const challenge = await EmailOtpChallenge.create({ email, purpose: 'password_reset', hashedOtp: hashSha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MS), attempts: 0, maxAttempts: 5, resendAvailableAt: new Date(Date.now() + RESEND_MS), consumedAt: null });
+  const primaryOrigin = env.APP_BASE_URL || env.FRONTEND_URL.split(',')[0]?.trim() || '';
   const link = `${primaryOrigin.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
-  try { await sendPasswordResetEmail(email, user.name, link); } catch (e) { console.error('[mail] reset failed', (e as Error).message); }
+  try {
+    await sendPasswordResetEmail(email, user.name, link, `password-reset:${challenge._id}`);
+  } catch (error) {
+    await EmailOtpChallenge.deleteOne({ _id: challenge._id });
+    console.error('[mail] password reset delivery failed');
+  }
   return { message: 'If an account exists for this email, a reset link has been sent.' };
+  } finally {
+    await releaseOtpSendLock(sendLock);
+  }
 }
 
-export async function resetPassword(input: { email: string; token: string; password: string }) {
+export async function resetPassword(input: { email: string; token: string; password: string; ip?: string }) {
   const email = normalizeEmail(input.email);
+  const allowed = await enforceOtpRateLimits({ purpose: 'password_reset', action: 'verify', email, ip: input.ip, emailLimit: 10, ipLimit: 30, windowMs: 15 * 60 * 1000, generic: true });
+  if (!allowed) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   const challenge = await EmailOtpChallenge.findOne({ email, purpose: 'password_reset', consumedAt: null }).sort({ createdAt: -1 });
   if (!challenge) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   if (challenge.expiresAt.getTime() < Date.now()) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_EXPIRED');
   if (challenge.attempts >= (challenge.maxAttempts || 5)) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_ATTEMPTS');
-  if (!hashesEqual(String((challenge as any).hashedOtp), hashSha256(input.token))) { challenge.attempts += 1; await challenge.save(); throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID'); }
+  if (!hashesEqual(String((challenge as any).hashedOtp), hashSha256(input.token))) {
+    await EmailOtpChallenge.updateOne({ _id: challenge._id, consumedAt: null, attempts: { $lt: challenge.maxAttempts || 5 } }, { $inc: { attempts: 1 } });
+    throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
+  }
+  const claimed = await EmailOtpChallenge.findOneAndUpdate(
+    { _id: challenge._id, email, purpose: 'password_reset', consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: challenge.maxAttempts || 5 } },
+    { $set: { consumedAt: new Date() } },
+    { returnDocument: 'after' }
+  );
+  if (!claimed) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   const user = await User.findOne({ normalizedEmail: email });
   if (!user) throw new AppError(400, 'Reset link is invalid or expired.', 'RESET_INVALID');
   (user as any).passwordHash = await bcrypt.hash(input.password, 12);
   await user.save();
-  challenge.consumedAt = new Date();
-  await challenge.save();
   await RefreshSession.updateMany({ user: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } });
-  try { await sendPasswordResetConfirmation(email, user.name); } catch {}
+  try {
+    await sendPasswordResetConfirmation(email, user.name);
+  } catch {
+    console.error('[mail] password-change confirmation failed');
+  }
   return { message: 'Password updated successfully. Please sign in.' };
 }
 

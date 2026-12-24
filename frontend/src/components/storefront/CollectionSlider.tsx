@@ -191,11 +191,11 @@ export function CollectionSlider({
                 className={cn(
                   'group flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#E8E3DC] bg-white shadow-[0_10px_24px_-20px_rgba(23,23,23,0.22)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#E8E3DC] hover:shadow-[0_18px_32px_-20px_rgba(23,23,23,0.32)]',
                   previewMode
-                    ? 'w-[68%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
-                    : 'w-[72%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
+                    ? 'w-[58%] min-[420px]:w-[54%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
+                    : 'w-[62%] min-[420px]:w-[56%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
                 )}
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E8E3DC]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E8E3DC] sm:aspect-square">
                   <BrandImage
                     src={col.image}
                     fallbackSrc={STUDIO_ASSETS.womenEditorial}
@@ -206,23 +206,23 @@ export function CollectionSlider({
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between border-t border-[#E8E3DC] bg-white p-3.5 sm:p-4">
+                <div className="flex flex-1 flex-col justify-between border-t border-[#E8E3DC] bg-white p-2.5 sm:p-4">
                   <div>
                     <p className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-[#6B6B6B]">
                       {col.subtitle || 'Curated Capsule'}
                     </p>
-                    <h3 className="mt-1 truncate font-display text-sm font-semibold tracking-[-0.01em] text-[#171717] sm:text-[15px]">
+                    <h3 className="mt-1 truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-[#171717] sm:text-[15px]">
                       {col.title}
                     </h3>
                     {col.description && (
-                      <p className="mt-1 line-clamp-1 text-xs text-[#1F1F1F]">
+                      <p className="mt-1 hidden line-clamp-1 text-xs text-[#1F1F1F] sm:block">
                         {col.description}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-[#F3F3EF] pt-2.5">
-                    <span className="text-[11px] font-medium text-[#77736D] tabular-nums">
+                  <div className="mt-2.5 flex items-center justify-between border-t border-[#F3F3EF] pt-2 sm:mt-3 sm:pt-2.5">
+                    <span className="text-[10px] font-medium text-[#77736D] tabular-nums sm:text-[11px]">
                       {pieceCount > 0 ? `${pieceCount} ${pieceCount === 1 ? 'Piece' : 'Pieces'}` : 'Seasonal Edit'}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#171717] transition-colors group-hover:text-[#111111]">

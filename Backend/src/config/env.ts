@@ -23,11 +23,22 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).default('ZAVRÉNO'),
+  EMAIL_FROM_ADDRESS: z.union([z.string().trim().email(), z.literal('')]).default(''),
+  EMAIL_REPLY_TO: z.union([z.string().trim().email(), z.literal('')]).default(''),
+  SUPPORT_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),
+  APP_BASE_URL: z.union([z.string().url(), z.literal('')]).default(''),
+  EMAIL_API_KEY: z.string().optional().default(''),
   SMTP_HOST: z.string().optional().default(''),
   SMTP_PORT: z.coerce.number().int().positive().optional().default(587),
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
-  EMAIL_FROM: z.string().optional().default('ZEVRANO <no-reply@zevrano.com>'),
+  // Legacy sender format is retained for one deployment cycle while hosting secrets migrate.
+  EMAIL_FROM: z.string().optional().default(''),
+  OTP_HASH_SECRET: z.string().optional().default('development-otp-pepper-change-before-production'),
+  CRON_SECRET: z.string().optional().default(''),
+  ORDER_NOTIFICATION_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),
   ADMIN_BOOTSTRAP_EMAIL: z.string().optional().default(''),
   ADMIN_BOOTSTRAP_PASSWORD: z.string().optional().default(''),
   ADMIN_BOOTSTRAP_NAME: z.string().optional().default('ZEVRANO Admin'),
@@ -55,14 +66,45 @@ const envSchema = z.object({
 
   requireProdValue('JWT_ACCESS_SECRET', 'Production JWT_ACCESS_SECRET must be a unique random value of at least 32 characters (no placeholders)', 32);
   requireProdValue('JWT_REFRESH_SECRET', 'Production JWT_REFRESH_SECRET must be a unique random value of at least 32 characters (no placeholders)', 32);
+  if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['JWT_REFRESH_SECRET'],
+      message: 'Production JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different values',
+    });
+  }
   requireProdValue('COOKIE_SECRET', 'Production COOKIE_SECRET must be a unique random value of at least 16 characters (no placeholders)', 16);
+
+  const legacySenderConfigured = Boolean(value.EMAIL_FROM.trim());
+  if (!legacySenderConfigured && !value.EMAIL_FROM_ADDRESS) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Set a verified production sender address.' });
+  }
+  if (value.EMAIL_PROVIDER === 'resend' && !value.EMAIL_API_KEY.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_API_KEY'], message: 'EMAIL_API_KEY is required when EMAIL_PROVIDER=resend.' });
+  }
+  if (value.EMAIL_PROVIDER === 'resend' && !value.EMAIL_FROM_ADDRESS) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Resend requires a verified sender address.' });
+  }
+  if (value.EMAIL_PROVIDER === 'smtp' && (!value.SMTP_HOST.trim() || !value.SMTP_USER.trim() || !value.SMTP_PASS.trim())) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_HOST'], message: 'SMTP_HOST, SMTP_USER and SMTP_PASS are required for production SMTP.' });
+  }
+  requireProdValue('OTP_HASH_SECRET', 'Production OTP_HASH_SECRET must be a unique random secret of at least 32 characters.', 32);
+  if (value.OTP_HASH_SECRET === 'development-otp-pepper-change-before-production') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['OTP_HASH_SECRET'], message: 'Replace the development OTP pepper with an independently generated production secret.' });
+  }
+  if (value.OTP_HASH_SECRET === value.JWT_ACCESS_SECRET || value.OTP_HASH_SECRET === value.JWT_REFRESH_SECRET) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['OTP_HASH_SECRET'], message: 'OTP_HASH_SECRET must be independent from JWT secrets.' });
+  }
+  requireProdValue('CRON_SECRET', 'Production CRON_SECRET must be a unique random secret of at least 32 characters.', 32);
+  if (value.OTP_HASH_SECRET === value.CRON_SECRET) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['CRON_SECRET'], message: 'CRON_SECRET and OTP_HASH_SECRET must be independent values.' });
+  }
+  if (!value.APP_BASE_URL || !value.APP_BASE_URL.startsWith('https://') || isPlaceholder(value.APP_BASE_URL)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['APP_BASE_URL'], message: 'Production APP_BASE_URL must be the public HTTPS website URL.' });
+  }
 
   if (!value.CLOUDINARY_CLOUD_NAME || !value.CLOUDINARY_API_KEY || !value.CLOUDINARY_API_SECRET) {
     console.warn('[env] Cloudinary credentials are incomplete; media upload endpoints will return 503 until configured.');
-  }
-
-  if (!value.SMTP_HOST || !value.SMTP_USER || !value.SMTP_PASS) {
-    console.warn('[env] SMTP credentials are incomplete; email OTP and order notifications will fail until configured.');
   }
 
   if (value.ADMIN_BOOTSTRAP_PASSWORD && isPlaceholder(value.ADMIN_BOOTSTRAP_PASSWORD)) {
@@ -83,3 +125,5 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+
+

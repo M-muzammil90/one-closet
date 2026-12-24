@@ -8,6 +8,8 @@ export type ImageFocalPreset =
   | 'center'
   | 'top'
   | 'bottom'
+  | 'left'
+  | 'right'
   | 'upper-body'
   | 'lower-body'
   | 'hero-left-space'
@@ -47,6 +49,8 @@ export interface ProductVariant {
   size: SizeCode;
   sku: string;
   stock: number;
+  price?: number | null;
+  salePrice?: number | null;
 }
 
 export type ProductStatus = 'active' | 'draft' | 'archived';
@@ -64,7 +68,13 @@ export interface Product {
   categoryId: string;
   department: Department;
   price: number;
-  salePrice?: number;
+  salePrice?: number | null;
+  discountType?: 'percentage' | 'fixed' | null;
+  discountValue?: number | null;
+  discountActive?: boolean;
+  effectivePrice?: number;
+  discountPercent?: number;
+  isOnSale?: boolean;
   images: ProductMedia[];
   colors: ProductColor[];
   sizes: SizeCode[];
@@ -250,9 +260,12 @@ export interface Coupon {
   discountType: DiscountType;
   value: number;
   minOrder: number;
+  maxDiscount?: number | null;
+  startDate?: string;
   expiresAt: string;
   usageCount: number;
   usageLimit: number;
+  perUserUsageLimit?: number;
   active: boolean;
 }
 
@@ -435,7 +448,7 @@ export interface Fabric {
   careSummary: string;
   description: string;
   price: number;
-  salePrice?: number;
+  salePrice?: number | null;
   image: string;
   imagePreset?: ImageFocalPreset;
   swatchHex: string;

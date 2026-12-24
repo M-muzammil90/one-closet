@@ -25,11 +25,16 @@ const checkoutIntentSchema = new Schema({
   coupon: { code: { type: String, default: '' }, discountAmount: { type: Number, default: 0 } },
   pricingSnapshot: { subtotal: Number, discount: Number, shippingFee: Number, total: Number },
   notes: { type: String, default: '' },
-  status: { type: String, enum: ['pending_otp', 'otp_sent', 'verified', 'completed', 'expired', 'cancelled'], default: 'pending_otp', index: true },
+  status: { type: String, enum: ['pending_otp', 'otp_sent', 'otp_verified', 'price_confirmation_required', 'order_creating', 'order_created', 'verified', 'completed', 'expired', 'cancelled', 'failed'], default: 'pending_otp', index: true },
+  requiresPriceConfirmation: { type: Boolean, default: false },
+  acceptedPricingTotal: { type: Number, default: 0 },
+  priceConfirmedAt: { type: Date, default: null },
   expiresAt: { type: Date, required: true },
   verifiedAt: { type: Date, default: null },
   completedAt: { type: Date, default: null },
   order: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+  otpSendLockUntil: { type: Date, default: null },
+  otpResendCount: { type: Number, default: 0, min: 0 },
 }, { timestamps: true });
 
 checkoutIntentSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

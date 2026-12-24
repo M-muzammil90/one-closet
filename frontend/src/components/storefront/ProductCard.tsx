@@ -38,15 +38,21 @@ export function ProductCard({
   );
 
   const isWishlisted = wishlist.includes(product.id);
-  const activePrice = product.salePrice ?? product.price;
+  const activePrice =
+    typeof product.effectivePrice === 'number' && product.effectivePrice >= 0
+      ? product.effectivePrice
+      : (product.salePrice ?? product.price);
   const hasSale =
-    typeof product.salePrice === 'number' &&
-    product.salePrice < product.price;
+    typeof product.isOnSale === 'boolean'
+      ? product.isOnSale && activePrice < product.price
+      : typeof product.salePrice === 'number' && product.salePrice < product.price;
 
   const discountPct =
-    hasSale && product.price > 0
-      ? Math.round(((product.price - activePrice) / product.price) * 100)
-      : 0;
+    typeof product.discountPercent === 'number' && product.discountPercent > 0
+      ? Math.round(product.discountPercent)
+      : hasSale && product.price > 0
+        ? Math.round(((product.price - activePrice) / product.price) * 100)
+        : 0;
 
   const totalStock = product.variants.reduce(
     (sum, variant) => sum + variant.stock,

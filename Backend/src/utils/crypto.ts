@@ -17,6 +17,12 @@ export function hashesEqual(a: string, b: string): boolean {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
+export function hashOtp(value: string, purpose: 'register' | 'checkout', email: string): string {
+  return crypto.createHmac('sha256', env.OTP_HASH_SECRET)
+    .update(`${purpose}:${normalizeEmail(email)}:${value}`)
+    .digest('hex');
+}
+
 export function generateOtp(): string {
   return String(crypto.randomInt(100000, 1000000));
 }

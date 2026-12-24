@@ -87,12 +87,12 @@ export function CategorySlider({
   if (count === 0) return null;
 
   return (
-    <section className="mz-section bg-white">
+    <section className="bg-white pt-4 pb-5 sm:pt-5 sm:pb-6 lg:pt-6 lg:pb-7">
       <div className="mz-container">
         <div className="mb-4 flex flex-col gap-3 border-b border-[#E8E3DC] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             {eyebrow && (
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#A58B70]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#070707]">
                 {eyebrow}
               </p>
             )}
@@ -161,12 +161,12 @@ export function CategorySlider({
                 className={cn(
                   'group relative block shrink-0 snap-start transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1',
                   previewMode
-                    ? 'w-[68%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
-                    : 'w-[72%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
+                    ? 'w-[58%] min-[420px]:w-[54%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
+                    : 'w-[62%] min-[420px]:w-[56%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]'
                 )}
               >
                 <div className="overflow-hidden rounded-xl border border-[#171717]/15 bg-[#171717] shadow-[0_14px_28px_-18px_rgba(23,23,23,0.28)] transition-shadow duration-300 group-hover:shadow-[0_20px_34px_-18px_rgba(23,23,23,0.38)]">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#E8E3DC]">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#E8E3DC] sm:aspect-[3/4]">
                     <BrandImage
                       src={cat.image}
                       fallbackSrc={STUDIO_ASSETS.menEditorial}
@@ -187,8 +187,8 @@ export function CategorySlider({
                     </span>
                   </div>
 
-                  <div className="bg-[#171717] px-3 py-2.5 text-center">
-                    <h3 className="truncate font-display text-xs font-semibold uppercase tracking-[0.1em] text-white sm:text-[13px]">
+                  <div className="bg-[#171717] px-2.5 py-2 text-center sm:px-3 sm:py-2.5">
+                    <h3 className="truncate font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-white sm:text-[13px] sm:tracking-[0.1em]">
                       {cat.name}
                     </h3>
                   </div>

@@ -180,7 +180,7 @@ export function AdminDashboardPage() {
     { label: 'Total Revenue', value: formatPrice(stats.revenue, settings), sub: `${stats.orderCount} total orders · ${stats.pendingOrders} pending`, icon: DollarSign, href: '/admin/orders' },
     { label: 'Active Products', value: String(stats.productCount), sub: `${activeCategoryCount} enabled categories`, icon: Package, href: '/admin/products' },
     { label: 'Inventory Units', value: String(stats.totalUnits), sub: `${stats.lowStockCount} variants low (≤${adminProfile.lowStockThreshold})`, icon: Boxes, href: '/admin/inventory' },
-    { label: 'Registered Customers', value: String(stats.customerCount), sub: `${stats.deliveredOrders} delivered orders`, icon: Users, href: '/admin/customers' },
+    { label: 'Customers', value: String(stats.customerCount), sub: `${stats.deliveredOrders} delivered orders`, icon: Users, href: '/admin/customers' },
   ];
 
   const viewLink = (to: string, text: string) => (

@@ -23,6 +23,7 @@ const statusHistorySchema = new Schema({
 const orderSchema = new Schema({
   orderNumber: { type: String, required: true, unique: true, index: true },
   user: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+  customerAccountDeletedAt: { type: Date, default: null, index: true },
   customerName: { type: String, required: true },
   email: { type: String, required: true, lowercase: true, trim: true, index: true },
   phone: { type: String, required: true },

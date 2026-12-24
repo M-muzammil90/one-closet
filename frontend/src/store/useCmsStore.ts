@@ -53,7 +53,9 @@ export function mapSection(s: any): HomepageSection {
   const resolvedType = s.type || c?.type || '';
   return {
     ...c,
-    id: String(s._id || s.id || s.key || uid('sec')),
+    // The homepage PUT replaces Mongo documents on each save. Keep the client key
+    // stable so the Builder selection does not jump back to the first section.
+    id: String(s.key || c?.id || s.id || s._id || uid('sec')),
     type: resolvedType,
     label: s.label || c?.label || s.title || resolvedType || 'Section',
     visible: s.visible !== false && s.enabled !== false,
@@ -126,7 +128,7 @@ interface CmsState {
   resourceStatus: Record<CmsResourceKey, ResourceLoadStatus>;
   hasCached: Record<CmsResourceKey, boolean>;
   bootstrap: (opts?: { admin?: boolean }) => Promise<void>;
-  fetchHomepageSections: () => Promise<void>;
+  fetchHomepageSections: (opts?: { admin?: boolean }) => Promise<void>;
   fetchBanners: (opts?: { admin?: boolean }) => Promise<void>;
   fetchFabrics: () => Promise<void>;
   fetchFabricsBranding: () => Promise<void>;
@@ -250,11 +252,15 @@ export const useCmsStore = create<CmsState>((set, get) => ({
     }
   },
 
-  fetchHomepageSections: async () => {
+  fetchHomepageSections: async (opts) => {
+    const isAdmin = Boolean(opts?.admin);
     const signal = nextCmsSignal('homepageSections');
     set((s) => ({ resourceStatus: { ...s.resourceStatus, homepageSections: 'loading' } }));
     try {
-      const sections = await withRetry(() => getHomepage({ signal }), { retries: 2, signal });
+      const sections = await withRetry(
+        () => isAdmin ? adminApi.getHomepage() : getHomepage({ signal }),
+        { retries: 2, signal }
+      );
       if (signal.aborted || !Array.isArray(sections)) return;
       const mapped = sections
         .map(mapSection)
@@ -418,7 +424,7 @@ export const useCmsStore = create<CmsState>((set, get) => ({
     const tasks: Promise<unknown>[] = [
       get().fetchSettings(),
       get().fetchBanners({ admin: isAdmin }),
-      get().fetchHomepageSections(),
+      get().fetchHomepageSections({ admin: isAdmin }),
       get().fetchNavigation(),
       get().fetchFooter(),
       get().fetchFabrics(),

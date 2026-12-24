@@ -304,9 +304,10 @@ export function AdminLayout() {
       )}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#E6E6E1] bg-white/95 px-4 backdrop-blur-sm lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <header className="sticky top-0 z-30 flex h-16 border-b border-[#E6E6E1] bg-white/95 px-4 backdrop-blur-sm lg:px-8">
+          <div className="mx-auto flex min-w-0 w-full max-w-[1320px] items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -325,9 +326,9 @@ export function AdminLayout() {
                 {currentTitle}
               </span>
             </div>
-          </div>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-3">
             <span className="hidden items-center gap-1.5 rounded-full border border-[#D8E1D0] bg-[#F1F4EE] px-3 py-1 text-[11px] font-medium text-[#343B2E] md:inline-flex whitespace-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-[#4B6B3B]" />
               MongoDB Atlas · Live
@@ -339,6 +340,7 @@ export function AdminLayout() {
               View Storefront
               <ExternalLink className="h-3 w-3" />
             </Link>
+            </div>
           </div>
         </header>
 
