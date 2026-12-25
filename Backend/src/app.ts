@@ -46,9 +46,13 @@ const frontendReady = serveFrontend && existsSync(frontendIndexPath);
 
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-const allowedOrigins = env.FRONTEND_URL.split(',')
-  .map((s) => s.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const allowedOrigins = [...new Set([
+  'https://www.zavrenowears.com',
+  'https://zavrenowears.com',
+  ...env.FRONTEND_URL.split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
+])];
 app.use(cors({
   origin: (origin, callback) => {
     const cleanOrigin = origin ? origin.replace(/\/+$/, '') : '';
