@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { EmailOutbox } from '../models/EmailOutbox.js';
 import { Order } from '../models/Order.js';
 import { env } from '../config/env.js';
-import { sendAdminNewOrderEmail, sendOrderConfirmationEmail, sendOrderStatusEmail, type OrderEmailData } from './email.service.js';
+import { sendAdminNewOrderEmail, sendOrderConfirmationEmail, sendOrderStatusEmail, sendPaymentConfirmationEmail, type OrderEmailData } from './email.service.js';
 
 const MAX_ATTEMPTS = 6;
 // Longer than the Vercel function ceiling and SMTP transport timeouts so a
@@ -35,7 +35,7 @@ function asOrderEmailData(order: any): OrderEmailData {
 async function createOutboxItem(data: {
   eventKey: string;
   orderId: mongoose.Types.ObjectId;
-  kind: 'customer_confirmation' | 'admin_new_order' | 'order_status';
+  kind: 'customer_confirmation' | 'admin_new_order' | 'order_status' | 'payment_confirmation';
   recipient: string;
   status?: string;
   courierName?: string;
@@ -58,16 +58,19 @@ async function createOutboxItem(data: {
 }
 
 export async function enqueueOrderCreated(order: any, session?: mongoose.ClientSession) {
+  const eventKeys = [`order:${order._id}:customer_confirmation`];
   await createOutboxItem({
-    eventKey: `order:${order._id}:customer_confirmation`, orderId: order._id,
+    eventKey: eventKeys[0], orderId: order._id,
     kind: 'customer_confirmation', recipient: order.email, session,
   });
   if (env.ORDER_NOTIFICATION_EMAIL) {
+    eventKeys.push(`order:${order._id}:admin_new_order`);
     await createOutboxItem({
-      eventKey: `order:${order._id}:admin_new_order`, orderId: order._id,
+      eventKey: eventKeys[1], orderId: order._id,
       kind: 'admin_new_order', recipient: env.ORDER_NOTIFICATION_EMAIL, session,
     });
   }
+  return eventKeys;
 }
 
 export async function enqueueOrderStatus(order: any, session?: mongoose.ClientSession) {
@@ -81,6 +84,18 @@ export async function enqueueOrderStatus(order: any, session?: mongoose.ClientSe
     status: String(order.orderStatus || ''),
     courierName: String(order.courierName || ''),
     trackingNumber: String(order.trackingNumber || ''),
+    session,
+  });
+  return eventKey;
+}
+
+export async function enqueuePaymentConfirmation(order: any, session?: mongoose.ClientSession) {
+  const eventKey = `order:${order._id}:payment-confirmed`;
+  await createOutboxItem({
+    eventKey,
+    orderId: order._id,
+    kind: 'payment_confirmation',
+    recipient: order.email,
     session,
   });
   return eventKey;
@@ -131,6 +146,7 @@ async function deliverClaimedItem(item: any): Promise<DeliveryOutcome> {
     const data = asOrderEmailData(order);
     if (item.kind === 'customer_confirmation') await sendOrderConfirmationEmail(data, item.eventKey);
     else if (item.kind === 'admin_new_order') await sendAdminNewOrderEmail(item.recipient, data, item.eventKey);
+    else if (item.kind === 'payment_confirmation') await sendPaymentConfirmationEmail(data, item.eventKey);
     else await sendOrderStatusEmail({
       ...data,
       orderStatus: item.statusSnapshot || data.orderStatus,

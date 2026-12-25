@@ -3,6 +3,7 @@ import { api } from './api';
 export const adminApi = {
   async listOrders(params: Record<string, any> = {}) { return (await api.get('/admin/orders', { params })).data.data.items || []; },
   async getOrder(id: string) { return (await api.get(`/admin/orders/${id}`)).data.data.item; },
+  async confirmOrderPayment(id: string) { return (await api.patch(`/admin/orders/${id}/payment`, { confirmReceived: true })).data.data.item; },
   async updateOrderStatus(id: string, payload: { status: string; note?: string; courierName?: string; trackingNumber?: string }) { return (await api.patch(`/admin/orders/${id}/status`, payload)).data.data.item; },
   async deleteOrder(id: string) { return (await api.delete(`/admin/orders/${id}`)).data.data; },
   async getDashboard() { return (await api.get('/admin/dashboard')).data.data; },

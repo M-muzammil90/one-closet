@@ -1,6 +1,7 @@
 import { AlertCircle, RefreshCw, WifiOff, X } from 'lucide-react';
 import { useConnectivityStore } from '../../store/useConnectivityStore';
 import { cn } from '../../utils/format';
+import { ZevranoLoader } from './ZevranoLoader';
 
 interface RetryButtonProps {
   onRetry: () => void;
@@ -139,6 +140,73 @@ export function OfflineNotice({ onRetry, onDismiss, className }: OfflineNoticePr
             </button>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface ServiceUnavailableOverlayProps {
+  visible: boolean;
+  onTryAgain: () => Promise<void> | void;
+  retrying?: boolean;
+  retryMessage?: string;
+}
+
+/**
+ * Full-page database / API outage state built around the existing ZAVRENO
+ * loader component (same emblem animation, wordmark, star rule and bar).
+ */
+export function ServiceUnavailableOverlay({
+  visible,
+  onTryAgain,
+  retrying = false,
+  retryMessage,
+}: ServiceUnavailableOverlayProps) {
+  if (!visible) return null;
+
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="zavreno-service-unavailable-title"
+      aria-describedby="zavreno-service-unavailable-description"
+      className="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#070707] px-6 text-center"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 50% 42%, rgba(212, 175, 55, 0.09) 0%, rgba(7, 7, 7, 0.98) 62%, #050505 100%)',
+      }}
+    >
+      <ZevranoLoader size="xl" variant="dark" showWordmark showBar />
+
+      <div className="mt-10 max-w-md">
+        <h1
+          id="zavreno-service-unavailable-title"
+          className="font-display text-2xl font-medium tracking-[0.06em] text-white sm:text-3xl"
+        >
+          We'll Be Back Soon
+        </h1>
+        <p
+          id="zavreno-service-unavailable-description"
+          className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-white/65"
+        >
+          We're experiencing a temporary connection issue. Our store will be available again shortly.
+        </p>
+        {retryMessage && (
+          <p role="status" aria-live="polite" className="mt-3 text-xs text-[#E6C36A]">
+            {retryMessage}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => void onTryAgain()}
+          disabled={retrying}
+          className="mt-8 inline-flex h-11 min-w-[164px] items-center justify-center rounded-full border border-[#D4AF37]/60 bg-[#D4AF37] px-7 text-xs font-semibold uppercase tracking-[0.16em] text-[#0B0B0B] transition-colors hover:bg-[#E9CA7A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9CA7A] disabled:cursor-wait disabled:opacity-60"
+        >
+          {retrying ? 'Connecting…' : 'Try Again'}
+        </button>
+        <p className="mt-5 text-[11px] tracking-[0.12em] text-white/40 uppercase">
+          Your cart and account details are safe
+        </p>
       </div>
     </div>
   );

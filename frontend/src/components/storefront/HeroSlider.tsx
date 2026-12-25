@@ -1,7 +1,13 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+
 import { STUDIO_ASSETS } from '../../data/assets';
 import type { Banner } from '../../types';
 import {
@@ -19,7 +25,6 @@ interface HeroSliderProps {
 
 const AUTOPLAY_MS = 5500;
 
-/* One place for the <picture>, so it is not duplicated for linked / unlinked slides */
 function SlideImage({
   banner,
   eager,
@@ -31,109 +36,173 @@ function SlideImage({
 }) {
   return (
     <picture className="absolute inset-0 block h-full w-full">
-      {banner.mobileImage && <source media="(max-width: 767px)" srcSet={banner.mobileImage} />}
+      {banner.mobileImage && (
+        <source
+          media="(max-width: 767px)"
+          srcSet={banner.mobileImage}
+        />
+      )}
+
       <img
-        src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.heroCampaign}
+        src={
+          banner.desktopImage ||
+          banner.mobileImage ||
+          STUDIO_ASSETS.heroCampaign
+        }
         alt={banner.heading || banner.name}
         loading={eager ? 'eager' : 'lazy'}
-        decoding={eager ? 'sync' : 'async'}
-        fetchPriority={eager ? 'high' : 'low'}
+        decoding="async"
+        fetchPriority={eager ? 'high' : 'auto'}
         referrerPolicy="no-referrer"
         onError={(e) => {
           const img = e.currentTarget;
+
           if (img.dataset.fallbackApplied) return;
+
           img.dataset.fallbackApplied = '1';
           img.src = STUDIO_ASSETS.heroCampaign;
         }}
-        className={cn('h-full w-full object-cover', posClass)}
+        className={cn(
+          'h-full w-full object-cover',
+          posClass
+        )}
       />
     </picture>
   );
 }
 
-export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
+export function HeroSlider({
+  slides,
+  previewMode = false,
+}: HeroSliderProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+
   const touchStartX = useRef<number | null>(null);
 
   const count = slides.length;
 
-  /* Respect "reduce motion" system setting */
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const mq = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    );
+
+    const updateMotion = () => setReducedMotion(mq.matches);
+
+    updateMotion();
+    mq.addEventListener('change', updateMotion);
+
+    return () => mq.removeEventListener('change', updateMotion);
   }, []);
 
   useEffect(() => {
-    if (activeIndex >= count) setActiveIndex(0);
-  }, [count, activeIndex]);
+    if (activeIndex >= count) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, count]);
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev - 1 + count) % count);
+  }, [count]);
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev + 1) % count);
+  }, [count]);
 
   useEffect(() => {
     if (count <= 1 || paused || reducedMotion) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % count);
-    }, AUTOPLAY_MS);
+
+    const timer = window.setInterval(goNext, AUTOPLAY_MS);
+
     return () => window.clearInterval(timer);
-  }, [count, paused, reducedMotion, activeIndex]);
+  }, [count, paused, reducedMotion, goNext]);
 
-  const goPrev = useCallback(() => setActiveIndex((p) => (p - 1 + count) % count), [count]);
-  const goNext = useCallback(() => setActiveIndex((p) => (p + 1) % count), [count]);
+  if (!count) return null;
 
-  if (count === 0) return null;
-
-  const handleTouchStart = (e: TouchEvent) => {
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
   };
 
-  const handleTouchEnd = (e: TouchEvent) => {
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     if (touchStartX.current === null || count <= 1) return;
-    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
-    const diff = touchStartX.current - endX;
-    if (Math.abs(diff) > 40) (diff > 0 ? goNext : goPrev)();
+
+    const endX =
+      e.changedTouches[0]?.clientX ?? touchStartX.current;
+
+    const difference = touchStartX.current - endX;
+
+    if (Math.abs(difference) > 45) {
+      difference > 0 ? goNext() : goPrev();
+    }
+
     touchStartX.current = null;
   };
 
   return (
     <section
+      aria-label="Featured collections"
       aria-roledescription="carousel"
-      aria-label="Featured campaign slider"
-      className={cn('bg-mz-white', previewMode && 'pb-2')}
+      className={cn(
+        'bg-white',
+        previewMode && 'pb-3'
+      )}
     >
       <div className={previewMode ? 'mz-container' : 'w-full'}>
         <div
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
-          onBlur={() => setPaused(false)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setPaused(false);
+            }
+          }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') goPrev();
             if (e.key === 'ArrowRight') goNext();
           }}
+          tabIndex={0}
           className={cn(
-            'relative w-full overflow-hidden bg-mz-black',
+            'group relative isolate w-full overflow-hidden bg-[#171717] outline-none',
             previewMode
-              ? 'h-[240px] rounded-xl'
-              : 'h-[240px] rounded-none sm:h-[340px] md:h-[400px] lg:h-[460px] xl:h-[520px]'
+              ? 'h-[190px] rounded-xl sm:h-[260px]'
+              : 'h-[190px] sm:h-[260px] md:h-[320px] lg:h-[360px] xl:h-[500px]'
           )}
         >
-          {/* Slides */}
           {slides.map((banner, idx) => {
-            const isCurrent = idx === activeIndex;
+            const active = idx === activeIndex;
             const darkText = (banner.textTheme ?? 'light') === 'dark';
-            const align = getTextAlignClasses(banner.textAlignment);
-            const posClass = getImagePositionClass(banner.imagePosition);
-            const overlayClass = getOverlayClass(banner.overlayStrength, banner.textTheme ?? 'light');
-            const hasButtons = Boolean(banner.buttonText || banner.secondaryButtonText);
-            const hasTextOrCta = Boolean(
-              banner.subtitle || banner.heading || banner.description || hasButtons
+
+            const align = getTextAlignClasses(
+              banner.textAlignment
             );
-            const wholeSlideLink = !previewMode && !hasButtons && banner.buttonLink;
+
+            const posClass = getImagePositionClass(
+              banner.imagePosition
+            );
+
+            const overlayClass = getOverlayClass(
+              banner.overlayStrength,
+              banner.textTheme ?? 'light'
+            );
+
+            const hasButtons = Boolean(
+              banner.buttonText || banner.secondaryButtonText
+            );
+
+            const hasContent = Boolean(
+              banner.subtitle ||
+              banner.heading ||
+              banner.description ||
+              hasButtons
+            );
+
+            const wholeSlideLink =
+              !previewMode && !hasButtons && banner.buttonLink;
+
             const Heading = idx === 0 ? 'h1' : 'h2';
 
             return (
@@ -142,80 +211,97 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${idx + 1} of ${count}`}
-                aria-hidden={!isCurrent}
+                aria-hidden={!active}
                 className={cn(
-                  'absolute inset-0 transition-opacity duration-700 ease-out',
-                  isCurrent ? 'z-10 opacity-100' : 'pointer-events-none z-0 opacity-0'
+                  'absolute inset-0 transition-opacity duration-700',
+                  active
+                    ? 'z-10 opacity-100'
+                    : 'pointer-events-none z-0 opacity-0'
                 )}
               >
-                {/* Image (slow zoom on the active slide) */}
                 <div
                   className={cn(
-                    'absolute inset-0 transition-transform duration-[6000ms] ease-out',
-                    isCurrent && !reducedMotion ? 'scale-100' : 'scale-[1.04]'
+                    'absolute inset-0',
+                    !reducedMotion &&
+                      'transition-transform duration-[6000ms] ease-out',
+                    active ? 'scale-100' : 'scale-[1.02]'
                   )}
                 >
                   {wholeSlideLink ? (
                     <Link
                       to={getSafeLink(banner.buttonLink)}
+                      tabIndex={active ? 0 : -1}
                       aria-label={banner.heading || banner.name}
-                      tabIndex={isCurrent ? 0 : -1}
-                      className="absolute inset-0 block h-full w-full"
+                      className="absolute inset-0"
                     >
-                      <SlideImage banner={banner} eager={idx === 0} posClass={posClass} />
+                      <SlideImage
+                        banner={banner}
+                        eager={idx === 0}
+                        posClass={posClass}
+                      />
                     </Link>
                   ) : (
-                    <SlideImage banner={banner} eager={idx === 0} posClass={posClass} />
+                    <SlideImage
+                      banner={banner}
+                      eager={idx === 0}
+                      posClass={posClass}
+                    />
                   )}
                 </div>
 
                 {banner.overlayStrength > 0 && (
-                  <div className={cn('pointer-events-none absolute inset-0', overlayClass)} aria-hidden="true" />
+                  <div
+                    className={cn(
+                      'pointer-events-none absolute inset-0',
+                      overlayClass
+                    )}
+                  />
                 )}
 
-                {/* Readability gradient: bottom on mobile, side on desktop */}
-                {hasTextOrCta && (
+                {hasContent && (
                   <div
                     className={cn(
                       'pointer-events-none absolute inset-0',
                       darkText
-                        ? 'bg-gradient-to-t from-white/90 via-white/40 to-transparent md:bg-gradient-to-r md:from-white/75 md:via-white/25 md:to-transparent'
-                        : 'bg-gradient-to-t from-black/70 via-black/25 to-transparent md:bg-gradient-to-r md:from-black/55 md:via-black/15 md:to-transparent'
+                        ? 'bg-gradient-to-t from-white/80 via-white/15 to-transparent md:bg-gradient-to-r md:from-white/75 md:via-white/20 md:to-transparent'
+                        : 'bg-gradient-to-t from-black/70 via-black/20 to-transparent md:bg-gradient-to-r md:from-black/60 md:via-black/15 md:to-transparent'
                     )}
-                    aria-hidden="true"
                   />
                 )}
 
-                {hasTextOrCta && (
+                {hasContent && (
                   <div
                     className={cn(
-                      'pointer-events-none relative z-10 flex h-full flex-col justify-end px-5 pb-12 pt-5 sm:px-10 sm:pb-14 md:justify-center md:pb-10 lg:px-16 xl:px-24',
+                      'pointer-events-none relative z-10 flex h-full flex-col justify-center px-7 py-5 sm:px-12 md:px-16 lg:px-20',
                       align.wrapper
                     )}
                   >
                     <div
                       className={cn(
-                        'max-w-[90%] transition-all duration-700 ease-out sm:max-w-lg',
-                        isCurrent && !reducedMotion
-                          ? 'translate-y-0 opacity-100 delay-150'
-                          : 'translate-y-3 opacity-0',
-                        reducedMotion && 'translate-y-0 opacity-100',
+                        'max-w-[85%] transition-all duration-700 sm:max-w-lg',
+                        active
+                          ? 'translate-y-0 opacity-100'
+                          : 'translate-y-2 opacity-0',
                         align.content
                       )}
                     >
                       {banner.subtitle && (
-                        <div className="flex items-center gap-2.5">
+                        <div className="mb-2 flex items-center gap-2.5">
                           <span
                             className={cn(
-                              'h-px w-6 sm:w-8',
-                              darkText ? 'bg-mz-olive-deep' : 'bg-mz-white/80'
+                              'h-px w-6',
+                              darkText
+                                ? 'bg-[#171717]'
+                                : 'bg-white'
                             )}
-                            aria-hidden="true"
                           />
+
                           <p
                             className={cn(
-                              'text-[10px] font-medium uppercase tracking-[0.18em] sm:text-[11px]',
-                              darkText ? 'text-mz-olive-deep' : 'text-mz-white/90'
+                              'text-[9px] font-semibold uppercase tracking-[0.22em] sm:text-[10px]',
+                              darkText
+                                ? 'text-[#171717]'
+                                : 'text-white'
                             )}
                           >
                             {banner.subtitle}
@@ -226,9 +312,10 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                       {banner.heading && (
                         <Heading
                           className={cn(
-                            'mt-2 font-display font-medium leading-[1.08] tracking-[-0.03em] sm:mt-3',
-                            previewMode ? 'text-xl' : 'text-xl sm:text-[clamp(1.75rem,3.2vw,2.9rem)]',
-                            darkText ? 'text-mz-black' : 'text-mz-white'
+                            'font-display text-2xl font-medium leading-[1.08] tracking-tight sm:text-3xl md:text-4xl lg:text-[42px]',
+                            darkText
+                              ? 'text-[#171717]'
+                              : 'text-white'
                           )}
                         >
                           {banner.heading}
@@ -238,9 +325,12 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                       {banner.description && (
                         <p
                           className={cn(
-                            'mt-2 hidden max-w-md text-sm leading-relaxed sm:mt-3 sm:line-clamp-2 sm:block',
-                            banner.textAlignment === 'center' && 'mx-auto',
-                            darkText ? 'text-mz-muted' : 'text-mz-white/90'
+                            'mt-2 hidden max-w-md text-xs leading-relaxed sm:block sm:text-sm',
+                            banner.textAlignment === 'center' &&
+                              'mx-auto',
+                            darkText
+                              ? 'text-[#555]'
+                              : 'text-white/90'
                           )}
                         >
                           {banner.description}
@@ -250,29 +340,40 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
                       {hasButtons && (
                         <div
                           className={cn(
-                            'pointer-events-auto mt-3.5 flex flex-wrap items-center gap-2 sm:mt-5 sm:gap-3',
+                            'pointer-events-auto mt-4 flex flex-wrap gap-2.5 sm:mt-5',
                             align.actions
                           )}
                         >
                           {banner.buttonText && (
                             <Link
-                              to={previewMode ? '#' : getSafeLink(banner.buttonLink)}
-                              tabIndex={isCurrent ? 0 : -1}
-                              className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-mz-olive-deep px-5 text-[10px] font-semibold uppercase tracking-[0.1em] text-mz-white shadow-sm transition-colors duration-150 hover:bg-mz-olive sm:h-10 sm:px-6 sm:text-[11px]"
+                              to={
+                                previewMode
+                                  ? '#'
+                                  : getSafeLink(banner.buttonLink)
+                              }
+                              tabIndex={active ? 0 : -1}
+                              className="inline-flex h-9 items-center justify-center gap-2 rounded-full bg-[#171717] px-5 text-[10px] font-semibold uppercase tracking-wider text-white transition hover:bg-[#51483F] sm:h-10 sm:px-6"
                             >
                               {banner.buttonText}
-                              <ArrowRight className="h-3.5 w-3.5" />
+                              <ArrowRight size={14} />
                             </Link>
                           )}
+
                           {banner.secondaryButtonText && (
                             <Link
-                              to={previewMode ? '#' : getSafeLink(banner.secondaryButtonLink)}
-                              tabIndex={isCurrent ? 0 : -1}
+                              to={
+                                previewMode
+                                  ? '#'
+                                  : getSafeLink(
+                                      banner.secondaryButtonLink
+                                    )
+                              }
+                              tabIndex={active ? 0 : -1}
                               className={cn(
-                                'inline-flex h-9 items-center justify-center rounded-full border px-5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150 sm:h-10 sm:px-6 sm:text-[11px]',
+                                'inline-flex h-9 items-center justify-center rounded-full border px-5 text-[10px] font-semibold uppercase tracking-wider transition sm:h-10 sm:px-6',
                                 darkText
-                                  ? 'border-mz-black/25 bg-mz-white/70 text-mz-black hover:bg-mz-olive-deep hover:text-mz-white'
-                                  : 'border-mz-white/70 bg-mz-black/20 text-mz-white hover:bg-mz-white hover:text-mz-black'
+                                  ? 'border-[#171717]/40 text-[#171717] hover:bg-[#171717] hover:text-white'
+                                  : 'border-white/70 text-white hover:bg-white hover:text-[#171717]'
                               )}
                             >
                               {banner.secondaryButtonText}
@@ -287,70 +388,50 @@ export function HeroSlider({ slides, previewMode = false }: HeroSliderProps) {
             );
           })}
 
-          {/* Controls */}
+          {/* Navigation arrows */}
           {count > 1 && (
             <>
-              {/* Side arrows (tablet and up) */}
-              {(['prev', 'next'] as const).map((dir) => (
-                <button
-                  key={dir}
-                  type="button"
-                  onClick={dir === 'prev' ? goPrev : goNext}
-                  aria-label={dir === 'prev' ? 'Previous slide' : 'Next slide'}
-                  className={cn(
-                    'absolute top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-mz-white/40 bg-mz-white/80 text-mz-black backdrop-blur-md transition-all duration-150 hover:bg-mz-olive-deep hover:text-mz-white sm:flex',
-                    dir === 'prev' ? 'left-3 lg:left-6' : 'right-3 lg:right-6'
-                  )}
-                >
-                  {dir === 'prev' ? (
-                    <ChevronLeft className="h-4 w-4" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4" />
-                  )}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous slide"
+                className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/90 text-[#171717] shadow-md backdrop-blur-sm transition hover:scale-105 hover:bg-[#171717] hover:text-white sm:left-5 sm:h-10 sm:w-10"
+              >
+                <ChevronLeft
+                  size={19}
+                  strokeWidth={2}
+                />
+              </button>
 
-              {/* Bottom pill: counter + dots (mobile also gets arrows) */}
-              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border border-mz-white/20 bg-mz-black/35 px-3.5 py-2 backdrop-blur-md sm:bottom-5">
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  aria-label="Previous slide"
-                  className="flex h-5 w-5 items-center justify-center rounded-full text-mz-white/90 hover:text-mz-white sm:hidden"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next slide"
+                className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/90 text-[#171717] shadow-md backdrop-blur-sm transition hover:scale-105 hover:bg-[#171717] hover:text-white sm:right-5 sm:h-10 sm:w-10"
+              >
+                <ChevronRight
+                  size={19}
+                  strokeWidth={2}
+                />
+              </button>
 
-                <div role="tablist" aria-label="Choose slide" className="flex items-center gap-1.5">
-                  {slides.map((slide, idx) => {
-                    const active = idx === activeIndex;
-                    return (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        aria-label={`Slide ${idx + 1}: ${slide.name}`}
-                        onClick={() => setActiveIndex(idx)}
-                        className={cn(
-                          'h-1.5 rounded-full transition-all duration-300',
-                          active
-                            ? 'w-5 bg-mz-white sm:w-6'
-                            : 'w-1.5 bg-mz-white/50 hover:bg-mz-white/85'
-                        )}
-                      />
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={goNext}
-                  aria-label="Next slide"
-                  className="flex h-5 w-5 items-center justify-center rounded-full text-mz-white/90 hover:text-mz-white sm:hidden"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+              {/* Slide indicators */}
+              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-2 backdrop-blur-md sm:bottom-4">
+                {slides.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-label={`Go to slide ${idx + 1}`}
+                    aria-current={idx === activeIndex ? 'true' : undefined}
+                    onClick={() => setActiveIndex(idx)}
+                    className={cn(
+                      'h-1.5 rounded-full transition-all duration-300',
+                      idx === activeIndex
+                        ? 'w-6 bg-white'
+                        : 'w-1.5 bg-white/50 hover:bg-white'
+                    )}
+                  />
+                ))}
               </div>
             </>
           )}

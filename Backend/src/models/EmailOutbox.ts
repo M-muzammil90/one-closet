@@ -3,7 +3,7 @@ import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 const emailOutboxSchema = new Schema({
   eventKey: { type: String, required: true, unique: true, index: true },
   order: { type: Schema.Types.ObjectId, ref: 'Order', required: true, index: true },
-  kind: { type: String, enum: ['customer_confirmation', 'admin_new_order', 'order_status'], required: true },
+  kind: { type: String, enum: ['customer_confirmation', 'admin_new_order', 'order_status', 'payment_confirmation'], required: true },
   recipient: { type: String, required: true, lowercase: true, trim: true },
   statusSnapshot: { type: String, default: '' },
   courierNameSnapshot: { type: String, default: '' },

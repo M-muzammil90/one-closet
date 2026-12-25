@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { ToastContainer } from './components/common/ToastContainer';
@@ -7,6 +7,8 @@ import { useShopStore } from './store/useShopStore';
 import { useCmsStore } from './store/useCmsStore';
 import { useCatalogStore } from './store/useCatalogStore';
 import { useConnectivityStore } from './store/useConnectivityStore';
+import { checkBackendHealth } from './services/connectivity';
+import { ServiceUnavailableOverlay } from './components/common/RecoveryUI';
 import { StorefrontLayout } from './components/storefront/StorefrontLayout';
 import { HomePage } from './pages/storefront/HomePage';
 import { CatalogPage } from './pages/storefront/CatalogPage';
@@ -76,7 +78,11 @@ export default function App() {
   const cmsHydrated = useCmsStore((s) => s.cacheHydrated);
   const hasCachedSections = useCmsStore((s) => s.hasCached.homepageSections);
   const setOnline = useConnectivityStore((s) => s.setOnline);
+  const serviceUnavailable = useConnectivityStore((s) => s.serviceUnavailable);
+  const setServiceUnavailable = useConnectivityStore((s) => s.setServiceUnavailable);
   const [bootDismissed, setBootDismissed] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryMessage, setRetryMessage] = useState('');
 
   useEffect(() => {
     bootstrap().catch(() => {});
@@ -99,12 +105,38 @@ export default function App() {
     return () => window.clearTimeout(failsafe);
   }, []);
 
+  const restoreConnection = useCallback(async () => {
+    setServiceUnavailable(false);
+    setRetryMessage('');
+    await Promise.allSettled([
+      bootstrap(),
+      bootstrapCatalog?.(),
+      bootstrapCms?.(),
+    ]);
+  }, [bootstrap, bootstrapCatalog, bootstrapCms, setServiceUnavailable]);
+
+  const handleTryAgain = useCallback(async () => {
+    setRetrying(true);
+    setRetryMessage('');
+    try {
+      const healthy = await checkBackendHealth();
+      if (healthy) {
+        await restoreConnection();
+      } else {
+        setRetryMessage('Still unable to connect. Please try again in a moment.');
+      }
+    } finally {
+      setRetrying(false);
+    }
+  }, [restoreConnection]);
+
   useEffect(() => {
     const handleOnline = () => {
       setOnline(true);
-      bootstrap().catch(() => {});
-      bootstrapCatalog?.().catch?.(() => {});
-      bootstrapCms?.().catch?.(() => {});
+      void (async () => {
+        const healthy = await checkBackendHealth();
+        if (healthy) await restoreConnection();
+      })();
     };
     const handleOffline = () => setOnline(false);
     window.addEventListener('online', handleOnline);
@@ -113,7 +145,22 @@ export default function App() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [bootstrap, bootstrapCatalog, bootstrapCms, setOnline]);
+  }, [restoreConnection, setOnline]);
+
+  // Restore the original page automatically once the database/API recovers.
+  useEffect(() => {
+    if (!serviceUnavailable) return;
+    let cancelled = false;
+    const poll = window.setInterval(async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const healthy = await checkBackendHealth();
+      if (healthy && !cancelled) await restoreConnection();
+    }, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(poll);
+    };
+  }, [serviceUnavailable, restoreConnection]);
 
   return (
     <BrowserRouter>
@@ -189,6 +236,12 @@ export default function App() {
         </Routes>
       </Suspense>
       <ToastContainer />
+      <ServiceUnavailableOverlay
+        visible={serviceUnavailable}
+        onTryAgain={handleTryAgain}
+        retrying={retrying}
+        retryMessage={retryMessage}
+      />
     </BrowserRouter>
   );
 }

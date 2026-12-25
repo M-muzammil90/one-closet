@@ -14,7 +14,7 @@ import { generateOtp, generateToken, hashSha256, hashOtp, hashesEqual, normalize
 import { asObjectId } from '../utils/db.js';
 import { resolveVariant } from '../utils/variants.js';
 import { sendCheckoutOtpEmail } from './email.service.js';
-import { enqueueOrderCreated } from './emailOutbox.service.js';
+import { enqueueOrderCreated, processEmailOutboxEvent } from './emailOutbox.service.js';
 import { enforceOtpRateLimits } from './otpRateLimit.service.js';
 import { computeProductPricing } from '../utils/pricing.js';
 
@@ -320,6 +320,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
   }
 
   let order: any = null;
+  let orderEmailEventKeys: string[] = [];
   const runPlacement = async (session?: mongoose.ClientSession) => {
       const deductedItems: Array<{ productId: any; variantId?: string; quantity: number }> = [];
       let incrementedCouponId: any = null;
@@ -489,7 +490,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
       }], (session ? { session } : {}) as any);
       order = created[0];
       createdOrderId = order._id;
-      await enqueueOrderCreated(order, session);
+      orderEmailEventKeys = await enqueueOrderCreated(order, session);
 
       await InventoryHistory.updateMany({ 'meta.checkoutIntentId': String(lockedIntent._id), orderNumber: '' }, { $set: { orderNumber: order.orderNumber, order: order._id } }, (session ? { session } : {}) as any);
 
@@ -527,6 +528,10 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
   } finally {
     session.endSession();
   }
+
+  // Try both queued order emails immediately after the order transaction commits.
+  // The outbox keeps transient failures for the configured scheduler to retry.
+  await Promise.allSettled(orderEmailEventKeys.map((eventKey) => processEmailOutboxEvent(eventKey)));
 
   return { order, alreadyPlaced: false };
 }

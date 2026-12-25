@@ -18,11 +18,44 @@ interface BannerBlockProps {
 }
 
 const HEIGHT_CLASSES = {
-  hero: 'min-h-[460px] h-[calc(100svh-92px)] max-h-[760px]',
-  editorial: 'min-h-[340px] sm:min-h-[400px] md:min-h-[480px] lg:min-h-[540px]',
-  brand_footer: 'min-h-[340px] sm:min-h-[440px] md:min-h-[520px] lg:min-h-[600px]',
-  page_header: 'min-h-[200px] sm:min-h-[240px] md:min-h-[300px] lg:min-h-[340px]',
+  hero: 'min-h-[500px] h-[calc(100svh-92px)] max-h-[780px]',
+  editorial: 'min-h-[420px] md:min-h-[500px] lg:min-h-[560px]',
+  brand_footer: '',
+  page_header: 'min-h-[220px] md:min-h-[300px] lg:min-h-[340px]',
 };
+
+const BUTTON =
+  'group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-7 text-sm font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A58B70]';
+const ARROW = 'h-4 w-4 transition-transform duration-200 group-hover:translate-x-1';
+
+function BannerImage({
+  banner,
+  eager,
+  className,
+}: {
+  banner: Banner;
+  eager?: boolean;
+  className: string;
+}) {
+  return (
+    <picture className="absolute inset-0 block h-full w-full">
+      {banner.mobileImage && <source media="(max-width: 767px)" srcSet={banner.mobileImage} />}
+      <img
+        src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.brandBanner}
+        alt={banner.heading || banner.name}
+        loading={eager ? 'eager' : 'lazy'}
+        referrerPolicy="no-referrer"
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (img.dataset.fallbackApplied) return;
+          img.dataset.fallbackApplied = '1';
+          img.src = STUDIO_ASSETS.brandBanner;
+        }}
+        className={cn('h-full w-full object-cover', className)}
+      />
+    </picture>
+  );
+}
 
 export function BannerBlock({
   banner,
@@ -32,95 +65,58 @@ export function BannerBlock({
   const theme = banner.textTheme ?? 'light';
   const isDarkText = theme === 'dark';
   const align = getTextAlignClasses(banner.textAlignment);
-  const posClass = getImagePositionClass(banner.imagePosition);
-  const overlayClass = getOverlayClass(banner.overlayStrength, theme);
-
   const brandName = useCmsStore((s) => (s.settings.brandName || 'ZEVRANO').trim());
   const isHero = variant === 'hero';
-  const isBrandFooter = variant === 'brand_footer';
-  const resolvedBrandHeading =
-    !banner.heading || banner.heading.trim().toUpperCase() === 'MUZAVE'
-      ? brandName
-      : banner.heading;
+  const Heading = isHero ? 'h1' : 'h2';
+  const href = (link?: string) => (previewMode ? '#' : getSafeLink(link));
 
-  if (isBrandFooter) {
+  if (variant === 'brand_footer') {
+    const heading =
+      !banner.heading || banner.heading.trim().toUpperCase() === 'MUZAVE'
+        ? brandName
+        : banner.heading;
+
     return (
-      <section className="w-full border-t border-[#262624] bg-[#171717] text-white">
-        <div className="mz-container">
-          <div className="grid grid-cols-1 overflow-hidden lg:grid-cols-12">
-            {/* Editorial Copy Side (never overlaps subjects' faces) */}
-            <div className="order-2 flex flex-col justify-between py-8 sm:py-10 lg:order-1 lg:col-span-5 lg:py-12 lg:pr-10">
-              <div>
-                <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#D8C5A3]">
-                  {banner.subtitle || 'Restrained. Architectural. Unhurried.'}
-                </span>
+      <section className="w-full border-t border-[#E8E3DC] bg-white py-8 text-[#171717] sm:py-14">
+        <div className="mz-container grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-[#F3EFE8] lg:order-2">
+            <BannerImage banner={banner} className="object-top" />
+          </div>
 
-                <h2 className="mt-5 font-display text-3xl font-semibold tracking-[0.22em] text-white sm:text-4xl lg:text-[42px]">
-                  {resolvedBrandHeading}
-                </h2>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8C7258]">
+              {banner.subtitle || 'Restrained. Architectural. Unhurried.'}
+            </p>
+            <h2 className="mt-3 break-words font-display text-4xl font-semibold tracking-[0.08em] sm:text-5xl">
+              {heading}
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#77736D] sm:text-base">
+              {banner.description ||
+                'Contemporary silhouettes shaped around clean proportion, dense textiles, and a calm neutral palette.'}
+            </p>
 
-                <p className="mt-3 max-w-md text-xs leading-relaxed text-white/75 sm:text-sm">
-                  {banner.description ||
-                    'Contemporary silhouettes shaped around clean proportion, dense textiles, and a calm neutral palette.'}
-                </p>
-              </div>
-
-              <div className="mt-8 space-y-5 border-t border-white/12 pt-5">
-                <div className="grid grid-cols-2 gap-4 text-[11px]">
-                  <div>
-                    <p className="font-medium text-white">Studio Tailored</p>
-                    <p className="mt-0.5 text-white/60">Heavyweight fabrics</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-white">Nationwide COD</p>
-                    <p className="mt-0.5 text-white/60">Verified dispatch</p>
-                  </div>
+            <dl className="mt-6 grid max-w-md grid-cols-2 gap-3">
+              {[
+                ['Studio Tailored', 'Heavyweight fabrics'],
+                ['Nationwide COD', 'Verified dispatch'],
+              ].map(([title, text]) => (
+                <div key={title} className="rounded-2xl bg-[#F6F2EB] p-4">
+                  <dt className="text-sm font-semibold">{title}</dt>
+                  <dd className="mt-1 text-xs text-[#77736D]">{text}</dd>
                 </div>
+              ))}
+            </dl>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  {banner.buttonText && (
-                    <Link
-                      to={previewMode ? '#' : getSafeLink(banner.buttonLink)}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-[#D8C5A3] px-6 text-xs font-semibold tracking-wide text-[#171717] transition-colors hover:bg-white"
-                    >
-                      <span>{banner.buttonText}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  )}
-                  <Link
-                    to={previewMode ? '#' : getSafeLink(banner.secondaryButtonLink || '/shop')}
-                    className="inline-flex h-11 items-center rounded-full border border-white/25 px-5 text-xs font-medium text-white transition-colors hover:border-white hover:bg-white hover:text-[#171717]"
-                  >
-                    {banner.secondaryButtonText || 'Shop All Pieces'}
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Clean Unobstructed Campaign Photography */}
-            <div className="relative order-1 min-h-[240px] overflow-hidden bg-[#242422] sm:min-h-[320px] lg:order-2 lg:col-span-7 lg:min-h-[410px]">
-              <picture className="absolute inset-0 block h-full w-full">
-                {banner.mobileImage && (
-                  <source media="(max-width: 767px)" srcSet={banner.mobileImage} />
-                )}
-                <img
-                  src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.brandBanner}
-                  alt={banner.heading || banner.name}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (img.dataset.fallbackApplied) return;
-                    img.dataset.fallbackApplied = '1';
-                    img.src = STUDIO_ASSETS.brandBanner;
-                  }}
-                  className="h-full w-full object-cover object-top"
-                />
-              </picture>
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#171717] via-transparent to-transparent lg:bg-gradient-to-r lg:from-[#171717] lg:via-[#171717]/20 lg:to-transparent"
-                aria-hidden="true"
-              />
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              {banner.buttonText && (
+                <Link to={href(banner.buttonLink)} className={cn(BUTTON, 'border-[#171717] bg-[#171717] text-white hover:bg-[#3A3733]')}>
+                  {banner.buttonText}
+                  <ArrowRight className={ARROW} />
+                </Link>
+              )}
+              <Link to={href(banner.secondaryButtonLink || '/shop')} className={cn(BUTTON, 'border-[#D9D5CE] hover:bg-[#F6F2EB]')}>
+                {banner.secondaryButtonText || 'Shop All Pieces'}
+              </Link>
             </div>
           </div>
         </div>
@@ -131,63 +127,34 @@ export function BannerBlock({
   return (
     <section
       className={cn(
-        'relative w-full overflow-hidden bg-[#E8E3DC]',
-        previewMode
-          ? isHero
-            ? 'min-h-[360px]'
-            : isBrandFooter
-            ? 'min-h-[320px]'
-            : 'min-h-[280px]'
-          : HEIGHT_CLASSES[variant]
+        'relative flex w-full flex-col overflow-hidden bg-[#F3EFE8]',
+        previewMode ? (isHero ? 'min-h-[360px]' : 'min-h-[280px]') : HEIGHT_CLASSES[variant]
       )}
     >
-      {/* Desktop & mobile responsive photography */}
-      <picture className="absolute inset-0 block h-full w-full">
-        {banner.mobileImage && (
-          <source media="(max-width: 767px)" srcSet={banner.mobileImage} />
-        )}
-        <img
-          src={banner.desktopImage || banner.mobileImage || STUDIO_ASSETS.brandBanner}
-          alt={banner.heading || banner.name}
-          loading={isHero ? 'eager' : 'lazy'}
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            const img = e.currentTarget;
-            if (img.dataset.fallbackApplied) return;
-            img.dataset.fallbackApplied = '1';
-            img.src = STUDIO_ASSETS.brandBanner;
-          }}
-          className={cn(
-            'h-full w-full object-cover',
-            posClass
-          )}
-        />
-      </picture>
+      <BannerImage banner={banner} eager={isHero} className={getImagePositionClass(banner.imagePosition)} />
 
-      {/* Measured contrast scrim */}
-      <div className={cn('absolute inset-0', overlayClass)} aria-hidden="true" />
-      {/* Extra soft bottom legibility scrim on mobile for hero dark-text banners */}
-      {isDarkText && (
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-white/85 via-white/30 to-transparent md:hidden"
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Content */}
+      <div className={cn('absolute inset-0', getOverlayClass(banner.overlayStrength, theme))} aria-hidden="true" />
+      {/* Keeps text readable on small screens */}
       <div
         className={cn(
-          'mz-container relative z-10 flex h-full flex-col py-10 md:py-14 lg:py-16',
-          isBrandFooter ? 'justify-center' : 'justify-end md:justify-center',
+          'absolute inset-0 bg-gradient-to-t to-transparent md:hidden',
+          isDarkText ? 'from-white/90 via-white/40' : 'from-black/70 via-black/20'
+        )}
+        aria-hidden="true"
+      />
+
+      <div
+        className={cn(
+          'mz-container relative z-10 flex flex-1 flex-col justify-end py-8 md:justify-center md:py-14',
           align.wrapper
         )}
       >
-        <div className={cn('max-w-xl', isBrandFooter && 'max-w-2xl', align.content)}>
+        <div className={cn('max-w-xl', align.content)}>
           {banner.subtitle && (
             <p
               className={cn(
-                'text-xs font-medium tracking-[0.14em]',
-                isDarkText ? 'text-[#8C7258]' : 'text-white/85'
+                'text-xs font-semibold uppercase tracking-[0.18em]',
+                isDarkText ? 'text-[#6F5940]' : 'text-white/85'
               )}
             >
               {banner.subtitle}
@@ -195,43 +162,28 @@ export function BannerBlock({
           )}
 
           {banner.heading && (
-            isHero ? (
-              <h1
-                className={cn(
-                  'mt-3 font-display font-medium leading-[1.06] tracking-[-0.02em]',
-                  previewMode
-                    ? 'text-3xl'
-                    : 'text-[clamp(2.25rem,4.4vw,3.75rem)]',
-                  isDarkText ? 'text-[#171717]' : 'text-white'
-                )}
-              >
-                {banner.heading}
-              </h1>
-            ) : (
-              <h2
-                className={cn(
-                  'mt-2.5 font-display font-medium leading-[1.08]',
-                  isBrandFooter
-                    ? previewMode
-                      ? 'text-3xl tracking-[0.14em] sm:text-4xl sm:tracking-[0.22em]'
-                      : 'text-[clamp(1.75rem,5.5vw,4.5rem)] tracking-[0.12em] sm:tracking-[0.22em]'
+            <Heading
+              className={cn(
+                'mt-3 text-balance font-display font-semibold leading-[1.05] tracking-tight',
+                previewMode
+                  ? 'text-3xl'
+                  : isHero
+                    ? 'text-[clamp(2.5rem,6vw,4.75rem)]'
                     : variant === 'page_header'
-                    ? 'text-2xl sm:text-3xl md:text-4xl tracking-[-0.02em]'
-                    : 'text-2xl sm:text-3xl md:text-[clamp(2rem,3.6vw,3.25rem)] tracking-[-0.02em]',
-                  isDarkText ? 'text-[#171717]' : 'text-white'
-                )}
-              >
-                {banner.heading}
-              </h2>
-            )
+                      ? 'text-3xl md:text-5xl'
+                      : 'text-[clamp(2rem,4vw,3.5rem)]',
+                isDarkText ? 'text-[#171717]' : 'text-white'
+              )}
+            >
+              {banner.heading}
+            </Heading>
           )}
 
           {banner.description && (
             <p
               className={cn(
-                'mt-3.5 text-sm leading-relaxed md:text-[15px]',
+                'mt-4 max-w-md text-sm leading-relaxed md:text-base',
                 banner.textAlignment === 'center' && 'mx-auto',
-                'max-w-md',
                 isDarkText ? 'text-[#2B2B29]' : 'text-white/90'
               )}
             >
@@ -240,28 +192,29 @@ export function BannerBlock({
           )}
 
           {(banner.buttonText || banner.secondaryButtonText) && (
-            <div className={cn('mt-6 flex flex-wrap items-center gap-3', align.actions)}>
+            <div className={cn('mt-7 flex flex-wrap items-center gap-3', align.actions)}>
               {banner.buttonText && (
                 <Link
-                  to={previewMode ? '#' : getSafeLink(banner.buttonLink)}
+                  to={href(banner.buttonLink)}
                   className={cn(
-                    'inline-flex h-11 items-center justify-center rounded-full px-6 text-xs font-medium tracking-wide whitespace-nowrap shadow-xs transition-colors duration-150',
+                    BUTTON,
                     isDarkText
-                      ? 'bg-[#171717] text-white hover:bg-[#8C7258]'
-                      : 'bg-white text-[#171717] hover:bg-[#F6F2EB]'
+                      ? 'border-[#171717] bg-[#171717] text-white hover:bg-[#3A3733]'
+                      : 'border-white bg-white text-[#171717] hover:bg-[#F6F2EB]'
                   )}
                 >
                   {banner.buttonText}
+                  <ArrowRight className={ARROW} />
                 </Link>
               )}
               {banner.secondaryButtonText && (
                 <Link
-                  to={previewMode ? '#' : getSafeLink(banner.secondaryButtonLink)}
+                  to={href(banner.secondaryButtonLink)}
                   className={cn(
-                    'inline-flex h-11 items-center justify-center rounded-full border px-6 text-xs font-medium tracking-wide whitespace-nowrap transition-colors duration-150',
+                    BUTTON,
                     isDarkText
-                      ? 'border-[#171717] bg-white/75 text-[#171717] hover:bg-[#171717] hover:text-white'
-                      : 'border-white/80 bg-black/20 text-white backdrop-blur-sm hover:bg-white hover:text-[#171717]'
+                      ? 'border-[#171717] bg-white/70 text-[#171717] hover:bg-white'
+                      : 'border-white/80 text-white backdrop-blur-sm hover:bg-white hover:text-[#171717]'
                   )}
                 >
                   {banner.secondaryButtonText}

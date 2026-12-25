@@ -51,7 +51,7 @@ function isSimpleProduct(product: any) {
   return !Array.isArray(product.variants) || product.variants.length === 0;
 }
 
-function getAvailableStock(product: any, variant?: any) {
+export function getAvailableStock(product: any, variant?: any) {
   if (variant) return Math.max(0, Number(variant.stock ?? 0)); // reservedStock is not used as a reservation lifecycle; keep field for backward compat
   // Simple products: use a virtual "default" stock if present in variants-like field? fallback to Infinity when not modeled.
   if (product.inventoryStock != null) return Math.max(0, Number(product.inventoryStock || 0));
@@ -84,9 +84,8 @@ export async function addItem(opts: { userId?: string; cartToken?: string; produ
     variant = resolveVariant(product.variants as any[], { variantId: opts.variantId, color: opts.color, size: opts.size });
     if (!variant) throw new AppError(400, 'Please select a valid variant');
     if (variant.active === false) throw new AppError(400, 'Selected variant is unavailable');
-    const available = getAvailableStock(product, variant);
-    if (available < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
   }
+  if (getAvailableStock(product, variant) < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
 
   const keyMatch = (it: any) => String(it.product) === String(product._id)
     && String(it.variantId || '') === String(variant?._id || opts.variantId || '')
@@ -96,10 +95,7 @@ export async function addItem(opts: { userId?: string; cartToken?: string; produ
   const existing = cart.items.find(keyMatch);
   if (existing) {
     const next = existing.quantity + qty;
-    if (variant) {
-      const available = getAvailableStock(product, variant);
-      if (available < next) throw new AppError(400, 'Requested quantity exceeds available stock');
-    }
+    if (getAvailableStock(product, variant) < next) throw new AppError(400, 'Requested quantity exceeds available stock');
     existing.quantity = Math.min(20, next);
     existing.unitPriceSnapshot = computeUnitPrice(product, variant);
   } else {
@@ -126,10 +122,7 @@ export async function updateItem(opts: { userId?: string; cartToken?: string; it
   if (!product) { item.deleteOne(); await cart.save(); return getCart(opts); }
   const variant: any = resolveVariant(product.variants as any[], { variantId: item.variantId, color: item.color, size: item.size });
   if (!isSimpleProduct(product) && !variant) throw new AppError(400, 'Selected variant is unavailable');
-  if (variant) {
-    const available = getAvailableStock(product, variant);
-    if (available < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
-  }
+  if (getAvailableStock(product, variant) < qty) throw new AppError(400, 'Requested quantity exceeds available stock');
   item.quantity = Math.min(20, qty);
   item.unitPriceSnapshot = computeUnitPrice(product, variant);
   await cart.save();

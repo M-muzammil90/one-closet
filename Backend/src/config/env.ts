@@ -24,7 +24,7 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
-  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).default('ZAVRÉNO'),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).default('ZAVRENO'),
   EMAIL_FROM_ADDRESS: z.union([z.string().trim().email(), z.literal('')]).default(''),
   EMAIL_REPLY_TO: z.union([z.string().trim().email(), z.literal('')]).default(''),
   SUPPORT_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),

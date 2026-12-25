@@ -42,6 +42,12 @@ const SECTION_TEMPLATES: {
     defaults: { eyebrow: 'New Season', heading: 'Designed for everyday clarity', subheading: 'Contemporary streetwear silhouettes in crisp neutral tones.', buttonText: 'Shop Collection', buttonLink: '/shop', image: STUDIO_ASSETS.heroCampaign, textAlignment: 'left', textTheme: 'dark', overlayStrength: 30 },
   },
   {
+    type: 'trust_benefits',
+    label: 'Trust Benefits',
+    description: 'Dark assurance strip highlighting Cash on Delivery, 3-Day Size Exchange, and Fixed PKR 250 Delivery.',
+    defaults: {},
+  },
+  {
     type: 'men_women_split',
     label: 'Collections Slider',
     description: 'Interactive horizontal slider showcasing live visible Collections.',
@@ -346,6 +352,15 @@ export function AdminHomepageBuilderPage() {
 
                 {textInput('Section Label (Admin only)', 'label')}
 
+                {selected.type === 'trust_benefits' && (
+                  <div className={note}>
+                    <p>
+                      Displays the fixed trust benefits strip (Cash on Delivery, 3-Day Size Exchange, Fixed PKR 250 Delivery).
+                      Use the section list to reorder or toggle its visibility.
+                    </p>
+                  </div>
+                )}
+
                 {isBannerType && (
                   <div className={cn(block, 'space-y-4')}>
                     {selected.type === 'hero_banner' && (
@@ -440,7 +455,7 @@ export function AdminHomepageBuilderPage() {
                   </div>
                 )}
 
-                {!isBannerType && (
+                {!isBannerType && selected.type !== 'trust_benefits' && (
                   <div className={cn(block, 'grid grid-cols-1 gap-3 sm:grid-cols-2')}>
                     {textInput('Eyebrow', 'eyebrow')}
                     {textInput('Heading', 'heading')}

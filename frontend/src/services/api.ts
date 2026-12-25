@@ -3,7 +3,9 @@ import axios from 'axios';
 function resolveApiBase(): string {
   let raw = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
   const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-  const isZavrenoProductionSite = hostname === 'zavrenowears.com' || hostname === 'www.zavrenowears.com';
+  const isZavrenoProductionSite = hostname === 'zavrenowears.com'
+    || hostname === 'www.zavrenowears.com'
+    || hostname.endsWith('.vercel.app');
 
   // Keep browser auth cookies first-party on the production storefront. Vercel
   // proxies /api through the frontend domain to the backend deployment.
@@ -30,7 +32,7 @@ function resolveApiBase(): string {
   return import.meta.env.DEV ? 'http://localhost:5000/api/v1' : '/api/v1';
 }
 
-const API_BASE = resolveApiBase();
+export const API_BASE = resolveApiBase();
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -102,6 +104,21 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export function isServiceUnavailableError(err: any): boolean {
+  if (!err) return false;
+  if (err.code === 'ERR_CANCELED' || err.name === 'CanceledError' || err.name === 'AbortError') {
+    return false;
+  }
+  // The response interceptor raises this when a proxy/HTML fallback replaces JSON.
+  if (err.message === 'Invalid JSON response from server.') return true;
+  const status = err?.response?.status;
+  if (typeof status === 'number') {
+    return status === 408 || status === 500 || status === 502 || status === 503 || status === 504;
+  }
+  // No HTTP response: network down, connection refused, or request timeout.
+  return true;
+}
 
 export function isRetryableError(err: any): boolean {
   if (!err) return false;

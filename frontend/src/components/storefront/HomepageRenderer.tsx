@@ -9,6 +9,7 @@ import { cn, formatShortDate, getSafeLink } from '../../utils/format';
 import { BrandImage } from '../common/BrandImage';
 import { EmptyState, SectionError } from '../common/RecoveryUI';
 import { PageLoader } from '../common/ZevranoLoader';
+
 import {
   BannerSkeleton,
   CategoryGridSkeleton,
@@ -21,9 +22,10 @@ import { CollectionSlider } from './CollectionSlider';
 import { HeroSlider } from './HeroSlider';
 import { ProductCard } from './ProductCard';
 import { ReviewSlider } from './ReviewSlider';
-
+import TrustBenefits from './TrustBenefits';
 const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
   { id: 'layer-a-hero', type: 'hero_banner', label: 'Hero Banner', visible: true, order: 1 },
+  { id: 'layer-a-trust-benefits', type: 'trust_benefits', label: 'Trust Benefits', visible: true, order: 2 },
   {
     id: 'layer-a-cats',
     type: 'shop_by_category',
@@ -33,7 +35,7 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonText: 'Browse all',
     buttonLink: '/shop',
     visible: true,
-    order: 2,
+    order: 3,
   },
   {
     id: 'layer-a-collections',
@@ -44,7 +46,7 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonText: 'All collections',
     buttonLink: '/collections',
     visible: true,
-    order: 3,
+    order: 4,
   },
   {
     id: 'layer-a-new',
@@ -56,7 +58,22 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonLink: '/shop?sort=newest',
     maxItems: 4,
     visible: true,
-    order: 4,
+    order: 5,
+  },
+  {
+    id: 'layer-a-brand-story',
+    type: 'brand_story',
+    label: 'Brand Story',
+    eyebrow: 'The ZAVRÉNO Standard',
+    heading: 'Designed with restraint. Built to last.',
+    subheading: 'A quieter approach to modern clothing.',
+    body: 'Every ZAVRÉNO silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.',
+    buttonText: 'Our Story',
+    buttonLink: '/about',
+    image: STUDIO_ASSETS.womenEditorial,
+    secondaryImage: STUDIO_ASSETS.shirtTrousers,
+    visible: true,
+    order: 6,
   },
   {
     id: 'layer-a-featured',
@@ -68,20 +85,7 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonLink: '/shop?sort=featured',
     maxItems: 4,
     visible: true,
-    order: 5,
-  },
-  {
-    id: 'layer-a-editorial',
-    type: 'editorial_banner',
-    label: 'Editorial Banner',
-    eyebrow: 'ZAVRENO Studio',
-    heading: 'Restrained. Architectural. Unhurried.',
-    subheading: 'Daily uniform pieces shaped around calm proportion and heavyweight fabric construction.',
-    buttonText: 'Explore Studio',
-    buttonLink: '/about',
-    image: STUDIO_ASSETS.womenEditorial,
-    visible: true,
-    order: 6,
+    order: 7,
   },
   {
     id: 'layer-a-promo',
@@ -97,19 +101,20 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     image: STUDIO_ASSETS.hoodieOlive,
     secondaryImage: STUDIO_ASSETS.menEditorial,
     visible: true,
-    order: 7,
+    order: 8,
   },
   {
-    id: 'layer-a-brand-story',
-    type: 'brand_story',
-    label: 'Brand Story',
-    eyebrow: 'THE ZAVRÉNO STANDARD',
-    heading: '',
-    body: 'Every ZAVRANO silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.',
-    buttonText: 'Our Story',
+    id: 'layer-a-editorial',
+    type: 'editorial_banner',
+    label: 'Editorial Banner',
+    eyebrow: 'ZAVRENO Studio',
+    heading: 'Restrained. Architectural. Unhurried.',
+    subheading: 'Daily uniform pieces shaped around calm proportion and heavyweight fabric construction.',
+    buttonText: 'Explore Studio',
     buttonLink: '/about',
+    image: STUDIO_ASSETS.womenEditorial,
     visible: true,
-    order: 8,
+    order: 9,
   },
   {
     id: 'layer-a-reviews',
@@ -122,7 +127,7 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonLink: '/shop',
     maxItems: 6,
     visible: true,
-    order: 9,
+    order: 10,
   },
   {
     id: 'layer-a-footer-banner',
@@ -135,7 +140,7 @@ const STATIC_HOMEPAGE_LAYOUT: HomepageSection[] = [
     buttonLink: '/collections',
     image: STUDIO_ASSETS.brandBanner,
     visible: true,
-    order: 10,
+    order: 11,
   },
 ];
 
@@ -245,8 +250,21 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
     .sort((a, b) => a.displayOrder - b.displayOrder);
 
   // Layer A fallback: never collapse the storefront homepage when backend/sections are loading or offline
-  const sourceSections =
+  const baseSections =
     customSections ?? (storeSections.length > 0 ? storeSections : STATIC_HOMEPAGE_LAYOUT);
+  // Ensure the trust strip is always present, even on stores with previously saved CMS sections
+  const sourceSections = baseSections.some((s) => s.type === 'trust_benefits')
+    ? baseSections
+    : [
+        ...baseSections,
+        {
+          id: 'fallback-trust-benefits',
+          type: 'trust_benefits' as const,
+          label: 'Trust Benefits',
+          visible: true,
+          order: 1.5,
+        },
+      ];
 
   const orderedSections = [...sourceSections]
     .filter((s) => s.visible)
@@ -363,6 +381,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
               />
             );
           }
+
 
           case 'men_women_split': {
             const visibleCols = collections.filter((c) => c.visible);
@@ -560,7 +579,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
               </section>
             );
           }
-
+          
           case 'featured_products': {
             const limit = section.maxItems ?? 4;
             const baseFeatured =
@@ -673,7 +692,7 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
               </section>
             );
           }
-
+            
           case 'editorial_banner': {
             const banner = resolveBanner(section, 'editorial_section') ?? {
               ...STATIC_FALLBACK_HERO,
@@ -703,28 +722,181 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
             );
           }
 
-        case 'brand_story': {
-          const storyImage =
-            section.image || fabricsBranding.image || STUDIO_ASSETS.womenEditorial;
+      
+case 'brand_story': {
+  const primaryImage =
+    section.image || fabricsBranding.image || STUDIO_ASSETS.womenEditorial;
 
-          return (
-            <section
-              key={section.id}
-              aria-label="Brand story"
-              className="group relative h-[clamp(240px,45vw,540px)] w-full overflow-hidden bg-[#e9e7df]"
-            >
+  const secondaryImage =
+    section.secondaryImage || STUDIO_ASSETS.shirtTrousers;
+
+  const eyebrow = section.eyebrow || 'The ZAVRENO Standard';
+  const heading = section.heading || 'Designed with restraint. Built to last.';
+  const subheading = section.subheading || 'A quieter approach to modern clothing.';
+
+  const body =
+    section.body ||
+    `Every ${brandName} silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.`;
+
+  const ctaText = section.buttonText || 'Our Story';
+  const ctaLink = section.buttonLink || '/about';
+
+  const pillars = [
+    {
+      number: '01',
+      title: 'Considered Fabrics',
+      text: 'Premium textiles selected for comfort and structure.',
+    },
+    {
+      number: '02',
+      title: 'Clean Proportion',
+      text: 'Refined silhouettes designed for everyday wear.',
+    },
+    {
+      number: '03',
+      title: 'Built to Last',
+      text: 'Timeless essentials made to go beyond seasons.',
+    },
+  ];
+
+  return (
+    <section
+      key={section.id}
+      aria-label="Brand story"
+      className="overflow-hidden border-y border-[#EAE7E1] bg-white"
+    >
+      <div className="mz-container py-9 sm:py-11 lg:py-14">
+
+        <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-12 xl:gap-16">
+
+          {/* IMAGE LAYOUT */}
+          <div className="relative mx-auto w-full max-w-[550px] lg:mx-0">
+
+            <div className="group relative aspect-[5/4.8] overflow-hidden bg-[#F3F0EB]">
+
               <BrandImage
-                src={storyImage}
+                src={primaryImage}
                 fallbackSrc={STUDIO_ASSETS.womenEditorial}
-                alt={brandName}
+                alt={`${brandName} brand story`}
                 preset="top"
-                loading="eager"
-                className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-[1400ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02] motion-reduce:transition-none"
+                loading="lazy"
+                className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.025] motion-reduce:transition-none"
               />
-            </section>
-          );
+
+              <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+
+              <div className="absolute left-5 top-5 flex items-center gap-2.5">
+           
+                <span className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white">
+                  {brandName} / COLLECTION
+                </span>
+              </div>
+
+              <div className="absolute bottom-5 left-5 sm:bottom-6 sm:left-6">
+                <p className="text-[9px] font-medium uppercase tracking-[0.2em] text-white/75">
+                  The Art of Dressing
+                </p>
+                <p className="mt-1.5 font-display text-xl font-medium text-white sm:text-2xl">
+                  Everyday, elevated.
+                </p>
+              </div>
+            </div>
+
+            {/* SECONDARY IMAGE */}
+            <div className="absolute -bottom-3 right-3 w-[29%] border-[4px] border-white bg-[#F3F0EB] shadow-[0_8px_25px_rgba(0,0,0,0.12)] sm:right-5 lg:-right-5 lg:bottom-5">
+
+              <div className="aspect-[4/5] overflow-hidden">
+                <BrandImage
+                  src={secondaryImage}
+                  fallbackSrc={STUDIO_ASSETS.shirtTrousers}
+                  alt={`${brandName} clothing detail`}
+                  preset="top"
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+
+            </div>
+          </div>
+
+          {/* BRAND CONTENT */}
+          <div className="min-w-0 lg:pl-1">
+
+            <div className="flex items-center gap-2.5">
+           
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#000000]">
+                {eyebrow}
+              </p>
+            </div>
+
+            <h2 className="mt-3 max-w-[520px] font-display text-3xl font-medium leading-[1.12] tracking-[-0.03em] text-[#060606] sm:text-[36px] lg:text-[39px] xl:text-[44px]">
+              {normalizeBrandCopy(heading)}
+            </h2>
+
+            <p className="mt-3 max-w-[450px] text-sm font-medium leading-6 text-[#343232] sm:text-[15px]">
+              {normalizeBrandCopy(subheading)}
+            </p>
+
+            <p className="mt-3 max-w-[490px] text-[13px] leading-[1.8] text-[#070707] sm:text-sm">
+              {normalizeBrandCopy(body)}
+            </p>
+
+            {/* BRAND PILLARS */}
+            <div className="mt-6 border-y border-[#000000]">
+
+              {pillars.map((pillar, index) => (
+                <div
+                  key={pillar.title}
+                  className={`flex items-start gap-3 py-3 ${
+                    index !== pillars.length - 1
+                      ? 'border-b border-[#000000]'
+                      : ''
+                  }`}
+                >
+                  <span className="pt-0.5 text-[11px] font-semibold tabular-nums text-[#000000]">
+                    {pillar.number}
+                  </span>
+
+                  <div className="min-w-0">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#000000]">
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-[#272626]">
+                      {pillar.text}
+                    </p>
+                  </div>
+                </div>
+              ))}
+
+            </div>
+
+            {/* ACTION */}
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+
+              <Link
+                to={previewMode ? '#' : getSafeLink(ctaLink)}
+                className="group inline-flex h-11 items-center justify-center gap-3 bg-[#171717] px-6 text-[10px] font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-[#000000]"
+              >
+                {ctaText}
+
+                <ArrowRight
+                  size={15}
+                  strokeWidth={1.7}
+                  className="transition-transform duration-300 group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+  );
 }
 
+   case 'trust_benefits':
+            return <TrustBenefits key={section.id} />;
 
 
           case 'customer_reviews': {

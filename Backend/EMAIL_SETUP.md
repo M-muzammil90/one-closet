@@ -4,7 +4,7 @@
 
 The backend is a Node.js/Express TypeScript application deployed as a Vercel Function. `Backend/vercel.json` points at `Backend/api/index.mjs`, which imports the compiled Express app. MongoDB Atlas stores checkout intents and the email outbox. The frontend has its own Vercel deployment. Secrets belong in the **backend Vercel project** only.
 
-The code keeps a single email transport interface. `EMAIL_PROVIDER=resend` sends through Resend's HTTPS email API, including a stable idempotency key for queued order events. `EMAIL_PROVIDER=smtp` remains available for temporary Gmail SMTP or another SMTP relay. Set `EMAIL_FROM_NAME=ZAVRÉNO` for the visible sender label; it is also applied to legacy `EMAIL_FROM="Old Name <address>"` values. No provider account, domain or sender is verified by this repository.
+The code keeps a single email transport interface. `EMAIL_PROVIDER=resend` sends through Resend's HTTPS email API, including a stable idempotency key for queued order events. `EMAIL_PROVIDER=smtp` remains available for temporary Gmail SMTP or another SMTP relay. Set `EMAIL_FROM_NAME=ZAVRENO` for the visible sender label; it is also applied to legacy `EMAIL_FROM="Old Name <address>"` values. No provider account, domain or sender is verified by this repository.
 
 | Provider | Fit for this application | Trade-off |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Use backend-only variables. Do not prefix these with `VITE_`.
 ```dotenv
 EMAIL_PROVIDER=resend
 EMAIL_API_KEY=<sending-only Resend key>
-EMAIL_FROM_NAME=ZAVRÉNO
+EMAIL_FROM_NAME=ZAVRENO
 EMAIL_FROM_ADDRESS=<verified address from your owned domain>
 EMAIL_REPLY_TO=<monitored support address>
 SUPPORT_EMAIL=<monitored support address>
@@ -73,7 +73,9 @@ Registration and checkout OTPs are generated with a cryptographic random source,
 
 Checkout OTP send uses an atomic short-lived send lock. It does not consume the previous valid challenge until the provider accepts the new message. If delivery fails, only the new challenge is removed and the send lock is released.
 
-Order creation and notification are separate. A unique Mongo outbox event is written alongside order creation in the transaction; email provider failure therefore cannot roll back a valid order. Outbox records contain the order reference, recipient, event kind, attempt state and non-sensitive delivery error code. Admin order-status changes immediately claim and dispatch their specific queued event, so they do not wait for a cron schedule. The scheduler drains other queued events and retries failures. Resends use stable event keys with the Resend API's idempotency header. Temporary failures use bounded backoff; permanent failure or six attempts moves an event to `failed`. `sent` means the provider accepted the request, not that the recipient inbox delivered it. If the provider accepts a message and the function fails before marking the row sent, a retry is possible. Resend idempotency suppresses duplicate API requests for its documented key window; SMTP cannot guarantee suppression after an ambiguous timeout. The Resend dashboard/webhooks remain the source for delivery, bounce and complaint events.
+Order creation and notification are separate. A unique Mongo outbox event is written alongside order creation in the transaction; email provider failure therefore cannot roll back a valid order. After commit, the customer confirmation and configured admin notification are attempted immediately. Admin order-status and explicitly confirmed COD payment events are also attempted immediately. Outbox records contain the order reference, recipient, event kind, attempt state and non-sensitive delivery error code. The scheduler retries pending failures. Resends use stable event keys with the Resend API's idempotency header. Temporary failures use bounded backoff; permanent failure or six attempts moves an event to `failed`. `sent` means the provider accepted the request, not that the recipient inbox delivered it. If the provider accepts a message and the function fails before marking the row sent, a retry is possible. Resend idempotency suppresses duplicate API requests for its documented key window; SMTP cannot guarantee suppression after an ambiguous timeout. The Resend dashboard/webhooks remain the source for delivery, bounce and complaint events.
+
+COD orders remain `pending` after delivery until an administrator explicitly confirms that cash was received. That action creates an idempotent payment confirmation email event. It does not represent an online payment gateway or refund integration.
 
 The backend exposes `GET /api/v1/internal/email-outbox` for Vercel Cron and `POST` for other schedulers, both protected by `Authorization: Bearer $CRON_SECRET`. Vercel Cron sends GET and supplies that authorization header when the production `CRON_SECRET` variable is configured. Each invocation processes one item to stay within the configured 30-second function limit. Cron delivery is best effort; monitor invocations and keep manual replay available.
 

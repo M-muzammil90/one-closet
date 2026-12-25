@@ -13,7 +13,7 @@ import { Media } from '../models/Media.js';
 import { EmailOutbox } from '../models/EmailOutbox.js';
 import { AppError } from '../utils/http.js';
 import { asObjectId, pagination } from '../utils/db.js';
-import { enqueueOrderStatus, processEmailOutboxEvent } from './emailOutbox.service.js';
+import { enqueueOrderStatus, enqueuePaymentConfirmation, processEmailOutboxEvent } from './emailOutbox.service.js';
 
 async function queueAndSendOrderStatus(order: any) {
   try {
@@ -21,6 +21,15 @@ async function queueAndSendOrderStatus(order: any) {
     await processEmailOutboxEvent(eventKey);
   } catch {
     console.error('[mail] order status notification could not be queued or sent');
+  }
+}
+
+async function queueAndSendPaymentConfirmation(order: any) {
+  try {
+    const eventKey = await enqueuePaymentConfirmation(order);
+    await processEmailOutboxEvent(eventKey);
+  } catch {
+    console.error('[mail] payment confirmation could not be queued or sent');
   }
 }
 
@@ -65,6 +74,21 @@ export async function adminGetOrder(id: string) {
   if (!item) throw new AppError(404, 'Order not found');
   return item;
 }
+export async function adminConfirmPaymentReceived(id: string) {
+  const order = await Order.findById(asObjectId(id));
+  if (!order) throw new AppError(404, 'Order not found');
+  if (order.orderStatus !== 'delivered') {
+    throw new AppError(409, 'Confirm payment only after the COD order is delivered.', 'PAYMENT_NOT_READY');
+  }
+  if (order.paymentStatus === 'paid') return order;
+  if (order.paymentMethod !== 'cod' || order.paymentStatus !== 'pending') {
+    throw new AppError(409, 'This order is not awaiting COD payment confirmation.', 'PAYMENT_NOT_PENDING');
+  }
+  order.paymentStatus = 'paid';
+  await order.save();
+  await queueAndSendPaymentConfirmation(order);
+  return order;
+}
 export async function adminUpdateOrderStatus(
   id: string,
   status: string,
@@ -87,7 +111,7 @@ export async function adminUpdateOrderStatus(
 
   // Restore stock once when transitioning into cancelled from a non-cancelled state (atomic claim prevents double-restoration under concurrency)
   if (status === 'cancelled' && prevStatus !== 'cancelled') {
-    const nextPaymentStatus = order.paymentStatus === 'paid' ? 'refunded' : 'failed';
+    const nextPaymentStatus = order.paymentStatus === 'paid' ? 'refunded' : order.paymentStatus;
     const noteText = `${options.note || ''} [stock-restored]`.trim();
     const claimed = await Order.findOneAndUpdate(
       { _id: order._id, orderStatus: { $nin: ['cancelled', 'delivered'] } },
@@ -153,7 +177,6 @@ export async function adminUpdateOrderStatus(
   order.orderStatus = status as any;
   if (options.courierName !== undefined) (order as any).courierName = String(options.courierName).trim();
   if (options.trackingNumber !== undefined) (order as any).trackingNumber = String(options.trackingNumber).trim();
-  if (status === 'delivered') order.paymentStatus = 'paid';
   order.statusHistory.push({ status, note: options.note || '', at: new Date() } as any);
   await order.save();
   await queueAndSendOrderStatus(order);
@@ -180,7 +203,7 @@ export async function adminDashboard() {
     Order.countDocuments({ orderStatus: { $in: ['order_placed','confirmed','processing','packed','shipped','out_for_delivery'] } }),
     Order.countDocuments({ orderStatus: 'delivered' }),
     Order.countDocuments({ orderStatus: 'cancelled' }),
-    Order.aggregate([{ $match: { orderStatus: { $ne: 'cancelled' } } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
+    Order.aggregate([{ $match: { paymentStatus: 'paid', orderStatus: { $ne: 'cancelled' } } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
     Product.countDocuments({ status: 'active' }),
     Product.aggregate([
       { $match: { status: { $ne: 'archived' } } },
@@ -198,7 +221,7 @@ export async function adminDashboard() {
     countCustomersIncludingGuestOrders(),
     Order.find().sort({ createdAt: -1 }).limit(8),
     Order.aggregate([
-      { $match: { createdAt: { $gte: new Date(Date.now() - 6*24*60*60*1000) }, orderStatus: { $ne: 'cancelled' } } },
+      { $match: { createdAt: { $gte: new Date(Date.now() - 6*24*60*60*1000) }, paymentStatus: 'paid', orderStatus: { $ne: 'cancelled' } } },
       { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, revenue: { $sum: '$total' }, orders: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]),

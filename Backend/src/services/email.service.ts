@@ -1,15 +1,37 @@
 import { sendMail } from '../config/mailer.js';
 import { env } from '../config/env.js';
-import { layout } from '../templates/email.js';
+import {
+  brandName,
+  ctaButton,
+  divider,
+  escapeHtml,
+  eyebrow,
+  heading,
+  keyFigure,
+  keyValueTable,
+  layout,
+  notice,
+  otpPanel,
+  panel,
+  paragraph,
+  plainTextFooter,
+  safeUrl,
+  storeBaseUrl,
+  subheading,
+  supportEmail,
+} from '../templates/email.js';
 
 /* ---------- Design helpers (email safe: inline styles + tables) ---------- */
 const TABLE = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
+const COLOR_INK = '#171717';
+const COLOR_BODY = '#3F3F3C';
+const COLOR_MUTED = '#77736D';
+const COLOR_BORDER = '#ECECE7';
 
-const esc = (v: string) =>
-  String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-const greet = (name: string) => `Hi ${esc(name || 'there')},`;
-const brand = () => env.EMAIL_FROM_NAME;
+const esc = (v: unknown) => escapeHtml(v);
+// Raw text: paragraph() performs HTML escaping so values are never double-escaped.
+const greet = (name: string) => `Hi ${name || 'there'},`;
+const brand = () => brandName();
 
 export type OrderEmailData = {
   orderNumber: string;
@@ -17,7 +39,7 @@ export type OrderEmailData = {
   email: string;
   phone: string;
   shippingAddress: { line1: string; line2?: string; city: string; state?: string; postalCode?: string; country?: string };
-  items: Array<{ title: string; color?: string; size?: string; quantity: number; unitPrice: number; lineTotal: number }>;
+  items: Array<{ title: string; image?: string; color?: string; size?: string; quantity: number; unitPrice: number; lineTotal: number }>;
   subtotal: number;
   discount: number;
   shippingFee: number;
@@ -38,79 +60,136 @@ function money(value: number) {
   return `PKR ${formatted}`;
 }
 
-function orderItemRows(order: OrderEmailData) {
+function trackingUrl() {
+  return env.APP_BASE_URL ? `${env.APP_BASE_URL.replace(/\/$/, '')}/track-order` : '';
+}
+
+function adminOrdersUrl() {
+  return `${storeBaseUrl()}/admin/orders`;
+}
+
+function signInUrl() {
+  return `${storeBaseUrl()}/login`;
+}
+
+function variantText(item: OrderEmailData['items'][number]) {
+  return [item.color, item.size].filter(Boolean).join(' / ');
+}
+
+function orderItemRows(order: OrderEmailData, withImages = false) {
   return order.items.map((item) => {
-    const variant = [item.color, item.size].filter((part): part is string => Boolean(part)).map(esc).join(' / ');
-    const detail = variant ? ` &middot; ${variant}` : '';
-    return `<tr><td style="padding:13px 0;border-bottom:1px solid #E8E3DC;font-size:13px;line-height:1.5;color:#171717;"><strong>${esc(item.title)}</strong><br/><span style="color:#77736D;">${item.quantity} &times; ${money(item.unitPrice)}${detail}</span></td><td align="right" valign="middle" style="padding:13px 0;border-bottom:1px solid #E8E3DC;font-size:13px;color:#171717;">${money(item.lineTotal)}</td></tr>`;
+    const variant = variantText(item);
+    const imageSrc = withImages ? safeUrl(item.image) : '';
+    const imageCell = imageSrc
+      ? `<td class="mz-product-cell" width="78" valign="top" style="padding:14px 14px 14px 0;width:78px;"><img class="mz-product-img" src="${imageSrc}" alt="${esc(item.title)}" width="64" height="80" border="0" style="display:block;width:64px;height:80px;object-fit:cover;background:#F3F1EC;border:1px solid #E8E8E5;" /></td>`
+      : '';
+    return `<tr>
+      ${imageCell}
+      <td class="mz-product-cell" style="padding:14px 0;border-bottom:1px solid ${COLOR_BORDER};font-size:14px;line-height:1.5;color:${COLOR_INK};">
+        <span style="font-family:Georgia,'Times New Roman',serif;font-size:15px;color:${COLOR_INK};">${esc(item.title)}</span><br/>
+        <span style="font-size:12px;color:${COLOR_MUTED};">${variant ? `${esc(variant)} &middot; ` : ''}${esc(item.quantity)} &times; ${money(item.unitPrice)}</span>
+      </td>
+      <td align="right" valign="top" style="padding:14px 0;border-bottom:1px solid ${COLOR_BORDER};font-size:14px;font-weight:600;color:${COLOR_INK};white-space:nowrap;">${money(item.lineTotal)}</td>
+    </tr>`;
   }).join('');
 }
 
 function orderTotals(order: OrderEmailData) {
-  return `<table ${TABLE} style="margin:15px 0 22px 0;">
-    <tr><td style="padding:5px 0;font-size:13px;color:#77736D;">Subtotal</td><td align="right" style="padding:5px 0;font-size:13px;color:#171717;">${money(order.subtotal)}</td></tr>
-    <tr><td style="padding:5px 0;font-size:13px;color:#77736D;">Discount</td><td align="right" style="padding:5px 0;font-size:13px;color:#171717;">&#8722;${money(order.discount)}</td></tr>
-    <tr><td style="padding:5px 0;font-size:13px;color:#77736D;">Shipping</td><td align="right" style="padding:5px 0;font-size:13px;color:#171717;">${money(order.shippingFee)}</td></tr>
-    <tr><td style="padding:12px 0 0;border-top:1px solid #E8E3DC;font-size:15px;font-weight:700;color:#171717;">Total</td><td align="right" style="padding:12px 0 0;border-top:1px solid #E8E3DC;font-size:15px;font-weight:700;color:#171717;">${money(order.total)}</td></tr>
+  const discount = Number(order.discount) || 0;
+  const discountRow = discount > 0
+    ? `<tr><td style="padding:6px 0;font-size:13px;color:${COLOR_MUTED};">Discount</td><td align="right" style="padding:6px 0;font-size:13px;color:${COLOR_INK};">&#8722;${money(discount)}</td></tr>`
+    : '';
+  return `<table ${TABLE} style="margin:16px 0 26px 0;">
+    <tr><td style="padding:6px 0;font-size:13px;color:${COLOR_MUTED};">Subtotal</td><td align="right" style="padding:6px 0;font-size:13px;color:${COLOR_INK};">${money(order.subtotal)}</td></tr>
+    ${discountRow}
+    <tr><td style="padding:6px 0;font-size:13px;color:${COLOR_MUTED};">Shipping</td><td align="right" style="padding:6px 0;font-size:13px;color:${COLOR_INK};">${money(order.shippingFee)}</td></tr>
+    <tr><td style="padding:14px 0 0;border-top:1px solid ${COLOR_INK};font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:600;color:${COLOR_INK};">Total</td><td align="right" style="padding:14px 0 0;border-top:1px solid ${COLOR_INK};font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:600;color:${COLOR_INK};">${money(order.total)}</td></tr>
   </table>`;
 }
 
-function shippingAddress(order: OrderEmailData) {
+function addressLines(order: OrderEmailData) {
   const address = order.shippingAddress;
-  return [address.line1, address.line2, address.city, address.state, address.postalCode, address.country].filter((part): part is string => Boolean(part)).map(esc).join('<br/>');
+  return [address.line1, address.line2, address.city, address.state, address.postalCode, address.country]
+    .filter((part): part is string => Boolean(part));
 }
 
-const header = (icon: string, title: string, intro: string) => `
-  <div style="text-align:center;padding:8px 0 24px 0;">
-    <div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:26px;background:#f2f2f0;font-size:22px;color:#262626;">${icon}</div>
-    <h1 style="margin:18px 0 10px 0;font-size:24px;line-height:1.3;font-weight:600;color:#262626;">${title}</h1>
-    <p style="margin:0;font-size:14px;line-height:1.7;color:#525252;">${intro}</p>
-  </div>`;
+function shippingAddressHtml(order: OrderEmailData) {
+  return addressLines(order).map(esc).join('<br/>');
+}
 
-const panel = (content: string) => `
-  <table ${TABLE} style="background:#f7f7f5;border-radius:10px;margin:0 0 20px 0;">
-    <tr><td align="center" style="padding:20px 18px;">${content}</td></tr>
-  </table>`;
-
-const note = (content: string) => `
-  <p style="margin:0;padding-top:18px;border-top:1px solid #e8e8e5;font-size:12px;line-height:1.7;color:#8a8a8a;text-align:center;">${content}</p>`;
-
-const otpBody = (icon: string, title: string, intro: string, otp: string, minutes: number, footnote: string) =>
-  header(icon, title, intro) +
-  panel(`
-    <div style="font-size:12px;color:#8a8a8a;">Your verification code</div>
-    <div style="margin:8px 0;font-family:'Courier New',monospace;font-size:34px;font-weight:700;letter-spacing:8px;color:#171717;">${esc(otp)}</div>
-    <div style="font-size:12px;color:#737373;">Expires in ${minutes} minutes</div>
-  `) +
-  note(footnote);
+function trackingPanel(order: OrderEmailData) {
+  const url = trackingUrl();
+  if (!url || !order.trackingNumber) return '';
+  const rows: Array<{ label: string; value: string }> = [
+    { label: 'Tracking number', value: esc(order.trackingNumber) },
+  ];
+  if (order.courierName) rows.unshift({ label: 'Courier', value: esc(order.courierName) });
+  return panel(
+    eyebrow('Shipment tracking') +
+    keyValueTable(rows) +
+    ctaButton(url, 'Track your order')
+  );
+}
 
 /* ---------- Emails ---------- */
 export async function sendRegistrationOtpEmail(to: string, name: string, otp: string, idempotencyKey?: string) {
+  const minutes = 10;
   return sendMail({
     to,
     subject: `Verify your ${brand()} account`,
-    html: layout('Verify your email', otpBody(
-      '&#9993;',
+    html: layout(
       'Verify your email',
-      `${greet(name)} use the code below to verify your ${esc(brand())} account.`,
-      otp,
-      10,
-      `If you did not create a ${brand()} account, you can ignore this email.`
-    )),
-    text: `Your ${brand()} account verification code is ${otp}. It expires in 10 minutes.`,
+      eyebrow('ZAVRENO · Email verification') +
+      heading('Verify your email') +
+      paragraph(`${greet(name)} use the code below to verify your ${esc(brand())} account.`) +
+      otpPanel(otp, minutes) +
+      paragraph(`This code expires in ${minutes} minutes.`, { muted: true }) +
+      notice('If you did not create an account, you can safely ignore this email. Do not share this code with anyone.'),
+      `Your ${brand()} verification code expires in ${minutes} minutes.`
+    ),
+    text: `Hi ${name || 'there'},\n\nUse the code below to verify your ${brand()} account.\n\nVerification code: ${otp}\nExpires in ${minutes} minutes.\n\nDo not share this code with anyone. If you did not create an account, you can ignore this email.\n\n${plainTextFooter()}`,
+    idempotencyKey,
+  });
+}
+
+export async function sendCheckoutOtpEmail(to: string, otp: string, idempotencyKey?: string) {
+  const minutes = 5;
+  return sendMail({
+    to,
+    subject: `Verify your ${brand()} order`,
+    html: layout(
+      'Verify your order',
+      eyebrow('ZAVRENO · Checkout verification') +
+      heading('Verify your order') +
+      paragraph(`Use the code below to confirm your ${esc(brand())} checkout. Your order will be placed automatically after successful verification.`) +
+      otpPanel(otp, minutes, 'Your order verification code') +
+      paragraph(`This code expires in ${minutes} minutes.`, { muted: true }) +
+      notice(`Do not share this code. ${brand()} will never ask for it by phone or message.`),
+      `Your ${brand()} order verification code expires in ${minutes} minutes.`
+    ),
+    text: `Your ${brand()} order verification code is ${otp}. It expires in ${minutes} minutes. Do not share this code.\n\nYour order will be placed automatically after successful verification.\n\n${plainTextFooter()}`,
     idempotencyKey,
   });
 }
 
 export async function sendWelcomeEmail(to: string, name: string) {
+  const url = signInUrl();
   return sendMail({
     to,
     subject: `Welcome to ${brand()}`,
-    html: layout(`Welcome to ${brand()}`,
-      header('&#9733;', `Welcome to ${esc(brand())}`, `${greet(name)} your ${esc(brand())} account has been verified successfully.`) +
-      panel(`<div style="font-size:14px;line-height:1.7;color:#404040;">You can now sign in, save your wishlist, and place orders with verified checkout.</div>`)
+    html: layout(
+      `Welcome to ${brand()}`,
+      eyebrow('ZAVRENO · Verified account') +
+      heading(`Welcome to ${esc(brand())}`) +
+      paragraph(`${greet(name)} your email has been verified successfully and your account is ready.`) +
+      panel(
+        paragraph('Sign in to save your wishlist, follow your orders and shop the latest ZAVRENO collection with verified checkout.')
+      ) +
+      ctaButton(url, 'Sign in to ZAVRENO') +
+      notice('You are receiving this message because your email address was verified on ZAVRENO.'),
+      `Welcome to ${brand()}. Your email is verified and your account is ready.`
     ),
-    text: `Welcome to ${brand()}, ${name}. Your account is verified and ready to use.`,
+    text: `Welcome to ${brand()}, ${name || 'there'}. Your email is verified and your account is ready to use.\n\nSign in: ${url}\n\n${plainTextFooter()}`,
   });
 }
 
@@ -118,17 +197,21 @@ export async function sendPasswordResetEmail(to: string, name: string, resetUrl:
   return sendMail({
     to,
     subject: `Reset your ${brand()} password`,
-    html: layout('Reset your password',
-      header('&#128274;', 'Reset your password', `${greet(name)} we received a request to reset your ${esc(brand())} password.`) +
-      `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 14px auto;">
-        <tr><td style="background:#262626;border-radius:8px;">
-          <a href="${esc(resetUrl)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;">Reset your password</a>
-        </td></tr>
-      </table>
-      <p style="margin:0 0 20px 0;font-size:12px;line-height:1.7;color:#737373;text-align:center;">This link expires in 30 minutes and can be used once.<br/>Button not working? Copy this link:<br/><span style="word-break:break-all;">${esc(resetUrl)}</span></p>` +
-      note('If you did not request this, you can ignore this email.')
+    html: layout(
+      'Reset your password',
+      eyebrow('ZAVRENO · Account security') +
+      heading('Reset your password') +
+      paragraph(`${greet(name)} we received a request to reset your ${esc(brand())} password.`) +
+      paragraph('Select the button below to choose a new password.', { muted: true }) +
+      ctaButton(resetUrl, 'Reset your password') +
+      paragraph('This link expires in 30 minutes and can be used once.', { align: 'center', muted: true }) +
+      (safeUrl(resetUrl)
+        ? `<p style="margin:0 0 18px 0;font-size:11px;line-height:1.7;color:${COLOR_MUTED};text-align:center;">Button not working? Copy this link:<br/><span style="word-break:break-all;">${esc(resetUrl)}</span></p>`
+        : '') +
+      notice('If you did not request a password reset, you can ignore this email.'),
+      `Reset your ${brand()} password using the secure link in this email.`
     ),
-    text: `Reset your ${brand()} password: ${resetUrl} (expires in 30 minutes)`,
+    text: `Hi ${name || 'there'},\n\nReset your ${brand()} password: ${resetUrl}\n\nThis link expires in 30 minutes and can be used once. If you did not request this, you can ignore this email.\n\n${plainTextFooter()}`,
     idempotencyKey,
   });
 }
@@ -137,68 +220,107 @@ export async function sendPasswordResetConfirmation(to: string, name: string) {
   return sendMail({
     to,
     subject: `Your ${brand()} password was changed`,
-    html: layout('Password changed',
-      header('&#10003;', 'Password changed', `${greet(name)} your ${esc(brand())} password was changed successfully.`) +
-      panel(`<div style="font-size:14px;line-height:1.7;color:#404040;">If this was not you, reset your password immediately and contact support.</div>`)
+    html: layout(
+      'Password changed',
+      eyebrow('ZAVRENO · Account security') +
+      heading('Password changed') +
+      paragraph(`${greet(name)} your ${esc(brand())} password was changed successfully.`) +
+      panel(paragraph('If this was not you, reset your password immediately and contact support.')) +
+      ctaButton(signInUrl(), 'Sign in to your account') +
+      notice('For your security, no password is shown in this message.'),
+      `Your ${brand()} password was changed successfully.`
     ),
-    text: `Hi ${name || 'there'}, your ${brand()} password was changed. If this was not you, contact support immediately.`,
-  });
-}
-
-export async function sendCheckoutOtpEmail(to: string, otp: string, idempotencyKey?: string) {
-  return sendMail({
-    to,
-    subject: `Verify your ${brand()} order`,
-    html: layout('Verify your order', otpBody(
-      '&#128722;',
-      'Verify your order',
-      `Use the code below to confirm your ${brand()} checkout. Your order will be placed automatically after successful verification.`,
-      otp,
-      5,
-      `Do not share this code. ${brand()} will never ask for it by phone or message.`
-    )),
-    text: `Your ${brand()} order verification code is ${otp}. It expires in 5 minutes. Do not share this code.`,
-    idempotencyKey,
+    text: `Hi ${name || 'there'}, your ${brand()} password was changed. If this was not you, reset your password immediately and contact support.\n\n${plainTextFooter()}`,
   });
 }
 
 export async function sendOrderConfirmationEmail(order: OrderEmailData, idempotencyKey?: string) {
-  const addressText = [order.shippingAddress.line1, order.shippingAddress.line2, order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.postalCode, order.shippingAddress.country].filter(Boolean).join(', ');
-  const itemsText = order.items.map((item) => `- ${item.title}${item.color || item.size ? ` (${[item.color, item.size].filter(Boolean).join(' / ')})` : ''} x${item.quantity}: ${money(item.lineTotal)}`).join('\n');
+  const addressText = addressLines(order).join(', ');
+  const itemsText = order.items.map((item) => `- ${item.title}${variantText(item) ? ` (${variantText(item)})` : ''} x${item.quantity}: ${money(item.lineTotal)}`).join('\n');
   const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
+  const orderMeta = orderDate
+    ? [{ label: 'Order date', value: esc(orderDate) }]
+    : [{ label: 'Status', value: esc(order.orderStatus) }];
+
   return sendMail({
     to: order.email,
     subject: `${brand()} order confirmation ${order.orderNumber}`,
-    html: layout('Order confirmed',
-      header('&#10003;', 'Order confirmed', `${greet(order.customerName)} thank you. Your order has been received.`) +
-      `<table ${TABLE} style="margin:0 0 18px 0;background:#F3EFE8;"><tr><td style="padding:14px;font-size:13px;color:#77736D;">Order number<br/><strong style="display:inline-block;padding-top:4px;font-size:16px;color:#171717;">${esc(order.orderNumber)}</strong></td><td align="right" style="padding:14px;font-size:13px;color:#77736D;">${orderDate ? `Order date<br/><strong style="display:inline-block;padding-top:4px;color:#171717;">${esc(orderDate)}</strong>` : `Status<br/><strong style="display:inline-block;padding-top:4px;color:#171717;">${esc(order.orderStatus)}</strong>`}</td></tr></table>
-      <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:500;color:#171717;">Your items</h2>
-      <table ${TABLE}>${orderItemRows(order)}</table>${orderTotals(order)}
-      <table ${TABLE} style="margin:20px 0 0;background:#F3EFE8;"><tr><td style="padding:15px;font-size:13px;line-height:1.7;color:#171717;"><strong>Payment</strong><br/>${esc(order.paymentMethod)} | ${esc(order.paymentStatus)}<br/><br/><strong>Delivery address</strong><br/>${shippingAddress(order)}</td></tr></table>` +
-      note('We will send another update when your order status changes.')
+    html: layout(
+      'Order confirmed',
+      eyebrow('ZAVRENO · Order confirmation') +
+      heading('Your order is confirmed') +
+      paragraph(`${greet(order.customerName)} thank you for shopping with ${esc(brand())}. Your order has been received.`) +
+      panel(keyValueTable([{ label: 'Order number', value: esc(order.orderNumber) }, ...orderMeta])) +
+      subheading('Your items') +
+      `<table ${TABLE}>${orderItemRows(order, true)}</table>` +
+      orderTotals(order) +
+      divider() +
+      panel(
+        eyebrow('Order details') +
+        keyValueTable([
+          { label: 'Payment', value: `${esc(order.paymentMethod)} · ${esc(order.paymentStatus)}` },
+          { label: 'Delivery address', value: shippingAddressHtml(order) },
+        ])
+      ) +
+      trackingPanel(order) +
+      notice('We will send another update when your order status changes.'),
+      `${brand()} order confirmation ${order.orderNumber}.`
     ),
-    text: `Hi ${order.customerName || 'there'}, your order ${order.orderNumber} was confirmed${orderDate ? ` on ${orderDate}` : ''}.\n\n${itemsText}\n\nSubtotal: ${money(order.subtotal)}\nDiscount: ${money(order.discount)}\nShipping: ${money(order.shippingFee)}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod} (${order.paymentStatus})\nDelivery address: ${addressText}`,
+    text: `Hi ${order.customerName || 'there'},\n\nThank you for shopping with ${brand()}. Your order ${order.orderNumber} was confirmed${orderDate ? ` on ${orderDate}` : ''}.\n\nItems:\n${itemsText}\n\nSubtotal: ${money(order.subtotal)}\n${Number(order.discount) > 0 ? `Discount: ${money(order.discount)}\n` : ''}Shipping: ${money(order.shippingFee)}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod} (${order.paymentStatus})\nDelivery address: ${addressText}${order.trackingNumber ? `\nTracking: ${order.courierName ? `${order.courierName} - ` : ''}${order.trackingNumber}` : ''}${trackingUrl() && order.trackingNumber ? `\nTrack your order: ${trackingUrl()}` : ''}\n\nWe will send another update when your order status changes.\n\n${plainTextFooter()}`,
     idempotencyKey,
   });
 }
 
 export async function sendOrderStatusEmail(order: OrderEmailData, idempotencyKey?: string) {
   const statusLabel = order.orderStatus.replace(/_/g, ' ');
-  const trackingUrl = env.APP_BASE_URL ? `${env.APP_BASE_URL.replace(/\/$/, '')}/track-order` : '';
-  const trackingBlock = order.trackingNumber ? `<p style="font-size:13px;line-height:1.7;color:#77736D;">${order.courierName ? `${esc(order.courierName)} - ` : ''}Tracking number: <strong style="color:#171717;">${esc(order.trackingNumber)}</strong></p>` : '';
+  const url = trackingUrl();
+  const trackingRows: Array<{ label: string; value: string }> = [
+    { label: 'Order number', value: esc(order.orderNumber) },
+    { label: 'Current status', value: esc(statusLabel) },
+  ];
+  if (order.trackingNumber) {
+    if (order.courierName) trackingRows.push({ label: 'Courier', value: esc(order.courierName) });
+    trackingRows.push({ label: 'Tracking number', value: esc(order.trackingNumber) });
+  }
+
   return sendMail({
     to: order.email,
     subject: `${brand()} order update ${order.orderNumber}`,
-    html: layout('Order status update',
-      header('&#128230;', 'Order status update', `${greet(order.customerName)} there is an update on your order <strong>${esc(order.orderNumber)}</strong>.`) +
-      panel(`
-        <div style="font-size:12px;color:#8a8a8a;">Current status</div>
-        <div style="margin-top:6px;font-size:20px;font-weight:700;color:#262626;">${esc(statusLabel)}</div>
-      `) +
-      trackingBlock + (trackingUrl ? `<p style="margin:0 0 20px;text-align:center;"><a href="${esc(trackingUrl)}" style="display:inline-block;padding:13px 24px;background:#171717;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;">Track your order</a></p>` : '') +
-      note('For help with this order, reply to this email or contact customer support.')
+    html: layout(
+      'Order status update',
+      eyebrow('ZAVRENO · Order update') +
+      heading('Your order status has changed') +
+      paragraph(`${greet(order.customerName)} there is an update on your order ${esc(order.orderNumber)}.`) +
+      keyFigure('Current status', statusLabel) +
+      panel(keyValueTable(trackingRows)) +
+      ctaButton(url, 'Track your order') +
+      notice('For help with this order, contact customer support.'),
+      `Order ${order.orderNumber} status: ${statusLabel}.`
     ),
-    text: `Hi ${order.customerName || 'there'}, order ${order.orderNumber} status: ${statusLabel}.${order.trackingNumber ? ` Tracking: ${order.trackingNumber}${order.courierName ? ` via ${order.courierName}` : ''}.` : ''}${trackingUrl ? ` Track it at ${trackingUrl}.` : ''}`,
+    text: `Hi ${order.customerName || 'there'},\n\nOrder ${order.orderNumber} status: ${statusLabel}.${order.trackingNumber ? ` Tracking: ${order.trackingNumber}${order.courierName ? ` via ${order.courierName}` : ''}.` : ''}${url ? ` Track it at ${url}.` : ''}\n\nFor help with this order, contact customer support.\n\n${plainTextFooter()}`,
+    idempotencyKey,
+  });
+}
+
+export async function sendPaymentConfirmationEmail(order: OrderEmailData, idempotencyKey?: string) {
+  return sendMail({
+    to: order.email,
+    subject: `${brand()} payment received for ${order.orderNumber}`,
+    html: layout(
+      'Payment received',
+      eyebrow('ZAVRENO · Payment confirmation') +
+      heading('Payment confirmed') +
+      paragraph(`${greet(order.customerName)} payment for order ${esc(order.orderNumber)} has been confirmed.`) +
+      keyFigure('Amount confirmed', money(order.total)) +
+      panel(keyValueTable([
+        { label: 'Order reference', value: esc(order.orderNumber) },
+        { label: 'Payment method', value: esc(order.paymentMethod) },
+        { label: 'Payment status', value: esc(order.paymentStatus) },
+      ])) +
+      notice('Thank you for shopping with ZAVRENO.'),
+      `Payment received for ${brand()} order ${order.orderNumber}.`
+    ),
+    text: `Hi ${order.customerName || 'there'}, payment of ${money(order.total)} for order ${order.orderNumber} has been confirmed.\nPayment method: ${order.paymentMethod}\nPayment status: ${order.paymentStatus}\n\nThank you for shopping with ${brand()}.\n\n${plainTextFooter()}`,
     idempotencyKey,
   });
 }
@@ -208,8 +330,28 @@ export async function sendAdminNewOrderEmail(to: string, order: OrderEmailData, 
   return sendMail({
     to,
     subject: `New ${brand()} order ${order.orderNumber}`,
-    html: layout('New order received', header('&#128722;', 'New order received', `Order <strong>${esc(order.orderNumber)}</strong> has been placed.`) + `<table ${TABLE}><tr><td style="padding:10px 0;font-size:13px;line-height:1.8;color:#171717;"><strong>Customer</strong>: ${esc(order.customerName)}<br/><strong>Email</strong>: ${esc(order.email)}<br/><strong>Phone</strong>: ${esc(order.phone)}<br/><strong>Total</strong>: ${money(order.total)}<br/><strong>Payment</strong>: ${esc(order.paymentMethod)} / ${esc(order.paymentStatus)}<br/><strong>Items</strong><br/>${orderItemRows(order)}</td></tr></table>`),
-    text: `New order ${order.orderNumber}\nCustomer: ${order.customerName}\nEmail: ${order.email}\nPhone: ${order.phone}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod}/${order.paymentStatus}\n${lines}`,
+    html: layout(
+      'New order received',
+      eyebrow('ZAVRENO · Admin notification') +
+      heading('New order received') +
+      paragraph(`Order ${esc(order.orderNumber)} has been placed.`) +
+      panel(keyValueTable([
+        { label: 'Order number', value: esc(order.orderNumber) },
+        { label: 'Customer', value: esc(order.customerName) },
+        { label: 'Email', value: esc(order.email) },
+        { label: 'Phone', value: esc(order.phone) },
+        { label: 'Total', value: money(order.total) },
+        { label: 'Payment', value: `${esc(order.paymentMethod)} · ${esc(order.paymentStatus)}` },
+        { label: 'Status', value: esc(order.orderStatus) },
+      ])) +
+      subheading('Order summary') +
+      `<table ${TABLE}>${orderItemRows(order, true)}</table>` +
+      orderTotals(order) +
+      panel(eyebrow('Delivery address') + `<div style="font-size:14px;line-height:1.75;color:${COLOR_BODY};">${shippingAddressHtml(order)}</div>`) +
+      ctaButton(adminOrdersUrl(), 'Open admin dashboard'),
+      `New ${brand()} order ${order.orderNumber}.`
+    ),
+    text: `New order ${order.orderNumber}\nCustomer: ${order.customerName}\nEmail: ${order.email}\nPhone: ${order.phone}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod}/${order.paymentStatus}\nStatus: ${order.orderStatus}\nDelivery address: ${addressLines(order).join(', ')}\n\nItems:\n${lines}\n\nAdmin dashboard: ${adminOrdersUrl()}\n\n${plainTextFooter()}`,
     idempotencyKey,
   });
 }

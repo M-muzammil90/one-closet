@@ -288,6 +288,7 @@ export function AdminOrderDetailPage() {
   const [order, setOrder] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [paymentUpdating, setPaymentUpdating] = useState(false);
   const [error, setError] = useState('');
   const [courierName, setCourierName] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
@@ -364,6 +365,19 @@ export function AdminOrderDetailPage() {
     }
   };
 
+  const handleConfirmPayment = async () => {
+    try {
+      setPaymentUpdating(true);
+      const updated = await adminApi.confirmOrderPayment(oid);
+      setOrder(updated);
+      pushToast(`COD payment for ${order.orderNumber} confirmed.`, 'olive');
+    } catch (e) {
+      pushToast(getErrorMessage(e, 'Could not confirm COD payment.'), 'error');
+    } finally {
+      setPaymentUpdating(false);
+    }
+  };
+
   const customerInitial = (order.customerName || 'C').trim().charAt(0).toUpperCase();
 
   return (
@@ -415,6 +429,26 @@ export function AdminOrderDetailPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6">
+            <div>
+              <h2 className="font-display text-base font-semibold text-black">Cash on Delivery Payment</h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                Payment status: <span className="font-semibold capitalize text-black">{order.paymentStatus || 'pending'}</span>
+                {currentStatus === 'delivered' && order.paymentStatus !== 'paid' && ' · Confirm only after cash collection is verified.'}
+              </p>
+            </div>
+            {currentStatus === 'delivered' && order.paymentStatus !== 'paid' && !isCancelled && (
+              <button
+                type="button"
+                disabled={paymentUpdating}
+                onClick={() => void handleConfirmPayment()}
+                className="inline-flex h-10 items-center justify-center rounded-full bg-black px-5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 disabled:opacity-50"
+              >
+                {paymentUpdating ? 'Confirming…' : 'Confirm cash received'}
+              </button>
+            )}
+          </section>
+
           {/* Items */}
           <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6">
             <div className="flex items-center justify-between">

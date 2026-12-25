@@ -9,6 +9,9 @@ export async function myOrderById(req: AuthedRequest, res: Response) { return ok
 export async function track(req: AuthedRequest, res: Response) { return ok(res, { item: await svc.trackOrder(String(req.query.orderNumber || ''), String(req.query.phone || '')) }); }
 export async function adminList(req: AuthedRequest, res: Response) { return ok(res, await svc.adminListOrders(req.query)); }
 export async function adminGet(req: AuthedRequest, res: Response) { return ok(res, { item: await svc.adminGetOrder(p(req.params.id)) }); }
+export async function adminConfirmPayment(req: AuthedRequest, res: Response) {
+  return ok(res, { item: await svc.adminConfirmPaymentReceived(p(req.params.id)) });
+}
 export async function adminUpdateStatus(req: AuthedRequest, res: Response) {
   return ok(res, {
     item: await svc.adminUpdateOrderStatus(p(req.params.id), req.body.status, {

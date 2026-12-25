@@ -103,9 +103,9 @@ function mapServerCart(cart: any): CartItem[] {
       colorHex: (p.colors || []).find((c: any) => c.name === (it.color || variant?.color))?.hex || '#999',
       size: it.size || variant?.size || '',
       sku: variant?.sku || p.sku || '',
-      price: Number(p.salePrice ?? p.price ?? it.unitPriceSnapshot ?? 0),
+      price: Number(it.unitPriceSnapshot ?? p.salePrice ?? p.price ?? 0),
       quantity: Number(it.quantity || 1),
-      maxStock: Number(variant?.stock ?? 99),
+      maxStock: Number(variant?.stock ?? p.inventoryStock ?? 99),
     } as CartItem;
   }).filter((it: CartItem) => it.productId);
 }

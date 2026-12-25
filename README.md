@@ -46,7 +46,7 @@ cd D:\MUZAVE\frontend; npm run lint; npm run build
 - **Required Environment Variables:**
   - `NODE_ENV=production`
   - `MONGODB_URI=mongodb+srv://...` (Atlas URI; database name is independent of the public brand)
-  - `FRONTEND_URL=https://YOUR-FRONTEND-DOMAIN.vercel.app` (comma-separate custom domain and `*.vercel.app` if both are used; must be real `https` origins)
+  - `FRONTEND_URL=https://www.zavrenowears.com,https://zavrenowears.com` (add the exact frontend Vercel production origin if that alias is used; comma-separate exact HTTPS origins)
   - `TRUST_PROXY_HOPS=1`
   - `JWT_ACCESS_SECRET=<random-32+-chars>`
   - `JWT_REFRESH_SECRET=<random-32+-chars>`
@@ -58,7 +58,7 @@ cd D:\MUZAVE\frontend; npm run lint; npm run build
   - `SMTP_PORT=587`
   - `SMTP_USER=<smtp-user>`
   - `SMTP_PASS=<smtp-app-password>`
-  - `EMAIL_FROM="ZEVRANO <your-email>"`
+  - `EMAIL_FROM="ZAVRENO <your-verified-sender-address>"`
 - **Optional (local/admin seed only, not required on Vercel):** `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME`
 
 ### 2. Frontend Vercel Project (`one-closet`)
@@ -68,9 +68,9 @@ cd D:\MUZAVE\frontend; npm run lint; npm run build
 - **Build Command:** `npm run build` (do **not** use `vite build`; that fails with `vite: command not found`)
 - **Output Directory:** `dist`
 - If Root Directory cannot be set, the repo-root `vercel.json` installs and builds `frontend/` automatically. Keep the **backend** project Root Directory as `Backend` so it does not use that file.
-- **Required Environment Variables (must be set before the production build; Vite inlines them):**
-  - `VITE_API_URL=https://YOUR-BACKEND-DOMAIN.vercel.app/api/v1` (full backend URL; do not use `/api/v1` on this SPA project)
-  - `VITE_SITE_URL=https://YOUR-FRONTEND-DOMAIN` (canonical origin for OG, canonical links, sitemap, and robots.txt)
+- **Environment Variables (must be set before the production build; Vite inlines them):**
+  - Leave `VITE_API_URL` unset for Vercel. Both Vercel configs proxy `/api` to the backend so browser auth cookies stay first-party.
+  - `VITE_SITE_URL=https://www.zavrenowears.com` (canonical origin for OG, canonical links, sitemap, and robots.txt)
 
 Redeploy the frontend after changing `VITE_*` variables. After deploy, confirm both Production deployments are **Ready**, then test the storefront origin against `/api/v1/health` with no CORS errors. `FRONTEND_URL` on the backend must match the exact frontend origin(s).
 

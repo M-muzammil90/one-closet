@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   sendOrderConfirmationEmail: vi.fn(),
   sendAdminNewOrderEmail: vi.fn(),
   sendOrderStatusEmail: vi.fn(),
+  sendPaymentConfirmationEmail: vi.fn(),
 }));
 
 vi.mock('../src/models/EmailOutbox.js', () => ({ EmailOutbox: { findOneAndUpdate: mocks.findOneAndUpdate, updateOne: mocks.updateOne, updateMany: mocks.updateMany, create: mocks.create } }));
@@ -17,9 +18,10 @@ vi.mock('../src/services/email.service.js', () => ({
   sendOrderConfirmationEmail: mocks.sendOrderConfirmationEmail,
   sendAdminNewOrderEmail: mocks.sendAdminNewOrderEmail,
   sendOrderStatusEmail: mocks.sendOrderStatusEmail,
+  sendPaymentConfirmationEmail: mocks.sendPaymentConfirmationEmail,
 }));
 
-import { processEmailOutboxBatch, processEmailOutboxEvent } from '../src/services/emailOutbox.service.js';
+import { enqueueOrderCreated, processEmailOutboxBatch, processEmailOutboxEvent } from '../src/services/emailOutbox.service.js';
 
 describe('email outbox worker', () => {
   beforeEach(() => {
@@ -40,6 +42,16 @@ describe('email outbox worker', () => {
     await expect(processEmailOutboxBatch(1)).resolves.toEqual({ acceptedByProvider: 1, retried: 0, permanentlyFailed: 0 });
     expect(mocks.sendOrderConfirmationEmail).toHaveBeenCalledWith(expect.objectContaining({ orderNumber: 'MZV-2026-123456' }), item.eventKey);
     expect(mocks.updateOne).toHaveBeenCalledWith({ _id: item._id, status: 'processing' }, expect.objectContaining({ $set: expect.objectContaining({ status: 'sent', sentAt: expect.any(Date) }) }));
+  });
+
+  it('returns stable confirmation event keys for post-commit delivery', async () => {
+    mocks.create.mockResolvedValue([]);
+    const eventKeys = await enqueueOrderCreated({ _id: 'order-6', email: 'customer@example.test' });
+    expect(eventKeys).toEqual(['order:order-6:customer_confirmation']);
+    expect(mocks.create).toHaveBeenCalledWith([expect.objectContaining({
+      eventKey: 'order:order-6:customer_confirmation',
+      kind: 'customer_confirmation',
+    })], {});
   });
 
   it('schedules temporary delivery failures with bounded retry state', async () => {
@@ -88,5 +100,18 @@ describe('email outbox worker', () => {
       { new: true }
     );
     expect(mocks.sendOrderStatusEmail).toHaveBeenCalledWith(expect.objectContaining({ orderStatus: 'shipped' }), item.eventKey);
+  });
+
+  it('delivers payment confirmation through the idempotent outbox', async () => {
+    const item = { _id: 'payment-1', order: 'order-5', kind: 'payment_confirmation', eventKey: 'order:order-5:payment-confirmed', attempts: 1 };
+    mocks.findOneAndUpdate.mockResolvedValueOnce(item);
+    mocks.findById.mockResolvedValue({
+      orderNumber: 'MZV-2026-123460', customerName: 'Customer', email: 'customer@example.test',
+      shippingAddress: { line1: 'A Street', city: 'Lahore' }, items: [], subtotal: 100, discount: 0,
+      shippingFee: 0, total: 100, paymentMethod: 'cod', paymentStatus: 'paid', orderStatus: 'delivered',
+    });
+
+    await expect(processEmailOutboxEvent(item.eventKey)).resolves.toBe(true);
+    expect(mocks.sendPaymentConfirmationEmail).toHaveBeenCalledWith(expect.objectContaining({ paymentStatus: 'paid' }), item.eventKey);
   });
 });
