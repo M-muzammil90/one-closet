@@ -2,6 +2,13 @@ import axios from 'axios';
 
 function resolveApiBase(): string {
   let raw = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  const isZavrenoProductionSite = hostname === 'zavrenowears.com' || hostname === 'www.zavrenowears.com';
+
+  // Keep browser auth cookies first-party on the production storefront. Vercel
+  // proxies /api through the frontend domain to the backend deployment.
+  if (isZavrenoProductionSite) return '/api/v1';
+
   const isProdBrowser =
     !import.meta.env.DEV &&
     typeof window !== 'undefined' &&

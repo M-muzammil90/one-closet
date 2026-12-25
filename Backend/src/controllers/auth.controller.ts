@@ -55,10 +55,18 @@ export async function login(req: AuthedRequest, res: Response) {
 }
 export async function refresh(req: AuthedRequest, res: Response) {
   const token = req.cookies?.mz_refresh || req.body?.refreshToken;
-  if (!token) return res.status(401).json({ ok: false, error: { message: 'No refresh session', code: 'UNAUTHENTICATED' } });
-  const result = await auth.refreshSession(token);
-  setAuthCookies(req, res, result.accessToken, result.refreshToken);
-  return ok(res, { user: result.user, accessToken: result.accessToken });
+  if (!token) {
+    clearAuthCookies(req, res);
+    return res.status(401).json({ ok: false, error: { message: 'No refresh session', code: 'UNAUTHENTICATED' } });
+  }
+  try {
+    const result = await auth.refreshSession(token);
+    setAuthCookies(req, res, result.accessToken, result.refreshToken);
+    return ok(res, { user: result.user, accessToken: result.accessToken });
+  } catch (error: any) {
+    if (error?.statusCode === 401) clearAuthCookies(req, res);
+    throw error;
+  }
 }
 export async function logout(req: AuthedRequest, res: Response) {
   const token = req.cookies?.mz_refresh || req.body?.refreshToken;
