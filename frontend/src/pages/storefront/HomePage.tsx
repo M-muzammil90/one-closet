@@ -5,7 +5,7 @@ import { useCmsStore } from '../../store/useCmsStore';
 export function HomePage() {
   const settings = useCmsStore((s) => s.settings);
   const brandName = (settings.brandName || 'ZEVRANO').trim();
-  const baseUrl = seoSiteUrl || 'https://zevrano.com';
+  const baseUrl = seoSiteUrl || 'https://www.zavrenowears.com';
 
   return (
     <>

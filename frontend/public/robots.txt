@@ -13,4 +13,4 @@ Disallow: /reset-password
 Disallow: /track-order
 Disallow: /api
 
-Sitemap: https://zevrano.com/sitemap.xml
+Sitemap: https://www.zavrenowears.com/sitemap.xml

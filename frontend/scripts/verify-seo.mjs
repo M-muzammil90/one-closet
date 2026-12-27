@@ -1,0 +1,166 @@
+/**
+ * Verifies SEO artifacts on a deployed origin (default: canonical domain) or
+ * against local frontend/public files when --local is passed.
+ *
+ * Checks:
+ *  - /robots.txt returns 200, allows crawling, blocks private routes, references canonical sitemap
+ *  - /sitemap.xml returns 200, is well-formed XML, uses canonical https://www.zavrenowears.com URLs
+ *  - No private/admin/checkout/cart/login URLs, no duplicate URLs, no legacy domains
+ *  - Every /product/<slug> in the sitemap resolves to a live active product via the public API
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const CANONICAL_ORIGIN = 'https://www.zavrenowears.com';
+const FORBIDDEN_PREFIXES = [
+  '/admin', '/account', '/cart', '/checkout', '/order-confirmation',
+  '/wishlist', '/login', '/register', '/forgot-password',
+  '/reset-password', '/track-order', '/api',
+];
+
+function arg(name) {
+  const prefix = `--${name}=`;
+  const match = process.argv.find((a) => a.startsWith(prefix));
+  return match ? match.slice(prefix.length) : '';
+}
+
+const local = process.argv.includes('--local');
+const origin = (arg('origin') || CANONICAL_ORIGIN).replace(/\/+$/, '');
+
+async function fetchText(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  return { status: res.status, contentType: res.headers.get('content-type') || '', body: await res.text() };
+}
+
+function checkXmlWellFormed(xml) {
+  const errors = [];
+  if (!xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) {
+    errors.push('Missing or invalid XML declaration');
+  }
+  const open = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+  const close = '</urlset>';
+  if (!xml.includes(open) || !xml.trimEnd().endsWith(close)) {
+    errors.push('Invalid urlset root element');
+  }
+  const body = xml.slice(xml.indexOf(open) + open.length, xml.lastIndexOf(close));
+  const urlMatches = [...body.matchAll(/^  <url>(.*)<\/url>$/gm)];
+  if (urlMatches.length === 0) errors.push('No <url> entries found');
+  for (const m of urlMatches) {
+    const content = m[1];
+    if (!/^<loc>[^<]+<\/loc>(<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>)?<changefreq>[a-z]+<\/changefreq><priority>\d\.\d<\/priority>$/.test(content)) {
+      errors.push(`Malformed <url> entry: ${content.slice(0, 120)}`);
+    }
+  }
+  // Unescaped ampersands would make XML invalid.
+  if (/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/.test(xml)) {
+    errors.push('Unescaped ampersand in XML');
+  }
+  return { errors, locs: urlMatches.map((m) => m[1].match(/^<loc>([^<]+)<\/loc>/)[1].replaceAll('&amp;', '&')) };
+}
+
+function checkRobots(robotsText) {
+  const errors = [];
+  const lines = robotsText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.includes('User-agent: *')) errors.push('Missing "User-agent: *"');
+  if (!lines.includes('Allow: /')) errors.push('Missing "Allow: /"');
+  for (const p of FORBIDDEN_PREFIXES) {
+    if (!lines.includes(`Disallow: ${p}`)) errors.push(`Missing "Disallow: ${p}"`);
+  }
+  if (!lines.includes(`Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`)) {
+    errors.push('Missing canonical Sitemap directive');
+  }
+  if (/https?:\/\/(www\.)?(zevrano|zavreno)\.com/i.test(robotsText)) {
+    errors.push('Legacy domain found in robots.txt');
+  }
+  return errors;
+}
+
+function checkLocs(locs) {
+  const errors = [];
+  const seen = new Set();
+  for (const loc of locs) {
+    let url;
+    try { url = new URL(loc); } catch { errors.push(`Invalid URL: ${loc}`); continue; }
+    if (url.origin !== CANONICAL_ORIGIN) errors.push(`Non-canonical origin: ${loc}`);
+    if (seen.has(loc)) errors.push(`Duplicate URL: ${loc}`);
+    seen.add(loc);
+    if (FORBIDDEN_PREFIXES.some((p) => url.pathname === p || url.pathname.startsWith(`${p}/`))) {
+      errors.push(`Private route in sitemap: ${loc}`);
+    }
+    if (/zevrano\.com|zavreno\.com/i.test(loc)) errors.push(`Legacy domain in sitemap: ${loc}`);
+  }
+  return { errors, productPaths: locs.map((l) => new URL(l).pathname).filter((p) => p.startsWith('/product/')) };
+}
+
+async function checkProductPaths(productPaths) {
+  const errors = [];
+  for (const path of productPaths) {
+    const slug = decodeURIComponent(path.slice('/product/'.length));
+    // SPA route check on the canonical storefront (Vercel catch-all / Hostinger fallback)
+    const pageUrl = `${CANONICAL_ORIGIN}${path}`;
+    try {
+      const page = await fetchText(pageUrl);
+      if (page.status !== 200) errors.push(`Product page ${pageUrl} returned HTTP ${page.status}`);
+    } catch (e) {
+      errors.push(`Product page ${pageUrl} failed: ${e.message}`);
+    }
+    // Public API check: confirms an active product actually exists
+    const apiUrl = `${origin}/api/v1/products/${encodeURIComponent(slug)}`;
+    try {
+      const api = await fetchText(apiUrl);
+      if (api.status !== 200) errors.push(`Product API ${apiUrl} returned HTTP ${api.status}`);
+    } catch (e) {
+      errors.push(`Product API ${apiUrl} failed: ${e.message}`);
+    }
+  }
+  return errors;
+}
+
+async function main() {
+  let robotsText;
+  let sitemapText;
+
+  if (local) {
+    robotsText = readFileSync(resolve(ROOT, 'public/robots.txt'), 'utf8');
+    sitemapText = readFileSync(resolve(ROOT, 'public/sitemap.xml'), 'utf8');
+  } else {
+    const [robots, sitemap] = await Promise.all([
+      fetchText(`${origin}/robots.txt`),
+      fetchText(`${origin}/sitemap.xml`),
+    ]);
+    if (robots.status !== 200) throw new Error(`/robots.txt returned HTTP ${robots.status}`);
+    if (sitemap.status !== 200) throw new Error(`/sitemap.xml returned HTTP ${sitemap.status}`);
+    if (!/text\/plain/i.test(robots.contentType)) throw new Error(`/robots.txt content-type: ${robots.contentType}`);
+    if (!/xml/i.test(sitemap.contentType)) throw new Error(`/sitemap.xml content-type: ${sitemap.contentType}`);
+    robotsText = robots.body;
+    sitemapText = sitemap.body;
+  }
+
+  const xmlCheck = checkXmlWellFormed(sitemapText);
+  const errors = [
+    ...checkRobots(robotsText),
+    ...xmlCheck.errors,
+  ];
+  const { locs } = xmlCheck;
+  const locCheck = checkLocs(locs);
+  errors.push(...locCheck.errors);
+
+  if (!local) {
+    errors.push(...await checkProductPaths(locCheck.productPaths));
+  }
+
+  console.log(`Checked ${locs.length} sitemap URLs (${locCheck.productPaths.length} product URLs) against ${local ? 'local public/' : origin}`);
+  if (errors.length > 0) {
+    console.error('SEO verification failed:\n - ' + errors.join('\n - '));
+    process.exitCode = 1;
+  } else {
+    console.log('SEO verification passed.');
+  }
+}
+
+main().catch((error) => {
+  console.error('SEO verification error:', error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});

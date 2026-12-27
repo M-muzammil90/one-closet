@@ -12,15 +12,18 @@ type SeoProps = {
 };
 
 const DEFAULT_SITE_NAME = 'ZEVRANO';
-const rawConfiguredUrl = String(import.meta.env.VITE_SITE_URL || '').trim();
+const CANONICAL_SITE_URL = 'https://www.zavrenowears.com';
+const rawConfiguredUrl = String(import.meta.env.VITE_SITE_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+// Normalize apex/legacy values to the canonical www origin so preview
+// deployments and builds never emit conflicting canonical URLs.
 const configuredSiteUrl =
-  rawConfiguredUrl && !/YOUR-|example\.com/i.test(rawConfiguredUrl) ? rawConfiguredUrl : '';
-const SITE_URL = (
-  configuredSiteUrl || (typeof window === 'undefined' ? '' : window.location.origin)
-).replace(/\/+$/, '');
-const DEFAULT_IMAGE = SITE_URL
-  ? `${SITE_URL}/assets/brand/zavreno-logo-primary.png`
-  : '/assets/brand/zavreno-logo-primary.png';
+  rawConfiguredUrl && /^https:\/\/(www\.)?zavrenowears\.com$/i.test(rawConfiguredUrl)
+    ? CANONICAL_SITE_URL
+    : '';
+const SITE_URL = (configuredSiteUrl || CANONICAL_SITE_URL).replace(/\/+$/, '');
+const DEFAULT_IMAGE = `${SITE_URL}/assets/brand/zavreno-logo-primary.png`;
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
   let el = document.head.querySelector(selector) as HTMLMetaElement | null;
@@ -60,9 +63,10 @@ export function Seo({
       cleanTitle.toLowerCase().includes(DEFAULT_SITE_NAME.toLowerCase())
         ? cleanTitle
         : `${cleanTitle} | ${siteName}`;
+    const cleanCanonicalPath = (canonicalPath || '').split(/[?#]/)[0];
     const canonical =
-      canonicalPath && SITE_URL
-        ? `${SITE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`
+      cleanCanonicalPath && SITE_URL
+        ? `${SITE_URL}${cleanCanonicalPath.startsWith('/') ? cleanCanonicalPath : `/${cleanCanonicalPath}`}`
         : undefined;
     const ogImage = image || DEFAULT_IMAGE;
 

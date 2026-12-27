@@ -6,23 +6,15 @@ import { fileURLToPath } from 'node:url';
 import {defineConfig} from 'vite';
 
 const configDir = path.dirname(fileURLToPath(import.meta.url));
+const CANONICAL_SITE_URL = 'https://www.zavrenowears.com';
 
-const PUBLIC_SITEMAP_PATHS = [
-  { path: '/', changefreq: 'daily', priority: '1.0' },
-  { path: '/shop', changefreq: 'daily', priority: '0.9' },
-  { path: '/men', changefreq: 'weekly', priority: '0.8' },
-  { path: '/women', changefreq: 'weekly', priority: '0.8' },
-  { path: '/collections', changefreq: 'weekly', priority: '0.8' },
-  { path: '/fabrics', changefreq: 'weekly', priority: '0.7' },
-  { path: '/about', changefreq: 'monthly', priority: '0.6' },
-  { path: '/size-guide', changefreq: 'monthly', priority: '0.6' },
-  { path: '/contact', changefreq: 'monthly', priority: '0.6' },
-  { path: '/faq', changefreq: 'monthly', priority: '0.5' },
-  { path: '/shipping-policy', changefreq: 'monthly', priority: '0.4' },
-  { path: '/returns', changefreq: 'monthly', priority: '0.4' },
-  { path: '/privacy-policy', changefreq: 'monthly', priority: '0.4' },
-  { path: '/terms', changefreq: 'monthly', priority: '0.4' },
-];
+function resolveCanonicalOrigin(): string {
+  const override = String(process.env.SEO_CANONICAL_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (/^https:\/\/[^\s/]+$/i.test(override)) return override;
+  return CANONICAL_SITE_URL;
+}
 
 export default defineConfig(() => {
   return {
@@ -31,18 +23,17 @@ export default defineConfig(() => {
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds, and stamps dynamic robots.txt/sitemap.xml origin.
+      // in production builds. robots.txt and sitemap.xml are copied from
+      // public/ (sitemap.xml is generated from the live catalog API before
+      // Vite builds) and are intentionally not overwritten here.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         transformIndexHtml(html: string) {
-          const rawSite = String(process.env.VITE_SITE_URL || '')
-            .trim()
-            .replace(/\/+$/, '');
-          const origin = rawSite && !/YOUR-|example\.com/i.test(rawSite) ? rawSite : 'https://zevrano.com';
+          const origin = resolveCanonicalOrigin();
           return html
-            .replaceAll('https://zevrano.com/assets/brand/zavreno-logo-primary.png', `${origin}/assets/brand/zavreno-logo-primary.png`)
-            .replaceAll('content="https://zevrano.com/"', `content="${origin}/"`);
+            .replaceAll('https://www.zavrenowears.com/assets/brand/zavreno-logo-primary.png', `${origin}/assets/brand/zavreno-logo-primary.png`)
+            .replaceAll('content="https://www.zavrenowears.com/"', `content="${origin}/"`);
         },
         closeBundle(error?: Error): void {
           if (error) {
@@ -53,49 +44,6 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-
-          const rawSite = String(
-            process.env.VITE_SITE_URL ||
-              (process.env.VERCEL_PROJECT_PRODUCTION_URL
-                ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-                : '')
-          )
-            .trim()
-            .replace(/\/+$/, '');
-          if (fs.existsSync(distDir) && rawSite && !/YOUR-|example\.com/i.test(rawSite)) {
-            const sitemap = [
-              '<?xml version="1.0" encoding="UTF-8"?>',
-              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-              ...PUBLIC_SITEMAP_PATHS.map(
-                (entry) =>
-                  `  <url><loc>${rawSite}${entry.path}</loc><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`
-              ),
-              '</urlset>',
-              '',
-            ].join('\n');
-            fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemap);
-
-            const robots = [
-              'User-agent: *',
-              'Allow: /',
-              'Disallow: /admin',
-              'Disallow: /account',
-              'Disallow: /cart',
-              'Disallow: /checkout',
-              'Disallow: /order-confirmation',
-              'Disallow: /wishlist',
-              'Disallow: /login',
-              'Disallow: /register',
-              'Disallow: /forgot-password',
-              'Disallow: /reset-password',
-              'Disallow: /track-order',
-              'Disallow: /api',
-              '',
-              `Sitemap: ${rawSite}/sitemap.xml`,
-              '',
-            ].join('\n');
-            fs.writeFileSync(path.join(distDir, 'robots.txt'), robots);
           }
         },
       },

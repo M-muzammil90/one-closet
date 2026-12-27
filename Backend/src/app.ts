@@ -151,6 +151,12 @@ app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
 app.get('/api/v1/health', healthHandler);
 
+// SEO endpoints are registered before static hosting and the global DB
+// middleware: robots.txt must always return 200, and sitemap.xml connects
+// to the database on demand before querying catalog data.
+app.get('/robots.txt', robotsTxt);
+app.get('/sitemap.xml', seoLimiter, sitemapXml);
+
 if (frontendReady) {
   app.use(express.static(frontendDistPath, { index: false }));
   app.use((req, res, next) => {
@@ -172,9 +178,6 @@ app.use(async (req, _res, next) => {
     return next(err);
   }
 });
-
-app.get('/robots.txt', robotsTxt);
-app.get('/sitemap.xml', seoLimiter, sitemapXml);
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/products', productRoutes);
