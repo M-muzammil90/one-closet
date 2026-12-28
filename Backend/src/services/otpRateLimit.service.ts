@@ -16,7 +16,9 @@ export async function enforceOtpRateLimits(input: {
 }) {
   const windowMs = input.windowMs ?? 60 * 60 * 1000;
   const emailLimit = input.emailLimit ?? 5;
-  const ipLimit = input.ipLimit ?? 20;
+  // Per-email quota is the primary brute-force defense; the IP quota is wider
+  // so customers behind shared mobile/office NAT or a CDN edge are not blocked.
+  const ipLimit = input.ipLimit ?? 40;
   const keys = [
     `email:${input.purpose}:${input.action || 'send'}:${normalizeEmail(input.email)}`,
     ...(input.ip ? [`ip:${input.purpose}:${input.action || 'send'}:${input.ip}`] : []),
@@ -56,6 +58,31 @@ export async function enforceOtpRateLimits(input: {
     }
   }
   return true;
+}
+
+/**
+ * Refund a send-quota increment only when our own mail transport provably did
+ * not hand the message to the provider (configuration or pre-acceptance SMTP
+ * failure). Never refunds invalid recipients, invalid messages, or ambiguous
+ * timeouts, so attackers cannot use mail errors to bypass OTP throttling.
+ */
+export async function refundOtpRateLimits(input: {
+  purpose: 'register' | 'checkout' | 'password_reset';
+  action?: 'send' | 'verify';
+  email: string;
+  ip?: string;
+}) {
+  const keys = [
+    `email:${input.purpose}:${input.action || 'send'}:${normalizeEmail(input.email)}`,
+    ...(input.ip ? [`ip:${input.purpose}:${input.action || 'send'}:${input.ip}`] : []),
+  ];
+  for (const key of keys) {
+    const hashed = crypto.createHmac('sha256', env.OTP_HASH_SECRET).update(key).digest('hex');
+    await OtpRateLimit.updateOne(
+      { key: hashed, count: { $gt: 0 } },
+      { $inc: { count: -1 } }
+    );
+  }
 }
 
 export async function acquireOtpSendLock(purpose: 'register' | 'checkout' | 'password_reset', email: string) {

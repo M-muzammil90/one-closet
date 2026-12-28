@@ -103,15 +103,28 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders:
 app.use('/api', limiter);
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many requests, please try again later.' } } });
-const otpLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: env.NODE_ENV === 'test' ? 100 : 10, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many OTP requests, please wait.' } } });
+// Separate buckets per OTP flow: previously one 10/10min IP bucket was shared
+// by auth verification and both checkout endpoints, so registration OTPs and
+// checkout retries could lock each other out. DB-backed per-email/per-IP quotas
+// remain the primary brute-force defense.
+const createOtpLimiter = (max: number) => rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: env.NODE_ENV === 'test' ? 100 : max,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: { message: 'Too many OTP requests, please wait.' } },
+});
+const authOtpLimiter = createOtpLimiter(10);
+const checkoutSendOtpLimiter = createOtpLimiter(20);
+const checkoutVerifyOtpLimiter = createOtpLimiter(20);
 app.use('/api/v1/auth/login', authLimiter);
 app.use('/api/v1/auth/register', authLimiter);
 app.use('/api/v1/auth/forgot-password', authLimiter);
 app.use('/api/v1/auth/reset-password', authLimiter);
-app.use('/api/v1/auth/verify-email', otpLimiter);
-app.use('/api/v1/auth/resend-email-otp', otpLimiter);
-app.use('/api/v1/checkout/send-otp', otpLimiter);
-app.use('/api/v1/checkout/verify-otp', otpLimiter);
+app.use('/api/v1/auth/verify-email', authOtpLimiter);
+app.use('/api/v1/auth/resend-email-otp', authOtpLimiter);
+app.use('/api/v1/checkout/send-otp', checkoutSendOtpLimiter);
+app.use('/api/v1/checkout/verify-otp', checkoutVerifyOtpLimiter);
 
 const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
 const contactLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false });

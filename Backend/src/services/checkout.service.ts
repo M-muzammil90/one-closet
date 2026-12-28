@@ -15,7 +15,7 @@ import { asObjectId } from '../utils/db.js';
 import { resolveVariant } from '../utils/variants.js';
 import { sendCheckoutOtpEmail } from './email.service.js';
 import { enqueueOrderCreated, processEmailOutboxEvent } from './emailOutbox.service.js';
-import { enforceOtpRateLimits } from './otpRateLimit.service.js';
+import { acquireOtpSendLock, enforceOtpRateLimits, refundOtpRateLimits, releaseOtpSendLock } from './otpRateLimit.service.js';
 import { computeProductPricing } from '../utils/pricing.js';
 
 const CHECKOUT_TTL_MS = 30 * 60 * 1000;
@@ -23,6 +23,10 @@ const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_MS = 60 * 1000;
 const MAX_CHECKOUT_RESENDS = 5;
 const OTP_SEND_LOCK_MS = 30 * 1000;
+// Order is already committed when post-commit outbox delivery starts. Bound the
+// inline wait so slow SMTP cannot turn a successful order into a 504 on Vercel;
+// any remaining events stay in the outbox for the scheduled drain.
+const CHECKOUT_EMAIL_FLUSH_MS = 2500;
 
 function money(n: number) { return Math.round((n + Number.EPSILON) * 100) / 100; }
 
@@ -169,22 +173,13 @@ export async function createCheckoutIntent(input: {
   }
   if (!cart || !cart.items?.length) throw new AppError(400, 'Cart not found.');
   const pricing = await priceCart(cart, input.couponCode);
-  let token = input.cartToken || generateToken(24);
-  let checkoutTokenHash = hashSha256(token);
-  const existingAny = await CheckoutIntent.findOne({ checkoutTokenHash }).sort({ createdAt: -1 });
-  const activeStatuses = new Set(['pending_otp', 'otp_sent', 'price_confirmation_required', 'otp_verified', 'verified']);
-  let existing: any = null;
-  if (existingAny) {
-    if (activeStatuses.has(existingAny.status)) {
-      existing = existingAny;
-    } else {
-      // Previous intent with this cartToken is completed/expired/locked; issue a fresh checkoutTokenHash
-      token = generateToken(24);
-      checkoutTokenHash = hashSha256(token);
-    }
-  }
-  const previousTotal = Number((existing as any)?.acceptedPricingTotal || (existing as any)?.pricingSnapshot?.total || 0);
-  const pricingChanged = previousTotal > 0 && Math.abs(money(previousTotal) - money(pricing.total)) >= 0.01;
+  // Checkout tokens are independent of the guest cart token. Deriving the token
+  // from cartToken made every retry or delivery-details edit reuse the same
+  // CheckoutIntent, carrying over stale price-confirmation and OTP-resend state.
+  const token = generateToken(24);
+  const checkoutTokenHash = hashSha256(token);
+  const previousTotal = 0;
+  const pricingChanged = false;
   const acceptedProvided = input.acceptedPricingTotal != null ? money(Number(input.acceptedPricingTotal)) : null;
   const explicitAccept = input.acceptPriceChange === true;
   // stale/invalid acceptance: client must accept the CURRENT total
@@ -193,10 +188,8 @@ export async function createCheckoutIntent(input: {
   if (explicitAccept && !acceptedMatchesCurrent) {
     throw new AppError(409, 'Accepted total does not match the latest pricing. Please review the updated total.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, total: pricing.total, requiresPriceConfirmation: true, pricingChanged });
   }
-  const status = requiresPriceConfirmation ? 'price_confirmation_required' : 'pending_otp';
-  const acceptedPricingTotal = (!requiresPriceConfirmation) ? pricing.total : (acceptedProvided ?? (previousTotal > 0 ? previousTotal : pricing.total));
-  // For first-time intent, if client provided an accepted total that doesn't match, force confirmation.
-  const firstTimeMismatch = !existing && acceptedProvided != null && Math.abs(acceptedProvided - money(pricing.total)) >= 0.01 && !explicitAccept;
+  // If client provided an accepted total that doesn't match current pricing, force confirmation.
+  const firstTimeMismatch = acceptedProvided != null && Math.abs(acceptedProvided - money(pricing.total)) >= 0.01 && !explicitAccept;
   const finalRequiresPriceConfirmation = requiresPriceConfirmation || firstTimeMismatch;
   const finalStatus = finalRequiresPriceConfirmation ? 'price_confirmation_required' : 'pending_otp';
   const payload: any = {
@@ -211,77 +204,104 @@ export async function createCheckoutIntent(input: {
     status: finalStatus,
     requiresPriceConfirmation: finalRequiresPriceConfirmation,
     acceptedPricingTotal: finalRequiresPriceConfirmation ? (acceptedProvided ?? pricing.total) : pricing.total,
-    priceConfirmedAt: input.acceptPriceChange === true ? new Date() : ((existing as any)?.priceConfirmedAt || null),
+    priceConfirmedAt: input.acceptPriceChange === true ? new Date() : null,
     expiresAt: new Date(Date.now() + CHECKOUT_TTL_MS),
     verifiedAt: null,
     completedAt: null,
     order: null,
   };
-  const intent = existing ? (Object.assign(existing, payload), await existing.save(), existing) : await CheckoutIntent.create(payload);
-  return { intentId: String(intent._id), checkoutToken: token, expiresAt: intent.expiresAt, pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, items: pricing.items.map(i => ({ title: i.title, quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.lineTotal, image: i.image, color: i.color, size: i.size })), email: intent.email, requiresPriceConfirmation: finalRequiresPriceConfirmation, pricingChanged: pricingChanged || firstTimeMismatch, previousAcceptedTotal: (pricingChanged || firstTimeMismatch) ? (previousTotal || acceptedProvided) : null, status: finalStatus };
+  const intent = await CheckoutIntent.create(payload);
+  return { intentId: String(intent._id), checkoutToken: token, expiresAt: intent.expiresAt, pricing: { subtotal: pricing.subtotal, discount: pricing.discount, shippingFee: pricing.shippingFee, total: pricing.total }, items: pricing.items.map(i => ({ title: i.title, quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.lineTotal, image: i.image, color: i.color, size: i.size })), email: intent.email, requiresPriceConfirmation: finalRequiresPriceConfirmation, pricingChanged: firstTimeMismatch, previousAcceptedTotal: firstTimeMismatch ? (acceptedProvided || null) : null, status: finalStatus };
+}
+
+function isProvableServerSideMailFailure(error: any) {
+  const code = String(error?.code || '');
+  const category = String(error?.details?.category || '');
+  if (code === 'EMAIL_NOT_CONFIGURED') return true;
+  // Only refund pre-acceptance transport failures; never refund invalid
+  // recipients or ambiguous timeouts where the provider may have accepted.
+  return code === 'EMAIL_DELIVERY_RETRYABLE'
+    && ['connect_failed', 'connect_timeout', 'auth_failed', 'smtp_session_state', 'smtp_4xx'].includes(category);
 }
 
 export async function sendCheckoutOtp(input: { intentId: string; checkoutToken: string; email: string; ip?: string }) {
   const intent = await CheckoutIntent.findById(input.intentId);
   if (!intent) throw new AppError(404, 'Checkout session has expired. Please restart checkout.', 'CHECKOUT_INACTIVE');
   if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
-  if (!['pending_otp', 'otp_sent'].includes(intent.status)) throw new AppError(400, 'This checkout session is no longer active. Please restart checkout.', 'CHECKOUT_INACTIVE');
+  // Price confirmation must be reported specifically, never as an inactive
+  // checkout session (the generic status check used to mask this 409 as 400).
   if ((intent as any).requiresPriceConfirmation || intent.status === 'price_confirmation_required') throw new AppError(409, 'Price changed. Please review and confirm the updated total before requesting OTP.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: intent.pricingSnapshot, total: (intent as any).pricingSnapshot?.total, requiresPriceConfirmation: true });
+  if (!['pending_otp', 'otp_sent'].includes(intent.status)) throw new AppError(400, 'This checkout session is no longer active. Please restart checkout.', 'CHECKOUT_INACTIVE');
   if (intent.expiresAt.getTime() < Date.now()) { intent.status = 'expired'; await intent.save(); throw new AppError(400, 'Checkout session expired. Please place order again.', 'CHECKOUT_EXPIRED'); }
   const email = normalizeEmail(input.email);
   if (email !== intent.email) throw new AppError(400, 'Email does not match this checkout session.');
-  await enforceOtpRateLimits({ purpose: 'checkout', email, ip: input.ip, emailLimit: 5, ipLimit: 20 });
 
-  const now = new Date();
-  const lockUntil = new Date(now.getTime() + OTP_SEND_LOCK_MS);
-  const claimedIntent = await CheckoutIntent.findOneAndUpdate(
-    {
-      _id: intent._id,
-      status: { $in: ['pending_otp', 'otp_sent'] },
-      expiresAt: { $gt: now },
-      $or: [{ otpSendLockUntil: null }, { otpSendLockUntil: { $lte: now } }, { otpSendLockUntil: { $exists: false } }],
-    },
-    { $set: { otpSendLockUntil: lockUntil } },
-    { new: true }
-  );
-  if (!claimedIntent) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
-
-  const last = await EmailOtpChallenge.findOne({ email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }).sort({ createdAt: -1 });
-  if (last && last.resendAvailableAt.getTime() > Date.now()) {
-    const wait = Math.ceil((last.resendAvailableAt.getTime() - Date.now()) / 1000);
-    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
-    throw new AppError(429, `Please wait ${wait}s before requesting another code.`, 'OTP_RESEND_COOLDOWN');
-  }
-  if (last && Number((claimedIntent as any).otpResendCount || 0) >= MAX_CHECKOUT_RESENDS) {
-    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
-    throw new AppError(429, 'You have requested too many verification codes. Please restart checkout later.', 'OTP_RESEND_LIMIT');
-  }
-
-  const otp = generateOtp();
-  let challenge: any = null;
+  // Cross-intent send lock prevents double submits from spending quota and
+  // sending multiple codes to the same email concurrently.
+  const sendLock = await acquireOtpSendLock('checkout', email);
+  if (!sendLock) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
+  let quotaConsumed = false;
   try {
-    challenge = await EmailOtpChallenge.create({
-      email, purpose: 'checkout', hashedOtp: hashOtp(otp, 'checkout', email),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5,
-      resendAvailableAt: new Date(Date.now() + RESEND_MS), associatedCheckoutIntent: intent._id,
-    });
-    await sendCheckoutOtpEmail(email, otp, `checkout:${challenge._id}`);
-    await EmailOtpChallenge.updateMany({ _id: { $ne: challenge._id }, email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }, { $set: { consumedAt: new Date() } });
-    await CheckoutIntent.updateOne(
-      { _id: intent._id, otpSendLockUntil: lockUntil },
-      { $set: { status: 'otp_sent', otpSendLockUntil: null }, ...(last ? { $inc: { otpResendCount: 1 } } : {}) }
+    await enforceOtpRateLimits({ purpose: 'checkout', email, ip: input.ip, emailLimit: 5, ipLimit: 40 });
+    quotaConsumed = true;
+
+    const now = new Date();
+    const lockUntil = new Date(now.getTime() + OTP_SEND_LOCK_MS);
+    const claimedIntent = await CheckoutIntent.findOneAndUpdate(
+      {
+        _id: intent._id,
+        status: { $in: ['pending_otp', 'otp_sent'] },
+        expiresAt: { $gt: now },
+        $or: [{ otpSendLockUntil: null }, { otpSendLockUntil: { $lte: now } }, { otpSendLockUntil: { $exists: false } }],
+      },
+      { $set: { otpSendLockUntil: lockUntil } },
+      { new: true }
     );
-  } catch (error) {
-    if (challenge?._id) await EmailOtpChallenge.deleteOne({ _id: challenge._id, consumedAt: null }).catch(() => undefined);
-    await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } }).catch(() => undefined);
-    throw error;
+    if (!claimedIntent) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
+
+    const last = await EmailOtpChallenge.findOne({ email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }).sort({ createdAt: -1 });
+    if (last && last.resendAvailableAt.getTime() > Date.now()) {
+      const wait = Math.ceil((last.resendAvailableAt.getTime() - Date.now()) / 1000);
+      await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
+      throw new AppError(429, `Please wait ${wait}s before requesting another code.`, 'OTP_RESEND_COOLDOWN');
+    }
+    if (last && Number((claimedIntent as any).otpResendCount || 0) >= MAX_CHECKOUT_RESENDS) {
+      await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } });
+      throw new AppError(429, 'You have requested too many verification codes. Please restart checkout later.', 'OTP_RESEND_LIMIT');
+    }
+
+    const otp = generateOtp();
+    let challenge: any = null;
+    try {
+      challenge = await EmailOtpChallenge.create({
+        email, purpose: 'checkout', hashedOtp: hashOtp(otp, 'checkout', email),
+        expiresAt: new Date(Date.now() + OTP_TTL_MS), attempts: 0, maxAttempts: 5,
+        resendAvailableAt: new Date(Date.now() + RESEND_MS), associatedCheckoutIntent: intent._id,
+      });
+      await sendCheckoutOtpEmail(email, otp, `checkout:${challenge._id}`);
+      await EmailOtpChallenge.updateMany({ _id: { $ne: challenge._id }, email, purpose: 'checkout', associatedCheckoutIntent: intent._id, consumedAt: null }, { $set: { consumedAt: new Date() } });
+      await CheckoutIntent.updateOne(
+        { _id: intent._id, otpSendLockUntil: lockUntil },
+        { $set: { status: 'otp_sent', otpSendLockUntil: null }, ...(last ? { $inc: { otpResendCount: 1 } } : {}) }
+      );
+    } catch (error) {
+      if (challenge?._id) await EmailOtpChallenge.deleteOne({ _id: challenge._id, consumedAt: null }).catch(() => undefined);
+      await CheckoutIntent.updateOne({ _id: intent._id, otpSendLockUntil: lockUntil }, { $set: { otpSendLockUntil: null } }).catch(() => undefined);
+      if (quotaConsumed && isProvableServerSideMailFailure(error)) {
+        await refundOtpRateLimits({ purpose: 'checkout', email, ip: input.ip }).catch(() => undefined);
+        quotaConsumed = false;
+      }
+      throw error;
+    }
+    return { message: 'Verification code sent to your email.', expiresInSeconds: 300 };
+  } finally {
+    await releaseOtpSendLock(sendLock).catch(() => undefined);
   }
-  return { message: 'Verification code sent to your email.', expiresInSeconds: 300 };
 }
 
 export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; checkoutToken: string; email: string; otp: string; cartToken?: string; ip?: string }) {
   const email = normalizeEmail(input.email);
-  await enforceOtpRateLimits({ purpose: 'checkout', action: 'verify', email, ip: input.ip, emailLimit: 10, ipLimit: 30, windowMs: 15 * 60 * 1000 });
+  await enforceOtpRateLimits({ purpose: 'checkout', action: 'verify', email, ip: input.ip, emailLimit: 10, ipLimit: 60, windowMs: 15 * 60 * 1000 });
   const intent = await CheckoutIntent.findById(asObjectId(input.intentId, 'intentId'));
   if (!intent) throw new AppError(404, 'Checkout session has expired. Please restart checkout.', 'CHECKOUT_INACTIVE');
   if (!hashesEqual(intent.checkoutTokenHash, hashSha256(input.checkoutToken))) throw new AppError(403, 'Invalid checkout session.');
@@ -517,8 +537,17 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
     try {
       await session.withTransaction(async () => { await runPlacement(session); });
     } catch (txErr: any) {
-      const msg = String(txErr?.message || '');
-      if (msg.includes('Transaction numbers are only allowed') || msg.includes('replica set') || msg.includes('mongos')) {
+      // Driver 6.x wraps the standalone error in "This MongoDB deployment does
+      // not support retryable writes", with the original IllegalOperation code 20
+      // in originalError. Detect both shapes so standalone/local dev can place
+      // orders instead of returning 500.
+      const msg = `${txErr?.message || ''} ${txErr?.originalError?.message || ''}`.toLowerCase();
+      const standaloneTxUnsupported =
+        msg.includes('transaction numbers are only allowed') ||
+        msg.includes('does not support retryable writes') ||
+        msg.includes('replica set') ||
+        msg.includes('mongos');
+      if (standaloneTxUnsupported) {
         // Standalone Mongo (e.g. local test) fallback: atomic operators still protect stock/coupon.
         await runPlacement(undefined);
       } else {
@@ -529,9 +558,17 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
     session.endSession();
   }
 
-  // Try both queued order emails immediately after the order transaction commits.
-  // The outbox keeps transient failures for the configured scheduler to retry.
-  await Promise.allSettled(orderEmailEventKeys.map((eventKey) => processEmailOutboxEvent(eventKey)));
+  // Try queued order emails immediately after commit, but never let slow SMTP
+  // exceed the serverless function budget after the order is already saved.
+  // Unfinished events revert to pending so the outbox scheduler delivers them.
+  if (orderEmailEventKeys.length > 0) {
+    const emailFlush = Promise.allSettled(orderEmailEventKeys.map((eventKey) => processEmailOutboxEvent(eventKey)));
+    const budget = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, CHECKOUT_EMAIL_FLUSH_MS);
+      if (typeof (timer as any).unref === 'function') (timer as any).unref();
+    });
+    await Promise.race([emailFlush, budget]);
+  }
 
   return { order, alreadyPlaced: false };
 }

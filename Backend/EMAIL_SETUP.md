@@ -377,7 +377,7 @@ Use controlled test mailboxes you own on **at least two providers** (e.g. a Gmai
   - Cryptographic random 6-digit OTP generation.
   - OTPs stored only as **HMAC-SHA256 hashes** keyed with `OTP_HASH_SECRET` — never stored in plaintext, never logged, never emailed after creation except inside the single email body.
   - Expiry: 10 minutes for registration OTP, 5 minutes for checkout OTP, 30 minutes for password reset tokens.
-  - Maximum verification attempts (registration OTP max 5 attempts), resend cooldown (60 s) and checkout resend caps (`MAX_CHECKOUT_RESENDS = 5`), send locks preventing concurrent duplicate sends, per-IP route rate limiting (`otpLimiter` 10 per 10 min outside test).
+  - Maximum verification attempts (registration OTP max 5 attempts), resend cooldown (60 s) and checkout resend caps (`MAX_CHECKOUT_RESENDS = 5`), send locks preventing concurrent duplicate sends, separate per-IP route rate limiters per OTP flow (auth 10 / checkout send 20 / checkout verify 20 per 10 min outside test), plus DB-backed per-email and per-IP quotas.
   - Challenge consumed (invalidated) on successful verification; single-use (no OTP reuse).
   - New challenge **deleted** if email delivery fails, preventing usable codes that were never delivered.
   - Forgot-password uses anti-enumeration responses (same generic success response whether or not the account exists, and on send failure after cleaning up the challenge).

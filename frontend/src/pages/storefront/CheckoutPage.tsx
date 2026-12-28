@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Check, Lock, Mail, ShieldCheck, ShoppingBag, Tag, Truck, Wallet } from 'lucide-react';
@@ -39,7 +39,12 @@ type Intent = {
 
 function isCheckoutSessionInvalid(error: unknown) {
   const code = (error as any)?.response?.data?.error?.code;
-  return code === 'CHECKOUT_INACTIVE' || code === 'CHECKOUT_EXPIRED';
+  return ['CHECKOUT_INACTIVE', 'CHECKOUT_EXPIRED', 'PRICE_CONFIRMATION_REQUIRED', 'OTP_NOT_FOUND', 'OTP_EXPIRED', 'OTP_ALREADY_USED'].includes(code);
+}
+
+function isOtpSendCooldown(error: unknown) {
+  const code = (error as any)?.response?.data?.error?.code;
+  return ['OTP_RESEND_COOLDOWN', 'OTP_RESEND_LIMIT', 'OTP_RATE_LIMIT', 'OTP_SEND_IN_PROGRESS'].includes(code);
 }
 
 const CHECKOUT_INTENT_STORAGE_KEY = 'zavreno.checkout.intent';
@@ -123,7 +128,7 @@ export function CheckoutPage() {
   const brandName = (settings.brandName || 'ZAVRENO').trim();
 
   const [intent, setIntent] = useState<Intent | null>(restoreCheckoutIntent);
-  const [step, setStep] = useState<'details' | 'verify'>(() => (restoreCheckoutIntent() ? 'verify' : 'details'));
+  const [step, setStep] = useState<'details' | 'verify'>(() => (intent ? 'verify' : 'details'));
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -132,6 +137,13 @@ export function CheckoutPage() {
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [otp, setOtp] = useState('');
   const [placing, setPlacing] = useState(false);
+
+  const resetSession = () => {
+    setIntent(null);
+    setOtp('');
+    setStep('details');
+    sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
+  };
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discount = appliedCoupon?.discount || 0;
@@ -159,6 +171,11 @@ export function CheckoutPage() {
   });
   const { errors } = form.formState;
 
+  // A restored checkout intent cannot be used after the cart was emptied.
+  useEffect(() => {
+    if (cart.length === 0 && intent) resetSession();
+  }, [cart.length, intent]);
+
   if (cart.length === 0 && step === 'details') {
     return (
       <div className="bg-white">
@@ -176,13 +193,6 @@ export function CheckoutPage() {
       </div>
     );
   }
-
-  const resetSession = () => {
-    setIntent(null);
-    setOtp('');
-    setStep('details');
-    sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
-  };
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
@@ -214,6 +224,9 @@ export function CheckoutPage() {
 
   const onSubmitDetails = async (values: CheckoutFormValues) => {
     setServerError('');
+    // Always start from a clean intent so a previous failed/edited checkout
+    // never leaves a stale session in verify step or reuses its OTP state.
+    resetSession();
     setSendingOtp(true);
     try {
       const created = await createCheckoutIntent({
@@ -241,6 +254,10 @@ export function CheckoutPage() {
       setStep('verify');
       pushToast(otpResult.message || 'Verification code sent to your email.');
     } catch (e) {
+      // Keep the intent on cooldown/rate-limit so the verify step respects the
+      // server-side resend timer; discard intents that can no longer be used.
+      if (!isOtpSendCooldown(e)) resetSession();
+      else setStep('verify');
       setServerError(getErrorMessage(e, 'Could not start checkout.'));
     } finally {
       setSendingOtp(false);
@@ -437,7 +454,7 @@ export function CheckoutPage() {
                 type="button"
                 onClick={() => {
                   setServerError('');
-                  setStep('details');
+                  resetSession();
                 }}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#73736E] hover:text-[#171717]"
               >

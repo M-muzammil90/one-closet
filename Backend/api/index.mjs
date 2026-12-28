@@ -12,6 +12,5 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('[vercel] Database connection failed:', err?.message || err);
   }
-  void verifyMailer().catch(() => false);
   return app(req, res);
 }
