@@ -168,6 +168,7 @@ export interface Banner {
 
 export type HomepageSectionType =
   | 'hero_banner'
+  | 'brand_marquee'
   | 'trust_benefits'
   | 'men_women_split'
   | 'new_arrivals'

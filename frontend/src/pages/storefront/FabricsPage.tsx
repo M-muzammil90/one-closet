@@ -357,7 +357,7 @@ export function FabricsPage() {
         </div>
       </section>
 
-      {/* 3. Admin-controlled ZEVRANO fabrics branding section */}
+      {/* 3. Admin-controlled ZAVRENO fabrics branding section */}
       {fabricsBranding.visible && (
         <section className="border-t border-[#E8E3DC] bg-[#F5F5F5]/55 py-10 md:py-14">
           <div className="mz-container">

@@ -10,6 +10,7 @@ import {
   getSafeLink,
   getTextAlignClasses,
 } from '../../utils/format';
+import { normalizePublicBrandText, publicBrandName } from '../../utils/brand';
 
 interface BannerBlockProps {
   banner: Banner;
@@ -65,16 +66,16 @@ export function BannerBlock({
   const theme = banner.textTheme ?? 'light';
   const isDarkText = theme === 'dark';
   const align = getTextAlignClasses(banner.textAlignment);
-  const brandName = useCmsStore((s) => (s.settings.brandName || 'ZEVRANO').trim());
+  const brandName = publicBrandName(useCmsStore((s) => s.settings.brandName));
   const isHero = variant === 'hero';
   const Heading = isHero ? 'h1' : 'h2';
   const href = (link?: string) => (previewMode ? '#' : getSafeLink(link));
 
   if (variant === 'brand_footer') {
     const heading =
-      !banner.heading || banner.heading.trim().toUpperCase() === 'MUZAVE'
+      !banner.heading || /^(?:MUZAVE|ZEVRANO|ZAVRÉNO|ZAVRENO)$/i.test(banner.heading.trim())
         ? brandName
-        : banner.heading;
+        : normalizePublicBrandText(banner.heading);
 
     return (
       <section className="w-full border-t border-[#E8E3DC] bg-white py-8 text-[#171717] sm:py-14">
@@ -85,14 +86,16 @@ export function BannerBlock({
 
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8C7258]">
-              {banner.subtitle || 'Restrained. Architectural. Unhurried.'}
+              {normalizePublicBrandText(banner.subtitle || 'Restrained. Architectural. Unhurried.')}
             </p>
             <h2 className="mt-3 break-words font-display text-4xl font-semibold tracking-[0.08em] sm:text-5xl">
               {heading}
             </h2>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-[#77736D] sm:text-base">
-              {banner.description ||
-                'Contemporary silhouettes shaped around clean proportion, dense textiles, and a calm neutral palette.'}
+              {normalizePublicBrandText(
+                banner.description ||
+                  'Contemporary silhouettes shaped around clean proportion, dense textiles, and a calm neutral palette.'
+              )}
             </p>
 
             <dl className="mt-6 grid max-w-md grid-cols-2 gap-3">
@@ -157,7 +160,7 @@ export function BannerBlock({
                 isDarkText ? 'text-[#6F5940]' : 'text-white/85'
               )}
             >
-              {banner.subtitle}
+              {normalizePublicBrandText(banner.subtitle)}
             </p>
           )}
 
@@ -175,7 +178,7 @@ export function BannerBlock({
                 isDarkText ? 'text-[#171717]' : 'text-white'
               )}
             >
-              {banner.heading}
+              {normalizePublicBrandText(banner.heading)}
             </Heading>
           )}
 
@@ -187,7 +190,7 @@ export function BannerBlock({
                 isDarkText ? 'text-[#2B2B29]' : 'text-white/90'
               )}
             >
-              {banner.description}
+              {normalizePublicBrandText(banner.description)}
             </p>
           )}
 

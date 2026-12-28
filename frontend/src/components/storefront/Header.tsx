@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -177,7 +178,7 @@ export function Header() {
         <div className="bg-[#171717] text-white">
           <div className="mz-container flex h-9 items-center justify-between gap-2 text-[11px] sm:gap-4 sm:text-xs">
             <span className="hidden whitespace-nowrap text-white/65 md:inline">
-              {settings.brandName || 'ZEVRANO'} Studio
+              {settings.brandName || 'ZAVRENO'} Studio
             </span>
             <Link
               to={getSafeLink(settings.announcementLink)}
@@ -524,7 +525,7 @@ export function Header() {
                 </div>
               ) : catalogStatus.products === 'loading' && products.length === 0 ? (
                 <div className="mt-5">
-                  <PageLoader variant="inline" delayMs={0} label="Searching ZEVRANO catalog…" />
+                  <PageLoader variant="inline" delayMs={0} label="Searching ZAVRENO catalog…" />
                 </div>
               ) : searchResults.length === 0 ? (
                 <p className="mt-5 text-sm text-[#1F1F1F]">
@@ -681,7 +682,7 @@ export function Header() {
             </div>
 
             <div className="border-t border-[#E8E3DC] bg-[#F5F5F5] px-4 py-3 text-[11px] text-[#1F1F1F]">
-              {settings.brandName || 'ZEVRANO'} Contemporary Apparel
+              {settings.brandName || 'ZAVRENO'} Contemporary Apparel
             </div>
           </div>
         </div>

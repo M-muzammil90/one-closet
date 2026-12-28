@@ -1,5 +1,4 @@
 import { sendMail } from '../config/mailer.js';
-import { env } from '../config/env.js';
 import {
   brandName,
   ctaButton,
@@ -7,6 +6,7 @@ import {
   escapeHtml,
   eyebrow,
   heading,
+  isSafePublicUrl,
   keyFigure,
   keyValueTable,
   layout,
@@ -16,7 +16,7 @@ import {
   paragraph,
   plainTextFooter,
   safeUrl,
-  storeBaseUrl,
+  storePageUrl,
   subheading,
   supportEmail,
 } from '../templates/email.js';
@@ -61,15 +61,25 @@ function money(value: number) {
 }
 
 function trackingUrl() {
-  return env.APP_BASE_URL ? `${env.APP_BASE_URL.replace(/\/$/, '')}/track-order` : '';
+  return storePageUrl('/track-order');
+}
+
+/** Raw (unescaped) validated public HTTPS URL for plain-text bodies. */
+function plainTextUrl(value: unknown): string {
+  return isSafePublicUrl(value);
+}
+
+function supportContactHtml() {
+  const support = supportEmail();
+  return `<p style="margin:18px 0 0 0;font-size:12px;line-height:1.7;color:${COLOR_MUTED};text-align:center;">Need help? <a href="mailto:${esc(support)}" style="color:${COLOR_INK};text-decoration:underline;">${esc(support)}</a></p>`;
 }
 
 function adminOrdersUrl() {
-  return `${storeBaseUrl()}/admin/orders`;
+  return storePageUrl('/admin/orders');
 }
 
 function signInUrl() {
-  return `${storeBaseUrl()}/login`;
+  return storePageUrl('/login');
 }
 
 function variantText(item: OrderEmailData['items'][number]) {
@@ -141,7 +151,7 @@ export async function sendRegistrationOtpEmail(to: string, name: string, otp: st
       'Verify your email',
       eyebrow('ZAVRENO · Email verification') +
       heading('Verify your email') +
-      paragraph(`${greet(name)} use the code below to verify your ${esc(brand())} account.`) +
+      paragraph(`${greet(name)} use the code below to verify your ${brand()} account.`) +
       otpPanel(otp, minutes) +
       paragraph(`This code expires in ${minutes} minutes.`, { muted: true }) +
       notice('If you did not create an account, you can safely ignore this email. Do not share this code with anyone.'),
@@ -149,6 +159,7 @@ export async function sendRegistrationOtpEmail(to: string, name: string, otp: st
     ),
     text: `Hi ${name || 'there'},\n\nUse the code below to verify your ${brand()} account.\n\nVerification code: ${otp}\nExpires in ${minutes} minutes.\n\nDo not share this code with anyone. If you did not create an account, you can ignore this email.\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'registration_otp',
   });
 }
 
@@ -161,7 +172,7 @@ export async function sendCheckoutOtpEmail(to: string, otp: string, idempotencyK
       'Verify your order',
       eyebrow('ZAVRENO · Checkout verification') +
       heading('Verify your order') +
-      paragraph(`Use the code below to confirm your ${esc(brand())} checkout. Your order will be placed automatically after successful verification.`) +
+      paragraph(`Use the code below to confirm your ${brand()} checkout. Your order will be placed automatically after successful verification.`) +
       otpPanel(otp, minutes, 'Your order verification code') +
       paragraph(`This code expires in ${minutes} minutes.`, { muted: true }) +
       notice(`Do not share this code. ${brand()} will never ask for it by phone or message.`),
@@ -169,6 +180,7 @@ export async function sendCheckoutOtpEmail(to: string, otp: string, idempotencyK
     ),
     text: `Your ${brand()} order verification code is ${otp}. It expires in ${minutes} minutes. Do not share this code.\n\nYour order will be placed automatically after successful verification.\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'checkout_otp',
   });
 }
 
@@ -190,10 +202,12 @@ export async function sendWelcomeEmail(to: string, name: string) {
       `Welcome to ${brand()}. Your email is verified and your account is ready.`
     ),
     text: `Welcome to ${brand()}, ${name || 'there'}. Your email is verified and your account is ready to use.\n\nSign in: ${url}\n\n${plainTextFooter()}`,
+    eventType: 'welcome',
   });
 }
 
 export async function sendPasswordResetEmail(to: string, name: string, resetUrl: string, idempotencyKey?: string) {
+  const resetLink = plainTextUrl(resetUrl);
   return sendMail({
     to,
     subject: `Reset your ${brand()} password`,
@@ -201,22 +215,24 @@ export async function sendPasswordResetEmail(to: string, name: string, resetUrl:
       'Reset your password',
       eyebrow('ZAVRENO · Account security') +
       heading('Reset your password') +
-      paragraph(`${greet(name)} we received a request to reset your ${esc(brand())} password.`) +
+      paragraph(`${greet(name)} we received a request to reset your ${brand()} password.`) +
       paragraph('Select the button below to choose a new password.', { muted: true }) +
-      ctaButton(resetUrl, 'Reset your password') +
+      ctaButton(resetLink, 'Reset your password') +
       paragraph('This link expires in 30 minutes and can be used once.', { align: 'center', muted: true }) +
-      (safeUrl(resetUrl)
-        ? `<p style="margin:0 0 18px 0;font-size:11px;line-height:1.7;color:${COLOR_MUTED};text-align:center;">Button not working? Copy this link:<br/><span style="word-break:break-all;">${esc(resetUrl)}</span></p>`
+      (resetLink
+        ? `<p style="margin:0 0 18px 0;font-size:11px;line-height:1.7;color:${COLOR_MUTED};text-align:center;">Button not working? Copy this link:<br/><span style="word-break:break-all;">${esc(resetLink)}</span></p>`
         : '') +
       notice('If you did not request a password reset, you can ignore this email.'),
       `Reset your ${brand()} password using the secure link in this email.`
     ),
-    text: `Hi ${name || 'there'},\n\nReset your ${brand()} password: ${resetUrl}\n\nThis link expires in 30 minutes and can be used once. If you did not request this, you can ignore this email.\n\n${plainTextFooter()}`,
+    text: `Hi ${name || 'there'},\n\n${resetLink ? `Reset your ${brand()} password: ${resetLink}` : `Reset your ${brand()} password from the forgot-password page on our official website.`}\n\nThis link expires in 30 minutes and can be used once. If you did not request this, you can ignore this email.\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'password_reset',
   });
 }
 
 export async function sendPasswordResetConfirmation(to: string, name: string) {
+  const url = signInUrl();
   return sendMail({
     to,
     subject: `Your ${brand()} password was changed`,
@@ -224,13 +240,15 @@ export async function sendPasswordResetConfirmation(to: string, name: string) {
       'Password changed',
       eyebrow('ZAVRENO · Account security') +
       heading('Password changed') +
-      paragraph(`${greet(name)} your ${esc(brand())} password was changed successfully.`) +
-      panel(paragraph('If this was not you, reset your password immediately and contact support.')) +
-      ctaButton(signInUrl(), 'Sign in to your account') +
+      paragraph(`${greet(name)} your ${brand()} password was changed successfully.`) +
+      panel(paragraph('If this was not you, reset your password immediately and contact our support team using the address below.')) +
+      ctaButton(url, 'Sign in to your account') +
+      supportContactHtml() +
       notice('For your security, no password is shown in this message.'),
       `Your ${brand()} password was changed successfully.`
     ),
-    text: `Hi ${name || 'there'}, your ${brand()} password was changed. If this was not you, reset your password immediately and contact support.\n\n${plainTextFooter()}`,
+    text: `Hi ${name || 'there'}, your ${brand()} password was changed. If this was not you, reset your password immediately and contact support at ${supportEmail()}.\n\nSign in: ${url}\n\n${plainTextFooter()}`,
+    eventType: 'password_reset_confirmation',
   });
 }
 
@@ -238,18 +256,25 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData, idempote
   const addressText = addressLines(order).join(', ');
   const itemsText = order.items.map((item) => `- ${item.title}${variantText(item) ? ` (${variantText(item)})` : ''} x${item.quantity}: ${money(item.lineTotal)}`).join('\n');
   const orderDate = order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
-  const orderMeta = orderDate
-    ? [{ label: 'Order date', value: esc(orderDate) }]
-    : [{ label: 'Status', value: esc(order.orderStatus) }];
+  const isPlaced = order.orderStatus === 'order_placed';
+  const headingText = isPlaced ? 'We have received your order' : 'Your order is confirmed';
+  const statusText = isPlaced ? 'Order placed (awaiting confirmation)' : 'Confirmed';
+  const orderMeta = [
+    { label: 'Order status', value: esc(statusText) },
+    ...(orderDate ? [{ label: 'Order date', value: esc(orderDate) }] : []),
+  ];
+  const leadText = isPlaced
+    ? `${greet(order.customerName)} thank you for shopping with ${brand()}. We have received your order and will notify you once it is confirmed.`
+    : `${greet(order.customerName)} thank you for shopping with ${brand()}. Your order has been confirmed.`;
 
   return sendMail({
     to: order.email,
-    subject: `${brand()} order confirmation ${order.orderNumber}`,
+    subject: isPlaced ? `${brand()} order received ${order.orderNumber}` : `${brand()} order confirmation ${order.orderNumber}`,
     html: layout(
-      'Order confirmed',
+      headingText,
       eyebrow('ZAVRENO · Order confirmation') +
-      heading('Your order is confirmed') +
-      paragraph(`${greet(order.customerName)} thank you for shopping with ${esc(brand())}. Your order has been received.`) +
+      heading(headingText) +
+      paragraph(leadText) +
       panel(keyValueTable([{ label: 'Order number', value: esc(order.orderNumber) }, ...orderMeta])) +
       subheading('Your items') +
       `<table ${TABLE}>${orderItemRows(order, true)}</table>` +
@@ -263,42 +288,148 @@ export async function sendOrderConfirmationEmail(order: OrderEmailData, idempote
         ])
       ) +
       trackingPanel(order) +
+      supportContactHtml() +
       notice('We will send another update when your order status changes.'),
-      `${brand()} order confirmation ${order.orderNumber}.`
+      `${brand()} ${isPlaced ? 'order received' : 'order confirmation'} ${order.orderNumber}.`
     ),
-    text: `Hi ${order.customerName || 'there'},\n\nThank you for shopping with ${brand()}. Your order ${order.orderNumber} was confirmed${orderDate ? ` on ${orderDate}` : ''}.\n\nItems:\n${itemsText}\n\nSubtotal: ${money(order.subtotal)}\n${Number(order.discount) > 0 ? `Discount: ${money(order.discount)}\n` : ''}Shipping: ${money(order.shippingFee)}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod} (${order.paymentStatus})\nDelivery address: ${addressText}${order.trackingNumber ? `\nTracking: ${order.courierName ? `${order.courierName} - ` : ''}${order.trackingNumber}` : ''}${trackingUrl() && order.trackingNumber ? `\nTrack your order: ${trackingUrl()}` : ''}\n\nWe will send another update when your order status changes.\n\n${plainTextFooter()}`,
+    text: `Hi ${order.customerName || 'there'},\n\nThank you for shopping with ${brand()}. ${isPlaced ? `We have received your order ${order.orderNumber}${orderDate ? ` on ${orderDate}` : ''}; it is awaiting confirmation.` : `Your order ${order.orderNumber} is confirmed${orderDate ? ` as of ${orderDate}` : ''}.`}\n\nItems:\n${itemsText}\n\nSubtotal: ${money(order.subtotal)}\n${Number(order.discount) > 0 ? `Discount: ${money(order.discount)}\n` : ''}Shipping: ${money(order.shippingFee)}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod} (${order.paymentStatus})\nDelivery address: ${addressText}${order.trackingNumber ? `\nCourier: ${order.courierName || 'Courier'}\nTracking number: ${order.trackingNumber}\nTrack your order: ${trackingUrl()}` : ''}\n\nWe will send another update when your order status changes.\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'order_confirmation',
   });
 }
 
+type OrderStatusCopy = {
+  subject: string;
+  heading: string;
+  lead: string;
+  guidance: string;
+  showTrackingCta: boolean;
+};
+
+function orderStatusCopy(order: OrderEmailData): OrderStatusCopy {
+  const num = order.orderNumber;
+  const isCodPending = String(order.paymentMethod || '').toLowerCase() === 'cod' && order.paymentStatus !== 'paid';
+  switch (order.orderStatus) {
+    case 'order_placed':
+      return {
+        subject: `${brand()} order received ${num}`,
+        heading: 'Order received',
+        lead: `We have received your order ${num}. Our team will review and confirm it shortly.`,
+        guidance: 'We will email you once your order is confirmed and again when it is on its way.',
+        showTrackingCta: true,
+      };
+    case 'confirmed':
+      return {
+        subject: `Your ${brand()} order ${num} is confirmed`,
+        heading: 'Your order is confirmed',
+        lead: `Your order ${num} has been confirmed and is now being prepared.`,
+        guidance: 'We will send another update as soon as your parcel is dispatched.',
+        showTrackingCta: true,
+      };
+    case 'processing':
+      return {
+        subject: `Your ${brand()} order ${num} is being prepared`,
+        heading: 'Your order is being prepared',
+        lead: `Our team is preparing your order ${num} for shipment.`,
+        guidance: 'We will share courier tracking details as soon as your parcel is dispatched.',
+        showTrackingCta: true,
+      };
+    case 'packed':
+      return {
+        subject: `Your ${brand()} order ${num} is packed`,
+        heading: 'Your order is packed',
+        lead: `Your order ${num} has been packed and is ready for courier pickup.`,
+        guidance: 'We will send your courier details once your parcel is dispatched.',
+        showTrackingCta: true,
+      };
+    case 'shipped':
+      return {
+        subject: `Your ${brand()} order ${num} has shipped`,
+        heading: 'Your order has shipped',
+        lead: `Your order ${num} has been dispatched with our delivery partner.`,
+        guidance: order.trackingNumber ? 'Use the shipment details below to follow your delivery.' : 'Courier tracking details will be updated shortly.',
+        showTrackingCta: true,
+      };
+    case 'out_for_delivery':
+      return {
+        subject: `Your ${brand()} order ${num} is out for delivery`,
+        heading: 'Your order is out for delivery',
+        lead: `Your order ${num} is out for delivery. Please keep your phone reachable for the courier.`,
+        guidance: isCodPending ? 'Since your order is cash on delivery, please keep the total amount ready for the courier.' : 'If you need to reach our team about this delivery, contact support below.',
+        showTrackingCta: true,
+      };
+    case 'delivered':
+      return {
+        subject: `Your ${brand()} order ${num} was delivered`,
+        heading: 'Your order has been delivered',
+        lead: `Your order ${num} has been marked as delivered.`,
+        guidance: 'Thank you for shopping with ZAVRENO. If anything is not right with your order, please contact our support team.',
+        showTrackingCta: false,
+      };
+    case 'cancelled':
+      return {
+        subject: `Your ${brand()} order ${num} was cancelled`,
+        heading: 'Your order has been cancelled',
+        lead: `Your order ${num} has been cancelled and will not be dispatched.`,
+        guidance: 'If you did not request this cancellation or have already made a payment for this order, please contact our support team for assistance.',
+        showTrackingCta: false,
+      };
+    case 'rejected':
+      // Defensive copy: the current Order state machine has no "rejected" status
+      // (admins cancel orders), but support the status if a legacy record has it.
+      return {
+        subject: `Update on your ${brand()} order ${num}`,
+        heading: 'Order could not be processed',
+        lead: `We were unable to process your order ${num}.`,
+        guidance: 'If you believe this decision was made in error or need help placing a new order, please contact our support team.',
+        showTrackingCta: false,
+      };
+    default:
+      return {
+        subject: `${brand()} order update ${num}`,
+        heading: 'Order status update',
+        lead: `There is an update on your order ${num}.`,
+        guidance: 'If you have any questions about this status, please contact our support team.',
+        showTrackingCta: true,
+      };
+  }
+}
+
 export async function sendOrderStatusEmail(order: OrderEmailData, idempotencyKey?: string) {
-  const statusLabel = order.orderStatus.replace(/_/g, ' ');
+  const statusLabel = String(order.orderStatus || '').replace(/_/g, ' ');
   const url = trackingUrl();
+  const copy = orderStatusCopy(order);
   const trackingRows: Array<{ label: string; value: string }> = [
     { label: 'Order number', value: esc(order.orderNumber) },
     { label: 'Current status', value: esc(statusLabel) },
   ];
-  if (order.trackingNumber) {
+  if (order.trackingNumber && copy.showTrackingCta) {
     if (order.courierName) trackingRows.push({ label: 'Courier', value: esc(order.courierName) });
     trackingRows.push({ label: 'Tracking number', value: esc(order.trackingNumber) });
   }
+  const trackingText = order.trackingNumber && copy.showTrackingCta
+    ? `\nCourier: ${order.courierName || 'Courier'}\nTracking number: ${order.trackingNumber}\n`
+    : '';
+  const trackLinkText = copy.showTrackingCta ? `\nTrack your order: ${url}` : '';
 
   return sendMail({
     to: order.email,
-    subject: `${brand()} order update ${order.orderNumber}`,
+    subject: copy.subject,
     html: layout(
-      'Order status update',
+      copy.heading,
       eyebrow('ZAVRENO · Order update') +
-      heading('Your order status has changed') +
-      paragraph(`${greet(order.customerName)} there is an update on your order ${esc(order.orderNumber)}.`) +
+      heading(copy.heading) +
+      paragraph(`${greet(order.customerName)} ${copy.lead}`) +
       keyFigure('Current status', statusLabel) +
       panel(keyValueTable(trackingRows)) +
-      ctaButton(url, 'Track your order') +
-      notice('For help with this order, contact customer support.'),
-      `Order ${order.orderNumber} status: ${statusLabel}.`
+      paragraph(copy.guidance, { muted: true }) +
+      (copy.showTrackingCta ? ctaButton(url, 'Track your order') : '') +
+      supportContactHtml(),
+      `Order ${order.orderNumber}: ${statusLabel}.`
     ),
-    text: `Hi ${order.customerName || 'there'},\n\nOrder ${order.orderNumber} status: ${statusLabel}.${order.trackingNumber ? ` Tracking: ${order.trackingNumber}${order.courierName ? ` via ${order.courierName}` : ''}.` : ''}${url ? ` Track it at ${url}.` : ''}\n\nFor help with this order, contact customer support.\n\n${plainTextFooter()}`,
+    text: `Hi ${order.customerName || 'there'},\n\n${copy.lead}\n\nOrder number: ${order.orderNumber}\nCurrent status: ${statusLabel}${trackingText}${trackLinkText}\n${copy.guidance}\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'order_status',
   });
 }
 
@@ -322,6 +453,7 @@ export async function sendPaymentConfirmationEmail(order: OrderEmailData, idempo
     ),
     text: `Hi ${order.customerName || 'there'}, payment of ${money(order.total)} for order ${order.orderNumber} has been confirmed.\nPayment method: ${order.paymentMethod}\nPayment status: ${order.paymentStatus}\n\nThank you for shopping with ${brand()}.\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'payment_confirmation',
   });
 }
 
@@ -353,5 +485,6 @@ export async function sendAdminNewOrderEmail(to: string, order: OrderEmailData, 
     ),
     text: `New order ${order.orderNumber}\nCustomer: ${order.customerName}\nEmail: ${order.email}\nPhone: ${order.phone}\nTotal: ${money(order.total)}\nPayment: ${order.paymentMethod}/${order.paymentStatus}\nStatus: ${order.orderStatus}\nDelivery address: ${addressLines(order).join(', ')}\n\nItems:\n${lines}\n\nAdmin dashboard: ${adminOrdersUrl()}\n\n${plainTextFooter()}`,
     idempotencyKey,
+    eventType: 'admin_new_order',
   });
 }

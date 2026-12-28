@@ -57,7 +57,7 @@ export function BrandLogo({
 }: BrandLogoProps) {
   const settings = useCmsStore((s) => s.settings);
 
-  const brandName = (settings.brandName || 'ZEVRANO').trim();
+  const brandName = (settings.brandName || 'ZAVRENO').trim();
   const isDark = tone === 'dark';
   const customLogo = settings.logo?.trim() || '';
 

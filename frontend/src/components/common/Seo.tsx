@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useCmsStore } from '../../store/useCmsStore';
+import { OFFICIAL_LOGO_URL, PUBLIC_BRAND_NAME, publicBrandName } from '../../utils/brand';
 
 type SeoProps = {
   title: string;
@@ -11,7 +12,7 @@ type SeoProps = {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 };
 
-const DEFAULT_SITE_NAME = 'ZEVRANO';
+const DEFAULT_SITE_NAME = PUBLIC_BRAND_NAME;
 const CANONICAL_SITE_URL = 'https://www.zavrenowears.com';
 const rawConfiguredUrl = String(import.meta.env.VITE_SITE_URL || '')
   .trim()
@@ -23,7 +24,7 @@ const configuredSiteUrl =
     ? CANONICAL_SITE_URL
     : '';
 const SITE_URL = (configuredSiteUrl || CANONICAL_SITE_URL).replace(/\/+$/, '');
-const DEFAULT_IMAGE = `${SITE_URL}/assets/brand/zavreno-logo-primary.png`;
+const DEFAULT_IMAGE = OFFICIAL_LOGO_URL;
 
 function upsertMeta(selector: string, attrs: Record<string, string>) {
   let el = document.head.querySelector(selector) as HTMLMetaElement | null;
@@ -53,7 +54,7 @@ export function Seo({
   jsonLd,
 }: SeoProps) {
   const storeBrandName = useCmsStore((s) => s.settings.brandName);
-  const siteName = (storeBrandName || DEFAULT_SITE_NAME).trim();
+  const siteName = publicBrandName(storeBrandName || DEFAULT_SITE_NAME);
   const serializedJsonLd = jsonLd ? JSON.stringify(jsonLd) : '';
 
   useEffect(() => {

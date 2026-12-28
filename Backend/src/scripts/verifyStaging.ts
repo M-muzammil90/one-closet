@@ -1,5 +1,5 @@
 /**
- * ZEVRANO Safe Staging Verification Script
+ * ZAVRENO Safe Staging Verification Script
  *
  * Verifies external services in an isolated staging environment WITHOUT touching production data:
  *   1. MongoDB Atlas replica-set transaction support (session.withTransaction)
@@ -12,7 +12,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import { cloudinary, cloudinaryConfigured } from '../config/cloudinary.js';
-import { getTransporter, isMailConfigured } from '../config/mailer.js';
+import { isMailConfigured, sendMail, verifyMailer } from '../config/mailer.js';
 
 // 1x1 transparent PNG
 const TINY_PNG = Buffer.from(
@@ -78,24 +78,25 @@ async function checkMailer() {
     return { service: 'Nodemailer SMTP', status: 'BLOCKED', detail: 'SMTP credentials are not configured.' };
   }
   try {
-    const transporter = getTransporter();
-    if (!transporter) {
-      return { service: 'Nodemailer SMTP', status: 'BLOCKED', detail: 'SMTP transporter unavailable.' };
+    const verified = await verifyMailer({ force: true });
+    if (!verified) {
+      return { service: 'Nodemailer SMTP', status: 'FAIL', detail: 'transporter.verify() failed; inspect the privacy-safe [mail] log entry (category and SMTP status code only, never credentials).' };
     }
-    await transporter.verify();
     const target = process.env.STAGING_TEST_EMAIL || '';
     if (target) {
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+      await sendMail({
         to: target,
-        subject: 'ZEVRANO Staging Smoke Test',
-        text: 'ZEVRANO staging SMTP verification succeeded.',
+        subject: 'ZAVRENO staging email verification',
+        html: '<p>ZAVRENO staging SMTP verification succeeded. This message was sent to a controlled staging recipient.</p>',
+        text: 'ZAVRENO staging SMTP verification succeeded. This message was sent to a controlled staging recipient.',
+        eventType: 'staging_smoke_test',
       });
-      return { service: 'Nodemailer SMTP', status: 'PASS', detail: 'SMTP verified and test email sent.' };
+      return { service: 'Nodemailer SMTP', status: 'PASS', detail: 'SMTP verified and test message accepted by SMTP (SMTP acceptance does not guarantee inbox placement).' };
     }
-    return { service: 'Nodemailer SMTP', status: 'PASS', detail: 'SMTP transporter.verify() succeeded (set STAGING_TEST_EMAIL to test delivery).' };
+    return { service: 'Nodemailer SMTP', status: 'PASS', detail: 'SMTP transporter.verify() succeeded (set STAGING_TEST_EMAIL to one controlled inbox to test acceptance).' };
   } catch (err) {
-    return { service: 'Nodemailer SMTP', status: 'FAIL', detail: (err as Error).message };
+    const code = typeof (err as { code?: unknown })?.code === 'string' ? (err as { code: string }).code : 'EMAIL_UNKNOWN';
+    return { service: 'Nodemailer SMTP', status: 'FAIL', detail: `Mail check failed (${code}); see privacy-safe [mail] log entries for category and SMTP status.` };
   }
 }
 

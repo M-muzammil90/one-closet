@@ -26,7 +26,7 @@ export function BrandImage({
   className,
   containerClassName,
   loading = 'lazy',
-  fallbackLabel = 'ZEVRANO',
+  fallbackLabel = 'ZAVRENO',
 }: BrandImageProps) {
   const [failedPrimary, setFailedPrimary] = useState(false);
   const [failedFallback, setFailedFallback] = useState(false);

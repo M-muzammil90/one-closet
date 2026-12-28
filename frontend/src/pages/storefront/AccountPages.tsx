@@ -45,7 +45,7 @@ export function AccountLayout() {
 
   return (
     <div className="bg-white">
-      <Seo title="My Account" description="Your ZEVRANO account." noindex />
+      <Seo title="My Account" description="Your ZAVRENO account." noindex />
       <section className="border-b border-[#EAEAEA] bg-[#F7F7F7] py-7 sm:py-10">
         <div className="mz-container flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">

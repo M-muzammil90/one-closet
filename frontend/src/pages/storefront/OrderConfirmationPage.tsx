@@ -222,7 +222,7 @@ export function OrderConfirmationPage() {
 
       <Seo
         title={`Order ${order.orderNumber || 'Confirmation'}`}
-        description="Your ZAVRÉNO order confirmation."
+        description="Your ZAVRENO order confirmation."
         noindex
       />
 
@@ -781,7 +781,7 @@ export function OrderConfirmationPage() {
             <section className={`${card} p-6 text-center`}>
 
               <p className="font-display text-xl font-bold tracking-[0.2em]">
-                ZAVRÉNO
+                ZAVRENO
               </p>
 
               <div className="mx-auto my-4 h-px w-12 bg-[#DDDDDD]" />

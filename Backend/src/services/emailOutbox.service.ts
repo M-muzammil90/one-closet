@@ -104,7 +104,7 @@ export async function enqueuePaymentConfirmation(order: any, session?: mongoose.
 function isPermanentDeliveryFailure(error: any) {
   const code = String(error?.code || '');
   const smtpResponseCode = Number(error?.responseCode || 0);
-  return code === 'EMAIL_NOT_CONFIGURED' || code === 'EMAIL_DELIVERY_PERMANENT' || code === 'EAUTH' || code === 'EENVELOPE' || (smtpResponseCode >= 500 && smtpResponseCode < 600);
+  return code === 'EMAIL_NOT_CONFIGURED' || code === 'EMAIL_DELIVERY_PERMANENT' || code === 'EMAIL_INVALID_RECIPIENT' || code === 'EMAIL_INVALID_MESSAGE' || code === 'EAUTH' || code === 'EENVELOPE' || (smtpResponseCode >= 500 && smtpResponseCode < 600);
 }
 
 export async function processEmailOutboxBatch(limit = 5) {

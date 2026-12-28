@@ -4,7 +4,7 @@ import { Seo } from '../../components/common/Seo';
 export function NotFoundPage() {
   return (
     <div className="mz-container py-20 text-center">
-      <Seo title="Page Not Found" description="The page you requested could not be found on ZEVRANO." noindex />
+      <Seo title="Page Not Found" description="The page you requested could not be found on ZAVRENO." noindex />
       <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">404</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Page not found</h1>
       <p className="mt-3 text-sm text-[#1F1F1F]">The page may have moved, been removed, or the URL may be incorrect.</p>

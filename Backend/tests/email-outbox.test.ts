@@ -114,4 +114,20 @@ describe('email outbox worker', () => {
     await expect(processEmailOutboxEvent(item.eventKey)).resolves.toBe(true);
     expect(mocks.sendPaymentConfirmationEmail).toHaveBeenCalledWith(expect.objectContaining({ paymentStatus: 'paid' }), item.eventKey);
   });
+
+  it('marks invalid recipient/message validation errors failed immediately instead of retrying', async () => {
+    for (const code of ['EMAIL_INVALID_RECIPIENT', 'EMAIL_INVALID_MESSAGE', 'EMAIL_NOT_CONFIGURED']) {
+      mocks.findOneAndUpdate.mockReset();
+      mocks.updateOne.mockClear();
+      mocks.sendOrderConfirmationEmail.mockReset();
+      const item = { _id: `outbox-${code}`, order: 'order-7', kind: 'customer_confirmation', recipient: 'bad', eventKey: `order:order-7:${code}`, attempts: 1 };
+      mocks.findOneAndUpdate.mockResolvedValueOnce(item).mockResolvedValueOnce(null);
+      mocks.findById.mockResolvedValue({ orderNumber: 'MZV-2026-123461' });
+      mocks.sendOrderConfirmationEmail.mockRejectedValueOnce(Object.assign(new Error('sensitive local detail'), { code }));
+
+      await expect(processEmailOutboxBatch(1)).resolves.toEqual({ acceptedByProvider: 0, retried: 0, permanentlyFailed: 1 });
+      expect(mocks.updateOne).toHaveBeenCalledWith({ _id: item._id, status: 'processing' }, expect.objectContaining({ $set: expect.objectContaining({ status: 'failed', lastErrorCode: code }) }));
+      expect(JSON.stringify(mocks.updateOne.mock.calls)).not.toContain('sensitive local detail');
+    }
+  });
 });

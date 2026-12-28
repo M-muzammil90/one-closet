@@ -116,7 +116,7 @@ export function OfflineNotice({ onRetry, onDismiss, className }: OfflineNoticePr
         <div className="flex items-center gap-2 text-[#444441]">
           <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#A58B70]" />
           <span>
-            You appear to be offline — displaying ZEVRANO brand presentation and any saved catalog items.
+            You appear to be offline — displaying ZAVRENO brand presentation and any saved catalog items.
           </span>
         </div>
         <div className="flex items-center gap-2">

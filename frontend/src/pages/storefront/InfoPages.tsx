@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandImage } from '../../components/common/BrandImage';
 import { STUDIO_ASSETS } from '../../data/assets';
@@ -8,85 +8,126 @@ import { cmToInches, cn } from '../../utils/format';
 import { submitContactMessage } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
 import { Seo, seoSiteUrl } from '../../components/common/Seo';
+import { BRAND_DESCRIPTION, publicBrandName } from '../../utils/brand';
+
+const primaryButton =
+  'inline-flex h-12 items-center justify-center rounded-full bg-[#171717] px-8 text-sm font-semibold text-white transition-colors hover:bg-[#3A3A3A] disabled:opacity-60';
+const h2 = 'font-display text-2xl font-medium tracking-[-0.025em] text-[#171717] md:text-4xl';
+
+function PageHeader({ title, text }: { title: string; text?: string }) {
+  return (
+    <header className="mz-container pt-10 text-center md:pt-14">
+      <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#171717] md:text-5xl">{title}</h1>
+      {text && <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#666666] md:text-base">{text}</p>}
+    </header>
+  );
+}
 
 export function AboutPage() {
-  const brandName = useCmsStore((s) => s.settings.brandName) || 'ZEVRANO';
+  const brandName = publicBrandName(useCmsStore((s) => s.settings.brandName));
+  const stories = [
+    { title: 'It starts with the fabric', text: 'Carefully considered materials and comfortable textures that feel as good as they look.', image: STUDIO_ASSETS.shirtTrousers },
+    { title: 'Made to move with you', text: 'Clean silhouettes and considered proportions you will reach for again and again.', image: STUDIO_ASSETS.menEditorial },
+    { title: 'A little less, a lot more', text: 'Neutral everyday shades designed to work together, so getting dressed feels effortless.', image: STUDIO_ASSETS.womenEditorial },
+  ];
+  const steps = [
+    ['Find your fit', 'Choose the size that feels right.'],
+    ['Place your order', 'Add your details at checkout.'],
+    ['Verify securely', 'Enter the code sent to your email.'],
+    ['Delivered to you', 'Pay when your order arrives.'],
+  ];
+  const absolute = (path: string) => (seoSiteUrl ? `${seoSiteUrl}${path}` : path);
+
   return (
-    <div className="bg-white">
+    <div className="bg-white text-[#171717]">
       <Seo
         title={`About ${brandName}`}
-        description={`Learn about ${brandName}, a contemporary Pakistani clothing brand focused on clean design and premium everyday essentials.`}
+        description={BRAND_DESCRIPTION}
         canonicalPath="/about"
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
-            { '@type': 'ListItem', position: 2, name: 'About', item: seoSiteUrl ? `${seoSiteUrl}/about` : '/about' },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: absolute('/') },
+            { '@type': 'ListItem', position: 2, name: 'About', item: absolute('/about') },
           ],
         }}
       />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-10 md:py-14">
-        <div className="mz-container max-w-3xl">
-          <p className="text-xs font-medium text-[#6B6B6B]">About {brandName}</p>
-          <h1 className="mt-2 font-display text-3xl font-medium leading-tight tracking-[-0.015em] text-[#171717] md:text-5xl">
-            Contemporary clothing grounded in proportion and restraint
-          </h1>
-          <p className="mt-4 text-sm leading-relaxed text-[#444441] md:text-base">
-            {brandName} is a contemporary clothing and modern streetwear label focused on clean daily
-            silhouettes. Our approach prioritizes garment weight, thoughtful tailoring, and calm,
-            interchangeable neutrals over loud graphics or disposable trends.
-          </p>
+
+      {/* Hero */}
+      <section className="mz-container py-6 md:py-8">
+        <div className="grid overflow-hidden rounded-3xl bg-[#F5F4F1] md:min-h-[500px] md:grid-cols-2">
+          <div className="flex flex-col items-start justify-center px-6 py-10 sm:px-10 lg:px-16">
+            <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.04em] lg:text-[56px]">
+              A quieter kind of everyday luxury
+            </h1>
+            <p className="mt-5 max-w-md text-sm leading-7 text-[#5F5C56] md:text-base md:leading-8">{BRAND_DESCRIPTION}</p>
+            <Link to="/shop" className={cn(primaryButton, 'mt-8')}>Explore the collection</Link>
+          </div>
+          <div className="relative order-first aspect-[4/3] md:order-last md:aspect-auto">
+            <div className="absolute inset-0">
+              <BrandImage src={STUDIO_ASSETS.brandBanner} alt={`${brandName} fashion editorial`} preset="center" />
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="mz-section">
-        <div className="mz-container grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-          <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#F5F5F5] lg:col-span-8 lg:aspect-auto">
-            <BrandImage
-              src={STUDIO_ASSETS.brandBanner}
-              alt={`${brandName} editorial silhouettes on a stone terrace`}
-              preset="center"
-            />
-          </div>
-          <div className="flex flex-col justify-between rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/60 p-6 lg:col-span-4 lg:p-8">
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-display text-lg font-medium text-[#171717]">
-                  01. Disciplined Palette
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#444441]">
-                  Every line rotates around pure white, obsidian black, warm stone, soft charcoal,
-                  and muted olive so pieces pair naturally without effort.
-                </p>
-              </div>
-              <div className="border-t border-[#E8E3DC] pt-5">
-                <h2 className="font-display text-lg font-medium text-[#171717]">
-                  02. Honest Structure
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#444441]">
-                  From dense combed jersey and brushed fleece to crisp cotton poplin and woven
-                  twill, each fabric is selected to hold its silhouette through everyday wear.
-                </p>
-              </div>
-              <div className="border-t border-[#E8E3DC] pt-5">
-                <h2 className="font-display text-lg font-medium text-[#171717]">
-                  03. Balanced Fit
-                </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#444441]">
-                  Relaxed shoulders, clean hems, and measured trouser drapes bridge casual
-                  streetwear ease with modern, tailored clarity.
-                </p>
+      {/* Introduction */}
+      <section className="mz-container max-w-3xl py-12 text-center md:py-16">
+        <h2 className={h2}>Good clothing doesn’t need to say too much</h2>
+        <p className="mt-5 text-sm leading-8 text-[#66635D] md:text-base">
+          At {brandName}, we believe everyday clothing deserves more thought. We bring together considered fabrics, effortless silhouettes and timeless colours to create clothing that feels right beyond the moment.
+        </p>
+      </section>
+
+      {/* Values */}
+      <section className="mz-container grid gap-8 pb-14 md:grid-cols-3 md:gap-5 md:pb-20">
+        {stories.map((story) => (
+          <article key={story.title} className="text-center">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#F4F4F2]">
+              <div className="absolute inset-0">
+                <BrandImage src={story.image} alt={story.title} preset="top" />
               </div>
             </div>
-            <Link
-              to="/shop"
-              className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258]"
-            >
-              Explore the Catalog
-            </Link>
-          </div>
+            <h3 className="mt-5 font-display text-xl font-medium md:text-2xl">{story.title}</h3>
+            <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-[#66635D]">{story.text}</p>
+          </article>
+        ))}
+      </section>
+
+      {/* Ordering */}
+      <section className="bg-[#1D1D1B] py-14 text-white md:py-20">
+        <div className="mz-container">
+          <h2 className="text-center font-display text-2xl font-medium tracking-[-0.025em] md:text-4xl">How ordering works</h2>
+          <ol className="mt-10 grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map(([title, text], index) => (
+              <li key={title}>
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/30 text-sm font-semibold">{index + 1}</span>
+                <h3 className="mt-4 text-base font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-white/65">{text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
+      </section>
+
+      {/* Benefits and contact */}
+      <section className="mz-container py-12 md:py-16">
+        <div className="grid divide-y divide-[#E8E6E1] border-y border-[#E8E6E1] text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[
+            ['Cash on Delivery', 'Pay when your order arrives.'],
+            ['3-Day Size Exchange', 'Courier charges are paid by the customer.'],
+            ['PKR 250 Delivery', 'One flat charge across Pakistan.'],
+          ].map(([title, text]) => (
+            <div key={title} className="px-5 py-7">
+              <h3 className="text-sm font-semibold">{title}</h3>
+              <p className="mt-1.5 text-sm text-[#66635D]">{text}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-8 text-center text-sm text-[#66635D]">
+          Have a question? <Link to="/contact" className="font-semibold text-[#171717] underline underline-offset-4">Get in touch</Link>
+        </p>
       </section>
     </div>
   );
@@ -97,114 +138,73 @@ export function SizeGuidePage() {
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
 
   return (
-    <div className="bg-white">
-      <Seo
-        title="Size Guide"
-        description="Flat garment measurements in centimeters and inches to help choose the right fit."
-        canonicalPath="/size-guide"
-      />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
-        <div className="mz-container flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display text-3xl font-medium text-[#171717]">Size Guide</h1>
-            <p className="mt-1 text-sm text-[#444441]">
-              Flat garment measurements synced directly with the Admin Size Guide Manager.
-            </p>
-          </div>
-          <div className="flex rounded-full border border-[#E8E3DC] bg-white p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setUnit('cm')}
-              className={cn(
-                'rounded-full px-3.5 py-1.5 transition-colors',
-                unit === 'cm' ? 'bg-[#171717] font-medium text-white' : 'text-[#77736D]'
-              )}
-            >
-              Centimeters (cm)
-            </button>
-            <button
-              type="button"
-              onClick={() => setUnit('in')}
-              className={cn(
-                'rounded-full px-3.5 py-1.5 transition-colors',
-                unit === 'in' ? 'bg-[#171717] font-medium text-white' : 'text-[#77736D]'
-              )}
-            >
-              Inches (in)
-            </button>
-          </div>
-        </div>
-      </section>
+    <div className="bg-white pb-14">
+      <Seo title="Size Guide" description="Flat garment measurements in centimeters and inches to help choose the right fit." canonicalPath="/size-guide" />
+      <PageHeader title="Size Guide" text="Measure a garment that fits you well, laid flat, and compare it with the chart." />
 
-      <section className="mz-section">
-        <div className="mz-container space-y-10">
-          {sizeGuides.map((guide) => (
-            <div key={guide.id} className="space-y-3">
-              <div>
-                <h2 className="font-display text-xl font-medium text-[#171717]">{guide.title}</h2>
-                <p className="mt-1 max-w-2xl text-sm text-[#1F1F1F]">{guide.fitNote}</p>
-              </div>
-              <div className="overflow-x-auto rounded-2xl border border-[#E8E3DC]">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-[#E8E3DC] bg-[#F5F5F5] text-xs font-medium text-[#444441]">
-                      <th className="px-4 py-3">Size</th>
-                      {guide.columns.map((col) => (
-                        <th key={col.key} className="px-4 py-3 text-right tabular-nums">
-                          {col.label} ({unit})
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E8E3DC]">
-                    {guide.rows.map((row) => (
-                      <tr key={row.size} className="hover:bg-[#F5F5F5]/40">
-                        <td className="px-4 py-2.5 font-medium text-[#171717]">{row.size}</td>
-                        {guide.columns.map((col) => {
-                          const raw = row.measurements[col.key] ?? 0;
-                          return (
-                            <td
-                              key={col.key}
-                              className="px-4 py-2.5 text-right text-[#444441] tabular-nums"
-                            >
-                              {unit === 'cm' ? raw : cmToInches(raw)}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+      <div className="mt-6 flex justify-center">
+        <div className="flex rounded-full bg-[#F4F4F4] p-1 text-sm">
+          {(['cm', 'in'] as const).map((value) => (
+            <button key={value} type="button" aria-pressed={unit === value} onClick={() => setUnit(value)} className={cn('rounded-full px-6 py-2', unit === value ? 'bg-[#171717] font-semibold text-white' : 'text-[#666666]')}>
+              {value === 'cm' ? 'Centimeters' : 'Inches'}
+            </button>
           ))}
         </div>
-      </section>
+      </div>
+
+      <div className="mz-container mt-10 max-w-4xl space-y-12">
+        {sizeGuides.map((guide) => (
+          <section key={guide.id}>
+            <h2 className="font-display text-xl font-medium text-[#171717]">{guide.title}</h2>
+            <p className="mt-1 text-sm text-[#666666]">{guide.fitNote}</p>
+            <div className="mt-4 overflow-x-auto rounded-2xl border border-[#EAEAEA]">
+              <table className="w-full whitespace-nowrap text-center text-sm">
+                <thead className="bg-[#171717] text-white">
+                  <tr>
+                    <th className="px-4 py-3">Size</th>
+                    {guide.columns.map((col) => (
+                      <th key={col.key} className="px-4 py-3 font-medium">{col.label} ({unit})</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {guide.rows.map((row) => (
+                    <tr key={row.size} className="even:bg-[#F8F8F8]">
+                      <td className="px-4 py-3 font-semibold">{row.size}</td>
+                      {guide.columns.map((col) => {
+                        const raw = row.measurements[col.key] ?? 0;
+                        return <td key={col.key} className="px-4 py-3 tabular-nums">{unit === 'cm' ? raw : cmToInches(raw)}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
 
 export function ContactPage() {
   const settings = useCmsStore((s) => s.settings);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim() || !message.trim()) return;
+    const data = { name: form.name.trim(), email: form.email.trim(), message: form.message.trim() };
+    if (!data.name || !data.email || !data.message) return;
     setSending(true);
     setError('');
     setSent(false);
     try {
-      await submitContactMessage({ name: name.trim(), email: email.trim(), message: message.trim() });
+      await submitContactMessage(data);
       setSent(true);
-      setName('');
-      setEmail('');
-      setMessage('');
+      setForm({ name: '', email: '', message: '' });
     } catch (err) {
       setError(getErrorMessage(err, 'Could not send message.'));
     } finally {
@@ -212,181 +212,126 @@ export function ContactPage() {
     }
   };
 
+  const social = [
+    settings.instagramHandle && `Instagram ${settings.instagramHandle}`,
+    settings.tiktokHandle && `TikTok ${settings.tiktokHandle}`,
+  ].filter(Boolean).join(', ');
+  const details = [
+    ['Email', settings.contactEmail],
+    ['Phone', settings.contactPhone],
+    ['Studio', settings.studioCity],
+    ['Hours', settings.supportHours],
+    ['Social', social],
+  ].filter(([, value]) => value);
+
   return (
-    <div className="bg-white mz-section">
-      <Seo
-        title="Contact"
-        description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations."
-        canonicalPath="/contact"
-      />
-      <div className="mz-container max-w-4xl">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="space-y-4 md:col-span-5">
-            <h1 className="font-display text-3xl font-medium text-[#171717]">Contact</h1>
-            <p className="text-sm leading-relaxed text-[#444441]">
-              Reach out for sizing assistance, order inquiries, or wholesale conversations.
-            </p>
-            <dl className="space-y-3 border-t border-[#E8E3DC] pt-4 text-sm">
-              <div>
-                <dt className="text-xs text-[#1F1F1F]">Email</dt>
-                <dd className="text-[#171717]">{settings.contactEmail}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#1F1F1F]">Phone</dt>
-                <dd className="text-[#171717]">{settings.contactPhone}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#1F1F1F]">Studio</dt>
-                <dd className="text-[#171717]">{settings.studioCity}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#1F1F1F]">Hours</dt>
-                <dd className="text-[#171717]">{settings.supportHours}</dd>
-              </div>
-              {(settings.instagramHandle || settings.tiktokHandle) && (
-                <div>
-                  <dt className="text-xs text-[#1F1F1F]">Social</dt>
-                  <dd className="text-[#171717]">
-                    {settings.instagramHandle ? `Instagram ${settings.instagramHandle}` : ''}
-                    {settings.instagramHandle && settings.tiktokHandle ? ' · ' : ''}
-                    {settings.tiktokHandle ? `TikTok ${settings.tiktokHandle}` : ''}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </div>
-          <div className="md:col-span-7">
-            <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-[#E8E3DC] bg-white p-5 sm:p-6">
-              <p className="text-xs text-[#1F1F1F]">
-                Send us an inquiry and our team will respond by email.
-              </p>
-              {error && (
-                <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-4 py-3 text-xs text-[#8B2E2E]">
-                  {error}
-                </div>
-              )}
-              {sent && (
-                <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] px-4 py-3 text-xs text-[#111111]">
-                  Thank you — your message has been received.
-                </div>
-              )}
-              <div>
-                <label htmlFor="c-name" className="mb-1.5 block text-xs font-medium text-[#171717]">
-                  Name
-                </label>
-                <input
-                  id="c-name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mz-input"
-                />
-              </div>
-              <div>
-                <label htmlFor="c-email" className="mb-1.5 block text-xs font-medium text-[#171717]">
-                  Email
-                </label>
-                <input
-                  id="c-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mz-input"
-                />
-              </div>
-              <div>
-                <label htmlFor="c-msg" className="mb-1.5 block text-xs font-medium text-[#171717]">
-                  Message
-                </label>
-                <textarea
-                  id="c-msg"
-                  required
-                  rows={4}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="mz-input resize-none"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={sending}
-                className="h-11 rounded-full bg-[#171717] px-6 text-xs font-medium text-white transition-colors hover:bg-[#8C7258] disabled:opacity-60"
-              >
-                {sending ? 'Sending…' : 'Send Message'}
-              </button>
-            </form>
-          </div>
-        </div>
+    <div className="bg-white pb-14">
+      <Seo title="Contact" description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations." canonicalPath="/contact" />
+      <PageHeader title="Contact us" text="Ask us about sizing, orders or wholesale. We reply by email." />
+
+      <div className="mz-container mt-10 grid max-w-4xl gap-5 md:grid-cols-[0.8fr_1.2fr]">
+        <dl className="space-y-5 rounded-3xl bg-[#171717] p-8 text-white">
+          {details.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-white/55">{label}</dt>
+              <dd className="mt-1 break-words text-sm font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#EAEAEA] p-6 sm:p-8">
+          {error && <p role="alert" className="rounded-xl bg-[#FDF2F2] px-4 py-3 text-sm text-[#8B2E2E]">{error}</p>}
+          {sent && <p role="status" className="rounded-xl bg-[#F1F7F1] px-4 py-3 text-sm text-[#2F6B3A]">Thank you. Your message has been received.</p>}
+          {(['name', 'email'] as const).map((key) => (
+            <label key={key} className="block text-sm font-medium capitalize text-[#171717]">
+              {key}
+              <input type={key === 'email' ? 'email' : 'text'} required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="mz-input mt-1.5 normal-case" />
+            </label>
+          ))}
+          <label className="block text-sm font-medium text-[#171717]">
+            Message
+            <textarea required rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mz-input mt-1.5 resize-none" />
+          </label>
+          <button type="submit" disabled={sending} className={cn(primaryButton, 'w-full')}>{sending ? 'Sending…' : 'Send message'}</button>
+        </form>
       </div>
     </div>
   );
 }
 
-
 export function FAQPage() {
   const faqs = [
-    ['Do you offer Cash on Delivery?', 'Yes. ZEVRANO supports Cash on Delivery across Pakistan for eligible orders.'],
+    ['Do you offer Cash on Delivery?', 'Yes. ZAVRENO supports Cash on Delivery across Pakistan for eligible orders.'],
     ['How do I confirm my order?', 'After entering delivery details at checkout, we send a 6-digit email OTP. Your order is placed only after successful verification.'],
+    ['How much is delivery?', 'Delivery is a flat PKR 250 across Pakistan.'],
     ['How long does delivery take?', 'Delivery timelines vary by city and courier. Track your order using your order number and phone number on the Track Order page.'],
-    ['Can I return or exchange an item?', 'Contact support with your order number. Eligible unworn items with tags may be exchanged according to policy.'],
+    ['Can I exchange an item?', 'Unworn items can be exchanged for size within 3 days. Courier charges both ways are paid by the customer.'],
   ];
   return (
-    <div className="bg-white">
-      <Seo title="FAQ" description="Answers to common ZEVRANO questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Help</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Frequently Asked Questions</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl space-y-4">{faqs.map(([q,a]) => (<div key={q} className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-5"><h2 className="text-sm font-medium text-[#171717]">{q}</h2><p className="mt-2 text-sm leading-relaxed text-[#444441]">{a}</p></div>))}</div></section>
+    <div className="bg-white pb-14">
+      <Seo title="FAQ" description="Answers to common ZAVRENO questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
+      <PageHeader title="Frequently asked questions" />
+      <div className="mz-container mt-8 max-w-3xl border-t border-[#EAEAEA]">
+        {faqs.map(([question, answer]) => (
+          <details key={question} className="group border-b border-[#EAEAEA]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-medium text-[#171717] [&::-webkit-details-marker]:hidden">
+              {question}
+              <span aria-hidden="true" className="text-2xl font-light group-open:rotate-45">+</span>
+            </summary>
+            <p className="pb-5 text-sm leading-7 text-[#666666]">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PolicyPage({ title, description, path, children }: { title: string; description: string; path: string; children: ReactNode }) {
+  return (
+    <div className="bg-white pb-14">
+      <Seo title={title} description={description} canonicalPath={path} />
+      <PageHeader title={title} />
+      <div className="mz-container mt-8 max-w-3xl space-y-5 border-t border-[#EAEAEA] pt-8 text-base leading-8 text-[#555555]">{children}</div>
     </div>
   );
 }
 
 export function ShippingPolicyPage() {
   return (
-    <div className="bg-white">
-      <Seo title="Shipping Policy" description="ZEVRANO shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." canonicalPath="/shipping-policy" />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Shipping Policy</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>ZEVRANO ships across Pakistan. Shipping fees and free-shipping thresholds are shown at checkout based on current store settings.</p><p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p><p>For delivery questions, contact support with your order number.</p></div></section>
-    </div>
+    <PolicyPage title="Shipping Policy" description="ZAVRENO shipping policy, delivery timelines, and Cash on Delivery information across Pakistan." path="/shipping-policy">
+      <p>ZAVRENO ships across Pakistan for a flat delivery charge of PKR 250.</p>
+      <p>Orders are processed after email OTP verification. Delivery times depend on destination and courier operations.</p>
+      <p>For delivery questions, contact support with your order number.</p>
+    </PolicyPage>
   );
 }
 
 export function ReturnsPage() {
   return (
-    <div className="bg-white">
-      <Seo title="Returns & Exchanges" description="ZEVRANO returns and exchanges policy for orders placed online." canonicalPath="/returns" />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Customer Care</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Returns &amp; Exchanges</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>If you received an incorrect or defective item, contact ZEVRANO support with your order number and photos.</p><p>Exchange eligibility depends on product condition and policy. Items should be unworn, unwashed, and with original tags where applicable.</p><p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p></div></section>
-    </div>
+    <PolicyPage title="Returns & Exchanges" description="ZAVRENO returns and exchanges policy for orders placed online." path="/returns">
+      <p>Unworn and unwashed items with original tags can be exchanged for size within 3 days. Courier charges both ways are paid by the customer.</p>
+      <p>If you received an incorrect or defective item, contact ZAVRENO support with your order number and photos.</p>
+      <p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p>
+    </PolicyPage>
   );
 }
 
 export function TermsPage() {
   return (
-    <div className="bg-white">
-      <Seo title="Terms & Conditions" description="ZEVRANO terms and conditions for using our website and placing orders." canonicalPath="/terms" />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10"><div className="mz-container"><p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Legal</p><h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Terms &amp; Conditions</h1></div></section>
-      <section className="mz-section"><div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3"><p>By using ZEVRANO, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p><p>Orders are confirmed only after successful checkout verification. ZEVRANO may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p><p>For questions about these terms, contact our support team.</p></div></section>
-    </div>
+    <PolicyPage title="Terms & Conditions" description="ZAVRENO terms and conditions for using our website and placing orders." path="/terms">
+      <p>By using ZAVRENO, you agree to provide accurate account and order information. Product availability, pricing, and promotions may change without notice.</p>
+      <p>Orders are confirmed only after successful checkout verification. ZAVRENO may cancel or limit orders in cases of suspected fraud, incorrect pricing, or stock unavailability.</p>
+      <p>For questions about these terms, contact our support team.</p>
+    </PolicyPage>
   );
 }
 
 export function PrivacyPolicyPage() {
   return (
-    <div className="bg-white">
-      <Seo title="Privacy Policy" description="How ZEVRANO collects and uses personal information for orders, accounts, and support." canonicalPath="/privacy-policy" />
-      <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
-        <div className="mz-container">
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">Legal</p>
-          <h1 className="mt-2 font-display text-3xl font-medium text-[#171717]">Privacy Policy</h1>
-        </div>
-      </section>
-      <section className="mz-section">
-        <div className="mz-container max-w-3xl rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5] p-6 text-sm leading-relaxed text-[#444441] space-y-3">
-          <p>ZEVRANO collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
-          <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; ZEVRANO does not collect card details on this website.</p>
-          <p>We do not sell your personal information. Service providers used for hosting, email delivery, and media storage process data only as needed to operate the store.</p>
-        </div>
-      </section>
-    </div>
+    <PolicyPage title="Privacy Policy" description="How ZAVRENO collects and uses personal information for orders, accounts, and support." path="/privacy-policy">
+      <p>ZAVRENO collects information you provide when creating an account, placing an order, or contacting support, such as name, email, phone number, and delivery address.</p>
+      <p>This information is used to process orders, verify checkout, provide customer support, and improve store operations. Payment is collected as Cash on Delivery; ZAVRENO does not collect card details on this website.</p>
+      <p>We do not sell your personal information. Service providers used for hosting, email delivery, and media storage process data only as needed to operate the store.</p>
+    </PolicyPage>
   );
 }

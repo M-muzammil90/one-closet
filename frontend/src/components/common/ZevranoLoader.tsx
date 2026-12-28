@@ -121,7 +121,7 @@ export function ZLoader({
         </svg>
       </div>
 
-      {/* ZEVRANO Wordmark + Gold Star Rule */}
+      {/* ZAVRENO Wordmark + Gold Star Rule */}
       {showWordmark && (
         <div className="mt-5 flex flex-col items-center text-center">
           <span

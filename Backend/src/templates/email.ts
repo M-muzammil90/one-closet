@@ -24,25 +24,97 @@ export const escapeHtml = (value: unknown): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-/** Only absolute HTTP(S) links are ever emitted into href/src attributes. */
+/**
+ * True for localhost, loopback, RFC1918/link-local private IPs, .local/.internal
+ * mDNS names, and .test/.invalid/example.* reserved placeholder domains.
+ * Expects the normalized hostname from `new URL(...).hostname`.
+ */
+export function isNonPublicHostname(hostname: string): boolean {
+  const h = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.localhost')) return true;
+  if (h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.test') || h.endsWith('.invalid')) return true;
+  if (h === '0.0.0.0' || h.startsWith('::')) return true;
+  if (h.startsWith('127.') || h.startsWith('10.') || h.startsWith('192.168.') || h.startsWith('169.254.')) return true;
+  if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  if (/^(fc|fd|fe80):/i.test(h)) return true;
+  if (h === 'example.com' || h.endsWith('.example.com') || h === 'example.net' || h.endsWith('.example.net') || h === 'example.org' || h.endsWith('.example.org')) return true;
+  return false;
+}
+
+/**
+ * Validate an absolute HTTPS public URL for links/images. Returns the raw
+ * (unescaped) URL string when safe, or '' otherwise. Localhost, 127.0.0.1,
+ * private IPs, cleartext http://, credentials-in-URL, and control characters
+ * are never accepted in any environment.
+ */
+export function isSafePublicUrl(value: unknown): string {
+  const raw = String(value ?? '').trim();
+  if (!raw || /[\u0000-\u0020\u007F<>"'`\\]/.test(raw)) return '';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:') return '';
+  if (url.username || url.password) return '';
+  if (isNonPublicHostname(url.hostname)) return '';
+  return raw;
+}
+
+/** Only absolute HTTPS public links are ever emitted into href/src attributes. */
 export function safeUrl(url: unknown): string {
-  const raw = String(url ?? '').trim();
-  return /^https?:\/\/[^\s<>"']+$/i.test(raw) ? escapeHtml(raw) : '';
+  const raw = isSafePublicUrl(url);
+  return raw ? escapeHtml(raw) : '';
 }
 
 export function brandName(): string {
-  return env.EMAIL_FROM_NAME || 'ZAVRENO';
+  // Brand identity is independent of the sender label (EMAIL_FROM_NAME defaults
+  // to "ZAVRENO Support", which should not appear inside every subject/heading).
+  return 'ZAVRENO';
 }
 
 export function supportEmail(): string {
-  return env.SUPPORT_EMAIL || '';
+  const candidate = String(env.SUPPORT_EMAIL || env.EMAIL_REPLY_TO || 'zavrenosupport@gmail.com').trim();
+  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(candidate) ? candidate : 'zavrenosupport@gmail.com';
 }
 
+/**
+ * Single source of truth for the public storefront base URL used in all emails
+ * and email links (tracking, sign-in, admin orders, password reset).
+ * Priority: first valid HTTPS public APP_BASE_URL -> first valid HTTPS public
+ * entry in comma-separated FRONTEND_URL -> canonical OFFICIAL_SITE_URL
+ * (https://www.zavrenowears.com). Returns a normalized origin with no trailing
+ * slash or path. Never returns localhost, loopback, private IPs, or http:// in
+ * any environment, so a local/dev value can never leak into an email link.
+ */
 export function storeBaseUrl(): string {
-  const raw = (env.APP_BASE_URL || env.FRONTEND_URL.split(',')[0]?.trim() || OFFICIAL_SITE_URL)
-    .trim()
-    .replace(/\/+$/, '');
-  return /^https?:\/\//i.test(raw) ? raw : OFFICIAL_SITE_URL;
+  const rawAppBase = process.env.APP_BASE_URL ?? env.APP_BASE_URL ?? '';
+  const rawFrontend = process.env.FRONTEND_URL ?? env.FRONTEND_URL ?? '';
+  const candidates = [
+    ...String(rawAppBase).split(','),
+    ...String(rawFrontend).split(','),
+  ];
+  for (const candidate of candidates) {
+    const safe = isSafePublicUrl(candidate);
+    if (!safe) continue;
+    try {
+      // Normalize to origin (scheme + hostname [+ port]) so paths like
+      // `${base}/track-order` are always clean and never double-nested.
+      const origin = new URL(safe).origin;
+      if (isSafePublicUrl(origin)) return origin;
+    } catch {
+      // Continue to next candidate.
+    }
+  }
+  return OFFICIAL_SITE_URL;
+}
+
+/** Build an absolute HTTPS storefront page URL from a relative route path. */
+export function storePageUrl(path: string): string {
+  const cleanPath = `/${String(path || '').replace(/^\/+/, '')}`;
+  return `${storeBaseUrl()}${cleanPath}`;
 }
 
 const TABLE = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
@@ -51,7 +123,7 @@ const currentYear = () => String(new Date().getFullYear());
 export function plainTextFooter(): string {
   const lines = [
     'ZAVRENO',
-    `Official website: ${OFFICIAL_SITE_URL}`,
+    `Official website: ${storeBaseUrl()}`,
   ];
   if (supportEmail()) lines.push(`Support: ${supportEmail()}`);
   lines.push(`© ${currentYear()} ZAVRENO. All rights reserved.`);
@@ -60,7 +132,8 @@ export function plainTextFooter(): string {
 
 export function layout(title: string, body: string, preheader?: string) {
   const brand = escapeHtml(brandName());
-  const siteUrl = safeUrl(OFFICIAL_SITE_URL) || OFFICIAL_SITE_URL;
+  const baseUrl = storeBaseUrl();
+  const siteUrl = safeUrl(baseUrl) || OFFICIAL_SITE_URL;
   const support = supportEmail();
   const supportLink = support
     ? ` &nbsp;&middot;&nbsp; <a href="mailto:${escapeHtml(support)}" style="color:${COLOR_MUTED};text-decoration:underline;">${escapeHtml(support)}</a>`
@@ -122,7 +195,7 @@ export function layout(title: string, body: string, preheader?: string) {
         <tr>
           <td class="mz-footer-pad" align="center" style="padding:28px 44px 30px 44px;border-top:1px solid ${COLOR_BORDER};background:#FFFFFF;font-size:11px;line-height:1.8;color:${COLOR_MUTED};">
             <div style="font-family:${FONT_DISPLAY};font-size:15px;letter-spacing:0.22em;font-weight:600;color:${COLOR_INK};margin-bottom:10px;">ZAVRENO</div>
-            <div>Official website: <a href="${siteUrl}" target="_blank" style="color:${COLOR_INK};text-decoration:none;">${escapeHtml(OFFICIAL_SITE_URL)}</a>${supportLink}</div>
+            <div>Official website: <a href="${siteUrl}" target="_blank" style="color:${COLOR_INK};text-decoration:none;">${escapeHtml(baseUrl)}</a>${supportLink}</div>
             <div style="margin-top:8px;">© ${currentYear()} ZAVRENO. All rights reserved.</div>
             <div style="margin-top:4px;color:#99958F;">This is an automated transactional message from ${brand}.</div>
           </td>

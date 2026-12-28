@@ -8,7 +8,6 @@ import { BrandImage } from '../../components/common/BrandImage';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { ButtonLoader } from '../../components/common/ZevranoLoader';
 import { STUDIO_ASSETS } from '../../data/assets';
-import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import { Seo } from '../../components/common/Seo';
 
@@ -30,52 +29,79 @@ const forgotSchema = z.object({ email: z.string().trim().email('Enter a valid em
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
-function AuthShell({ mode, title, subtitle, image, imageAlt, children }: { mode: AuthMode; title: string; subtitle: string; image: string; imageAlt: string; children: React.ReactNode; }) {
-  const brandName = useCmsStore((s) => s.settings.brandName) || 'ZEVRANO';
+function AuthShell({ mode, title, subtitle, children }: { mode: AuthMode; title: string; subtitle: string; image: string; imageAlt: string; children: React.ReactNode; }) {
+  const tab = (active: boolean) =>
+    `flex-1 border-b-2 pb-3 text-center text-sm font-semibold transition-colors ${
+      active ? 'border-[#171717] text-[#171717]' : 'border-[#EEEEEE] text-[#888888] hover:text-[#171717]'
+    }`;
+
+  // Andar ke tamam forms ka style yahan se set hota hai
+  const formStyles = [
+    '[&_label]:text-sm',
+    '[&_form_input]:h-12 [&_form_input]:rounded-xl [&_form_input]:border-[#E2E2E2] [&_form_input]:bg-white [&_form_input:focus]:border-[#171717]',
+    '[&_button[type=submit]]:h-[52px] [&_button[type=submit]]:rounded-full [&_button[type=submit]]:text-sm [&_button[type=submit]]:font-semibold [&_button[type=submit]]:normal-case [&_button[type=submit]]:tracking-normal [&_button[type=submit]:hover]:bg-[#3A3A3A]',
+  ].join(' ');
+
   return (
-    <div className="bg-[#F5F5F5]/55 py-8 md:py-12">
-      <div className="mz-container max-w-5xl">
-        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[#E8E3DC] bg-white shadow-sm lg:grid-cols-12">
-          <div className="relative hidden min-h-[540px] flex-col justify-between overflow-hidden bg-[#171717] p-8 text-white lg:col-span-5 lg:flex">
-            <BrandImage src={image} alt={imageAlt} preset="top" className="absolute inset-0 h-full w-full object-cover opacity-85" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#171717]/90 via-[#171717]/30 to-[#171717]/55" />
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <BrandLogo tone="dark" size="sm" />
-              <span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-white/90 backdrop-blur-sm">Studio Access</span>
-            </div>
-            <div className="relative z-10 space-y-4">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/75">Contemporary Apparel</p>
-              <h2 className="font-display text-2xl font-medium leading-tight tracking-tight text-white">Tailored silhouettes and heavyweight essentials built for everyday uniform dressing.</h2>
-              <ul className="space-y-2 border-t border-white/15 pt-4 text-xs text-white/85">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Secure account & order tracking</span></li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Saved delivery details & wishlist</span></li>
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E8E3DC]" /><span>Email-verified checkout for real orders</span></li>
+    <div className="bg-[#F6F6F5] px-4 py-8 md:py-14">
+      <div className="mx-auto grid max-w-[1000px] overflow-hidden rounded-3xl border border-[#EAEAEA] bg-white lg:grid-cols-[0.85fr_1.15fr]">
+          {/* Brand panel: sirf desktop par */}
+          <aside className="hidden flex-col justify-between bg-[#171717] p-10 text-white lg:flex">
+            <div><BrandLogo tone="dark" size="sm" /></div>
+
+            <div>
+              <h2 className="font-display text-3xl font-medium leading-tight tracking-[-0.025em]">
+                One account, easier shopping.
+              </h2>
+              <ul className="mt-8 space-y-6">
+                {[
+                  { Icon: CheckCircle2, title: 'Track orders', text: 'See the status of every order.' },
+                  { Icon: User, title: 'Saved details', text: 'Check out without typing it all again.' },
+                  { Icon: Mail, title: 'Verified email', text: 'Order updates reach the right inbox.' },
+                ].map(({ Icon, title: heading, text }) => (
+                  <li key={heading} className="flex gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10">
+                      <Icon className="h-5 w-5" strokeWidth={1.5} />
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold">{heading}</p>
+                      <p className="mt-1 text-sm leading-5 text-white/65">{text}</p>
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
-          </div>
-          <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:p-11">
-            <div>
+
+            <p className="text-xs text-white/50">Cash on delivery available across Pakistan.</p>
+          </aside>
+
+          {/* Form */}
+          <div className="flex items-center justify-center px-5 py-8 sm:px-10 lg:px-12 lg:py-12">
+            <div className="w-full max-w-[440px]">
               {mode !== 'forgot' && (
-                <div className="mb-7 inline-grid w-full grid-cols-2 rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-1">
-                  <Link to="/login" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'login' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#77736D] hover:text-[#171717]'}`}>Sign In</Link>
-                  <Link to="/register" className={`rounded-md py-2 text-center text-xs font-medium transition-all ${mode === 'register' ? 'bg-white text-[#171717] shadow-xs' : 'text-[#77736D] hover:text-[#171717]'}`}>Create Account</Link>
+                <div className="mb-8 flex">
+                  <Link to="/login" className={tab(mode === 'login')}>Sign In</Link>
+                  <Link to="/register" className={tab(mode === 'register')}>Create Account</Link>
                 </div>
               )}
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#6B6B6B]">{brandName} Account</p>
-                <h1 className="mt-1.5 font-display text-2xl font-medium tracking-tight text-[#171717] sm:text-3xl">{title}</h1>
-                <p className="mt-1.5 text-sm text-[#1F1F1F]">{subtitle}</p>
+
+              <div className="text-center">
+                <h1 className="font-display text-[28px] font-medium tracking-[-0.025em] text-[#171717] sm:text-[34px]">{title}</h1>
+                <p className="mt-2 break-words text-sm leading-6 text-[#666666]">{subtitle}</p>
               </div>
-              <div className="mt-7">{children}</div>
+
+              <div className={`mt-8 ${formStyles}`}>{children}</div>
+
+              <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-[#888888]">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                Never share your password or verification code.
+              </p>
             </div>
-            <p className="mt-8 border-t border-[#E8E3DC] pt-4 text-[11px] leading-relaxed text-[#1F1F1F]">Your account is secured with email verification. Never share your password or OTP codes.</p>
           </div>
-        </div>
       </div>
     </div>
   );
 }
-
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,7 +119,7 @@ export function LoginPage() {
     navigate(to);
   };
   return (
-    <><Seo title="Sign In" description="Sign in to your ZEVRANO account." canonicalPath="/login" noindex /><AuthShell mode="login" title="Welcome back" subtitle="Sign in to manage your orders, profile, and wishlist." image={STUDIO_ASSETS.menEditorial} imageAlt="ZEVRANO Menswear editorial portrait">
+    <><Seo title="Sign In" description="Sign in to your ZAVRENO account." canonicalPath="/login" noindex /><AuthShell mode="login" title="Welcome back" subtitle="Sign in to manage your orders, profile, and wishlist." image={STUDIO_ASSETS.menEditorial} imageAlt="ZAVRENO Menswear editorial portrait">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div>
@@ -121,7 +147,7 @@ export function LoginPage() {
             <span className="inline-flex items-center gap-2"><span>Sign In</span><ArrowRight className="h-3.5 w-3.5" /></span>
           </ButtonLoader>
         </button>
-        <p className="pt-1 text-center text-xs text-[#1F1F1F]">New to ZEVRANO? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
+        <p className="pt-1 text-center text-xs text-[#1F1F1F]">New to ZAVRENO? <Link to="/register" className="font-medium text-[#171717] underline underline-offset-4">Create an account</Link></p>
       </form>
     </AuthShell></>
   );
@@ -162,7 +188,7 @@ export function RegisterPage() {
 
   if (step === 'otp') {
     return (
-      <><Seo title="Verify Email" description="Verify your ZEVRANO account email." canonicalPath="/register" noindex /><AuthShell mode="register" title="Verify your email" subtitle={`Enter the 6-digit code sent to ${pendingEmail}.`} image={STUDIO_ASSETS.womenEditorial} imageAlt="ZEVRANO Womenswear editorial portrait">
+      <><Seo title="Verify Email" description="Verify your ZAVRENO account email." canonicalPath="/register" noindex /><AuthShell mode="register" title="Verify your email" subtitle={`Enter the 6-digit code sent to ${pendingEmail}.`} image={STUDIO_ASSETS.womenEditorial} imageAlt="ZAVRENO Womenswear editorial portrait">
         <form onSubmit={otpForm.handleSubmit(onVerify)} noValidate className="space-y-4">
           {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
           <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-4 text-xs leading-relaxed text-[#8C7258]">We sent a verification code to <strong>{pendingEmail}</strong>. The code expires in 10 minutes.</div>
@@ -184,7 +210,7 @@ export function RegisterPage() {
   }
 
   return (
-    <><Seo title="Create Account" description="Create your ZEVRANO account." canonicalPath="/register" noindex /><AuthShell mode="register" title="Create your account" subtitle="Register to place verified orders and track your purchases." image={STUDIO_ASSETS.womenEditorial} imageAlt="ZEVRANO Womenswear editorial portrait">
+    <><Seo title="Create Account" description="Create your ZAVRENO account." canonicalPath="/register" noindex /><AuthShell mode="register" title="Create your account" subtitle="Register to place verified orders and track your purchases." image={STUDIO_ASSETS.womenEditorial} imageAlt="ZAVRENO Womenswear editorial portrait">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -239,7 +265,7 @@ export function ForgotPasswordPage() {
     setSubmittedEmail(values.email);
   };
   return (
-    <><Seo title="Reset Password" description="Reset your ZEVRANO password." canonicalPath="/forgot-password" noindex /><AuthShell mode="forgot" title="Reset Password" subtitle="We'll send a password reset link to your email if an account exists." image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZEVRANO tailored outerwear editorial look">
+    <><Seo title="Reset Password" description="Reset your ZAVRENO password." canonicalPath="/forgot-password" noindex /><AuthShell mode="forgot" title="Reset Password" subtitle="We'll send a password reset link to your email if an account exists." image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZAVRENO tailored outerwear editorial look">
       {submittedEmail ? (
         <div className="space-y-4">
           <div className="rounded-lg border border-[#E8E3DC] bg-[#F5F5F5] p-4 text-xs leading-relaxed text-[#8C7258]">If an account exists for <strong>{submittedEmail}</strong>, a password reset link has been sent. Please check your inbox and spam folder.</div>
@@ -291,7 +317,7 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <><Seo title="Set New Password" description="Choose a new ZEVRANO password." canonicalPath="/reset-password" noindex /><AuthShell mode="forgot" title="Set New Password" subtitle={`Resetting password for ${email || 'your account'}.`} image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZEVRANO tailored outerwear editorial look">
+    <><Seo title="Set New Password" description="Choose a new ZAVRENO password." canonicalPath="/reset-password" noindex /><AuthShell mode="forgot" title="Set New Password" subtitle={`Resetting password for ${email || 'your account'}.`} image={STUDIO_ASSETS.shirtTrousers} imageAlt="ZAVRENO tailored outerwear editorial look">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div>

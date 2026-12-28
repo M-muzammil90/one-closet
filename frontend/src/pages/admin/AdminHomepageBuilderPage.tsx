@@ -42,6 +42,12 @@ const SECTION_TEMPLATES: {
     defaults: { eyebrow: 'New Season', heading: 'Designed for everyday clarity', subheading: 'Contemporary streetwear silhouettes in crisp neutral tones.', buttonText: 'Shop Collection', buttonLink: '/shop', image: STUDIO_ASSETS.heroCampaign, textAlignment: 'left', textTheme: 'dark', overlayStrength: 30 },
   },
   {
+    type: 'brand_marquee',
+    label: 'Brand Marquee',
+    description: 'Scrolling brand highlights strip displayed right below the Hero Banner.',
+    defaults: {},
+  },
+  {
     type: 'trust_benefits',
     label: 'Trust Benefits',
     description: 'Dark assurance strip highlighting Cash on Delivery, 3-Day Size Exchange, and Fixed PKR 250 Delivery.',
@@ -81,7 +87,7 @@ const SECTION_TEMPLATES: {
     type: 'brand_story',
     label: 'Brand Story',
     description: 'Two-column editorial narrative paired with dual portrait photography.',
-    defaults: { eyebrow: 'Brand Identity', heading: 'Restraint, weight, and proportion', body: 'ZEVRANO builds everyday clothing around clean garment geometry, durable cotton fabrics, and a cohesive neutral palette.', buttonText: 'Read about ZEVRANO', buttonLink: '/about', image: STUDIO_ASSETS.womenEditorial, secondaryImage: STUDIO_ASSETS.shirtTrousers },
+    defaults: { eyebrow: 'Brand Identity', heading: 'Restraint, weight, and proportion', body: 'ZAVRENO builds everyday clothing around clean garment geometry, durable cotton fabrics, and a cohesive neutral palette.', buttonText: 'Read about ZAVRENO', buttonLink: '/about', image: STUDIO_ASSETS.womenEditorial, secondaryImage: STUDIO_ASSETS.shirtTrousers },
   },
   {
     type: 'promotional_campaign',
@@ -99,7 +105,7 @@ const SECTION_TEMPLATES: {
     type: 'full_width_brand_banner',
     label: 'Full-Width Brand Banner',
     description: 'Tall visual branding statement above footer (no newsletter form).',
-    defaults: { eyebrow: 'Restrained. Architectural. Unhurried.', heading: 'ZEVRANO', buttonText: 'Explore Collections', buttonLink: '/collections', image: STUDIO_ASSETS.brandBanner, textAlignment: 'center', textTheme: 'light', overlayStrength: 50 },
+    defaults: { eyebrow: 'Restrained. Architectural. Unhurried.', heading: 'ZAVRENO', buttonText: 'Explore Collections', buttonLink: '/collections', image: STUDIO_ASSETS.brandBanner, textAlignment: 'center', textTheme: 'light', overlayStrength: 50 },
   },
 ];
 
@@ -352,6 +358,15 @@ export function AdminHomepageBuilderPage() {
 
                 {textInput('Section Label (Admin only)', 'label')}
 
+                {selected.type === 'brand_marquee' && (
+                  <div className={note}>
+                    <p>
+                      Displays the scrolling brand highlights strip below the Hero Banner.
+                      Use the section list to reorder or toggle its visibility.
+                    </p>
+                  </div>
+                )}
+
                 {selected.type === 'trust_benefits' && (
                   <div className={note}>
                     <p>
@@ -455,7 +470,7 @@ export function AdminHomepageBuilderPage() {
                   </div>
                 )}
 
-                {!isBannerType && selected.type !== 'trust_benefits' && (
+                {!isBannerType && selected.type !== 'trust_benefits' && selected.type !== 'brand_marquee' && (
                   <div className={cn(block, 'grid grid-cols-1 gap-3 sm:grid-cols-2')}>
                     {textInput('Eyebrow', 'eyebrow')}
                     {textInput('Heading', 'heading')}

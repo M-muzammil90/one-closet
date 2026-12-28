@@ -120,7 +120,7 @@ export function CheckoutPage() {
   const clearCart = useShopStore((s) => s.clearCart);
   const pushToast = useShopStore((s) => s.pushToast);
   const settings = useCmsStore((s) => s.settings);
-  const brandName = (settings.brandName || 'ZEVRANO').trim();
+  const brandName = (settings.brandName || 'ZAVRENO').trim();
 
   const [intent, setIntent] = useState<Intent | null>(restoreCheckoutIntent);
   const [step, setStep] = useState<'details' | 'verify'>(() => (restoreCheckoutIntent() ? 'verify' : 'details'));

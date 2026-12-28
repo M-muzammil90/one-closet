@@ -8,7 +8,7 @@ import { generateOtp, generateToken, hashSha256, hashOtp, hashesEqual, normalize
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/tokens.js';
 import { sendPasswordResetConfirmation, sendPasswordResetEmail, sendRegistrationOtpEmail, sendWelcomeEmail } from './email.service.js';
 import { mergeGuestCart } from './cart.service.js';
-import { env } from '../config/env.js';
+import { storePageUrl } from '../templates/email.js';
 import { acquireOtpSendLock, enforceOtpRateLimits, releaseOtpSendLock } from './otpRateLimit.service.js';
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -242,8 +242,7 @@ export async function forgotPassword(emailRaw: string, ip?: string) {
   }
   const token = generateToken(32);
   const challenge = await EmailOtpChallenge.create({ email, purpose: 'password_reset', hashedOtp: hashSha256(token), expiresAt: new Date(Date.now() + RESET_TTL_MS), attempts: 0, maxAttempts: 5, resendAvailableAt: new Date(Date.now() + RESEND_MS), consumedAt: null });
-  const primaryOrigin = env.APP_BASE_URL || env.FRONTEND_URL.split(',')[0]?.trim() || '';
-  const link = `${primaryOrigin.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
+  const link = `${storePageUrl('/reset-password')}?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
   try {
     await sendPasswordResetEmail(email, user.name, link, `password-reset:${challenge._id}`);
   } catch (error) {

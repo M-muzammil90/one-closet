@@ -87,11 +87,11 @@ export function TrackOrderPage() {
 
   return (
     <div className="bg-white">
-      <Seo title="Track Order" description="Track your ZEVRANO order status." canonicalPath="/track-order" noindex />
+      <Seo title="Track Order" description="Track your ZAVRENO order status." canonicalPath="/track-order" noindex />
       <section className="border-b border-[#EAEAEA] bg-[#F7F7F7] py-8 md:py-12">
         <div className="mz-container text-center">
           <h1 className="font-display text-2xl font-medium tracking-tight text-[#1F1F1F] sm:text-3xl md:text-4xl">Track Your Order</h1>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-[#6B6B6B]">Enter your ZEVRANO order number and the phone number used at checkout.</p>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-[#6B6B6B]">Enter your ZAVRENO order number and the phone number used at checkout.</p>
         </div>
       </section>
 

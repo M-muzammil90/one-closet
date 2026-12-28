@@ -24,15 +24,27 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
-  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).default('ZAVRENO'),
+  EMAIL_FROM_NAME: z.string().trim().min(1).max(120).regex(/^[^\r\n<>]*$/, 'EMAIL_FROM_NAME must not contain line breaks or angle brackets').default('ZAVRENO Support'),
   EMAIL_FROM_ADDRESS: z.union([z.string().trim().email(), z.literal('')]).default(''),
   EMAIL_REPLY_TO: z.union([z.string().trim().email(), z.literal('')]).default(''),
   SUPPORT_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),
   APP_BASE_URL: z.union([z.string().url(), z.literal('')]).default(''),
   EMAIL_API_KEY: z.string().optional().default(''),
-  SMTP_HOST: z.string().optional().default(''),
-  SMTP_PORT: z.coerce.number().int().positive().optional().default(587),
-  SMTP_USER: z.string().optional().default(''),
+  SMTP_HOST: z.string().trim().max(255).optional().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional().default(465),
+  SMTP_SECURE: z.preprocess((raw) => {
+    if (raw === undefined || raw === null || typeof raw === 'boolean') return raw === undefined || raw === null ? true : raw;
+    if (typeof raw === 'string') {
+      const normalized = raw.trim().toLowerCase();
+      if (normalized === '' || normalized === 'true' || normalized === '1' || normalized === 'yes') return true;
+      if (normalized === 'false' || normalized === '0' || normalized === 'no') return false;
+    }
+    return 'INVALID_SMTP_SECURE_VALUE';
+  }, z.boolean()).default(true),
+  SMTP_USER: z.string().trim().max(320).refine(
+    (v) => v === '' || /^[^\s@,;<>"\\]+@[^\s@,;<>"\\]+\.[^\s@,;<>"\\]+$/.test(v),
+    'SMTP_USER must be a valid email address (use the full Gmail address for Gmail SMTP)'
+  ).optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   // Legacy sender format is retained for one deployment cycle while hosting secrets migrate.
   EMAIL_FROM: z.string().optional().default(''),
@@ -75,18 +87,29 @@ const envSchema = z.object({
   }
   requireProdValue('COOKIE_SECRET', 'Production COOKIE_SECRET must be a unique random value of at least 16 characters (no placeholders)', 16);
 
-  const legacySenderConfigured = Boolean(value.EMAIL_FROM.trim());
-  if (!legacySenderConfigured && !value.EMAIL_FROM_ADDRESS) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Set a verified production sender address.' });
-  }
-  if (value.EMAIL_PROVIDER === 'resend' && !value.EMAIL_API_KEY.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_API_KEY'], message: 'EMAIL_API_KEY is required when EMAIL_PROVIDER=resend.' });
-  }
-  if (value.EMAIL_PROVIDER === 'resend' && !value.EMAIL_FROM_ADDRESS) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Resend requires a verified sender address.' });
-  }
-  if (value.EMAIL_PROVIDER === 'smtp' && (!value.SMTP_HOST.trim() || !value.SMTP_USER.trim() || !value.SMTP_PASS.trim())) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_HOST'], message: 'SMTP_HOST, SMTP_USER and SMTP_PASS are required for production SMTP.' });
+  if (value.EMAIL_PROVIDER === 'resend') {
+    if (!value.EMAIL_API_KEY.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_API_KEY'], message: 'EMAIL_API_KEY is required when EMAIL_PROVIDER=resend.' });
+    }
+    if (!value.EMAIL_FROM_ADDRESS) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Resend requires a verified sender address in EMAIL_FROM_ADDRESS.' });
+    }
+  } else {
+    if (!value.SMTP_HOST.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_HOST'], message: 'SMTP_HOST is required for production SMTP (use smtp.gmail.com for Gmail).' });
+    }
+    if (!value.SMTP_USER.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_USER'], message: 'SMTP_USER is required for production SMTP (use the full Gmail address).' });
+    }
+    if (!value.SMTP_PASS.trim()) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_PASS'], message: 'SMTP_PASS is required for production SMTP (use a Google App Password, not the account password).' });
+    }
+    if (value.SMTP_PORT === 465 && !value.SMTP_SECURE) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_SECURE'], message: 'Port 465 uses implicit TLS: set SMTP_SECURE=true (or use port 587 with SMTP_SECURE=false for STARTTLS).' });
+    }
+    if (value.SMTP_PORT === 587 && value.SMTP_SECURE) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_SECURE'], message: 'Port 587 uses STARTTLS: set SMTP_SECURE=false (or use port 465 with SMTP_SECURE=true for implicit TLS).' });
+    }
   }
   requireProdValue('OTP_HASH_SECRET', 'Production OTP_HASH_SECRET must be a unique random secret of at least 32 characters.', 32);
   if (value.OTP_HASH_SECRET === 'development-otp-pepper-change-before-production') {
@@ -125,5 +148,25 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+
+// Non-fatal local diagnostics. Never log credential values, addresses or secrets.
+// Skipped in test runs where individual suites intentionally stub partial env vars.
+if (env.NODE_ENV !== 'test') {
+  if (env.EMAIL_PROVIDER === 'smtp') {
+    if (!env.SMTP_HOST.trim() || !env.SMTP_USER.trim() || !env.SMTP_PASS.trim()) {
+      console.warn('[env] SMTP email is incomplete: set SMTP_HOST, SMTP_USER and SMTP_PASS (Gmail App Password) to enable outbound email.');
+    } else {
+      const legacyAddress = env.EMAIL_FROM_ADDRESS || env.EMAIL_FROM.match(/<([^<>\s]+)>/)?.[1] || '';
+      if (legacyAddress && legacyAddress.trim().toLowerCase() !== env.SMTP_USER.trim().toLowerCase()) {
+        console.warn('[env] SMTP From address is pinned to SMTP_USER for Gmail alignment; a different EMAIL_FROM_ADDRESS/EMAIL_FROM address is ignored for SMTP.');
+      }
+      if (env.SMTP_PORT === 465 && !env.SMTP_SECURE) {
+        console.warn('[env] Port 465 requires implicit TLS; transport will enforce secure=true. Set SMTP_SECURE=true to make this explicit.');
+      }
+    }
+  } else if (env.EMAIL_PROVIDER === 'resend' && !env.EMAIL_API_KEY.trim()) {
+    console.warn('[env] EMAIL_PROVIDER=resend is selected but EMAIL_API_KEY is empty; outbound email is disabled until configured.');
+  }
+}
 
 

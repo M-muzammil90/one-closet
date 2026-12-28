@@ -64,7 +64,7 @@ export function CollectionsPage() {
         <div className="mz-container relative py-10 sm:py-14 lg:py-[4.5rem]">
           <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
             <div>
-              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[.22em] text-[#686d5c] sm:text-[11px]">The ZEVRANO wardrobe</p>
+              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[.22em] text-[#686d5c] sm:text-[11px]">The ZAVRENO wardrobe</p>
               <h1 className="font-display text-[2.75rem] font-medium leading-[.94] tracking-[-.045em] text-[#20211d] sm:text-6xl lg:text-[4.5rem]">Collections<span className="text-[#7a806b]">.</span></h1>
               <p className="mt-4 max-w-xl text-sm leading-6 text-[#666760] sm:mt-5 sm:text-base sm:leading-7">
                 Thoughtfully assembled edits for the way you dress. Find your next everyday uniform, all in one place.

@@ -30,7 +30,7 @@ export function CartPage() {
 
   return (
     <div className="bg-white">
-      <Seo title="Your Cart" description="Review items in your ZEVRANO cart." canonicalPath="/cart" noindex />
+      <Seo title="Your Cart" description="Review items in your ZAVRENO cart." canonicalPath="/cart" noindex />
 
       {/* Header */}
       <section className="border-b border-[#EDEDEA] py-7 md:py-10">

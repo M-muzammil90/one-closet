@@ -5,6 +5,7 @@ import { api, withRetry } from '../services/api';
 import { adminApi } from '../services/admin.service';
 import { deleteMedia } from '../services/media.service';
 import { uid } from '../utils/format';
+import { PUBLIC_BRAND_NAME, publicBrandName } from '../utils/brand';
 import { getBanners, getFabrics, getFooter, getHomepage, getNavigation, getSettings } from '../services/catalog.service';
 import type { ResourceLoadStatus } from './useCatalogStore';
 import { useConnectivityStore } from './useConnectivityStore';
@@ -66,10 +67,10 @@ export function mapSection(s: any): HomepageSection {
 export function mapSettings(x: any): SiteSettings {
   return {
     ...INITIAL_SETTINGS,
-    brandName: x.brandName || x.storeName || INITIAL_SETTINGS.brandName,
+    brandName: publicBrandName(x.brandName || x.storeName || INITIAL_SETTINGS.brandName),
     tagline: x.tagline ?? INITIAL_SETTINGS.tagline,
     logo: x.logo || INITIAL_SETTINGS.logo || '/assets/brand/zavreno-logo-black.png',
-    logoText: x.logoText || x.brandName || x.storeName || 'ZEVRANO',
+    logoText: publicBrandName(x.logoText || x.brandName || x.storeName || PUBLIC_BRAND_NAME),
     currencyCode: x.currencyCode || x.currency || 'PKR',
     currencySymbol: x.currencySymbol || 'Rs.',
     announcementEnabled: Boolean(x.announcementEnabled),

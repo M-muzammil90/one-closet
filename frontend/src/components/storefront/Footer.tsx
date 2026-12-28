@@ -4,6 +4,7 @@ import { BrandLogo } from '../common/BrandLogo';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { getSafeLink } from '../../utils/format';
+import { publicBrandName } from '../../utils/brand';
 
 export function Footer() {
   const settings = useCmsStore((s) => s.settings);
@@ -73,8 +74,9 @@ export function Footer() {
           {footerColumns.map((col) => (
             <div key={col.id} className="col-span-1 lg:col-span-2">
               <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/55">
-                {col.id === 'ft-brand' || col.title.trim().toUpperCase() === 'MUZAVE'
-                  ? settings.brandName || col.title
+                {col.id === 'ft-brand' ||
+                /^(?:ZEVRANO|ZAVRÉNO|ZAVRENO|MUZAVE)$/i.test(col.title.trim())
+                  ? publicBrandName(settings.brandName || col.title)
                   : col.title}
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
@@ -95,7 +97,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            &copy; {new Date().getFullYear()} {settings.brandName || 'ZEVRANO'}. All rights reserved.
+              &copy; {new Date().getFullYear()} {publicBrandName(settings.brandName)}. All rights reserved.
           </p>
           <p className="text-white/55">
             Cash on Delivery nationwide · Verified checkout &amp; order tracking.

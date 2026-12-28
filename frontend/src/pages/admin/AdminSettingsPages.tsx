@@ -33,7 +33,7 @@ export function AdminSettingsPage() {
       <div>
         <h1 className="font-display text-2xl font-medium text-[#171717]">Website Settings</h1>
         <p className="mt-1 text-sm text-[#666663]">
-          Configure ZEVRANO branding, announcement bar, currency, and shipping thresholds stored in MongoDB Atlas.
+          Configure ZAVRENO branding, announcement bar, currency, and shipping thresholds stored in MongoDB Atlas.
         </p>
       </div>
 
