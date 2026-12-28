@@ -8,7 +8,7 @@ let transporter: Transporter | null = null;
 let verifyInFlight: Promise<boolean> | null = null;
 let verifyCache: { ok: boolean; expiresAt: number } | null = null;
 
-const DEFAULT_GMAIL_HOST = 'smtp.gmail.com';
+const DEFAULT_SMTP_HOST = 'smtp.resend.com';
 // Bounded in-call retries only cover failures where the SMTP server provably did
 // not accept the message (4xx refusals and pre-acceptance connection failures).
 // Deferred minute-scale retries for other temporary failures belong to the outbox.
@@ -47,11 +47,22 @@ type ErrorClassification = {
 };
 
 function smtpHost() {
-  return env.SMTP_HOST.trim() || DEFAULT_GMAIL_HOST;
+  return env.SMTP_HOST.trim() || DEFAULT_SMTP_HOST;
 }
 
 function isEmailShape(value: string) {
   return value.length > 0 && value.length <= 254 && EMAIL_ADDRESS_RE.test(value);
+}
+
+function resolvedSmtpFromAddress(): string {
+  const explicit = env.EMAIL_FROM_ADDRESS.trim().toLowerCase();
+  if (isEmailShape(explicit)) return explicit;
+  const fromMatch = env.EMAIL_FROM.match(/<([^<>\s]+)>/)?.[1]?.trim().toLowerCase() || '';
+  if (isEmailShape(fromMatch)) return fromMatch;
+  const rawFrom = env.EMAIL_FROM.trim().toLowerCase();
+  if (isEmailShape(rawFrom)) return rawFrom;
+  const user = env.SMTP_USER.trim().toLowerCase();
+  return isEmailShape(user) ? user : '';
 }
 
 export function isMailConfigured() {
@@ -59,8 +70,15 @@ export function isMailConfigured() {
     const sender = Boolean(env.EMAIL_FROM_ADDRESS || env.EMAIL_FROM.trim());
     return sender && Boolean(env.EMAIL_API_KEY.trim());
   }
-  // SMTP From is always pinned to SMTP_USER so Gmail never has to rewrite it.
-  return Boolean(smtpHost() && isEmailShape(env.SMTP_USER.trim()) && env.SMTP_PASS.trim());
+  const host = smtpHost().toLowerCase();
+  const user = env.SMTP_USER.trim();
+  const pass = env.SMTP_PASS.trim();
+  if (!host || !user || !pass) return false;
+  const fromAddr = resolvedSmtpFromAddress();
+  if (!fromAddr) return false;
+  if (env.NODE_ENV === 'production' && fromAddr === 'onboarding@resend.dev') return false;
+  if (host === 'smtp.resend.com') return user === 'resend';
+  return user === 'resend' || isEmailShape(user);
 }
 
 function sanitizeDisplayName(value: string, fallback: string) {
@@ -85,12 +103,12 @@ function legacySenderIdentity() {
   return { from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO || undefined };
 }
 
-/** Gmail-aligned sender: visible From is always the authenticated Gmail account. */
+/** SMTP sender identity: uses verified EMAIL_FROM_ADDRESS (separate from SMTP_USER=resend). */
 function smtpSenderIdentity() {
-  const address = env.SMTP_USER.trim().toLowerCase();
-  const displayName = sanitizeDisplayName(env.EMAIL_FROM_NAME, 'ZAVRENO Support');
-  const replyTo = env.EMAIL_REPLY_TO.trim() || address;
-  return { from: `"${displayName}" <${address}>`, replyTo };
+  const address = resolvedSmtpFromAddress();
+  const displayName = sanitizeDisplayName(env.EMAIL_FROM_NAME, 'ZAVRÉNO Support');
+  const replyTo = env.EMAIL_REPLY_TO.trim() || env.SUPPORT_EMAIL.trim() || address;
+  return { from: `"${displayName}" <${address}>`, replyTo, address };
 }
 
 function senderIdentity() {
@@ -454,7 +472,7 @@ export async function sendMail(opts: SendMailOptions) {
   const t = getTransporter();
   if (!t) throw new AppError(503, 'Email service is temporarily unavailable.', 'EMAIL_NOT_CONFIGURED');
 
-  const fromAddress = env.SMTP_USER.trim().toLowerCase();
+  const fromAddress = (identity as any).address || resolvedSmtpFromAddress() || 'zavrenowears.com';
   const rfcMessageId = buildMessageId(opts.idempotencyKey, fromAddress);
   const startedAt = Date.now();
   const text = opts.text || 'This message requires an email client that supports HTML email.';

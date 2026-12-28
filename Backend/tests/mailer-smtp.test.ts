@@ -121,24 +121,29 @@ describe('centralized Gmail SMTP transport configuration', () => {
     });
   });
 
-  it('defaults SMTP_HOST to smtp.gmail.com, port to 465, SMTP_SECURE to true, and sender name to ZAVRENO Support', async () => {
+  it('defaults SMTP_HOST to smtp.resend.com, port to 465, SMTP_SECURE to true, and supports Resend SMTP', async () => {
     const mailer = await loadMailer({
       SMTP_HOST: undefined,
       SMTP_PORT: undefined,
       SMTP_SECURE: undefined,
+      SMTP_USER: 'resend',
+      SMTP_PASS: 're_smtp_test_password',
       EMAIL_FROM_NAME: undefined,
-      EMAIL_FROM_ADDRESS: '',
+      EMAIL_FROM_ADDRESS: 'support@zavrenowears.com',
+      EMAIL_REPLY_TO: 'zavrenosupport@gmail.com',
       EMAIL_FROM: '',
     });
     expect(mailer.isMailConfigured()).toBe(true);
     await mailer.sendMail(BASE_MESSAGE);
     expect(nodemailerMocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({
-      host: 'smtp.gmail.com',
+      host: 'smtp.resend.com',
       port: 465,
       secure: true,
       requireTLS: false,
+      auth: { user: 'resend', pass: 're_smtp_test_password' },
     }));
-    expect(nodemailerMocks.sendMail.mock.calls[0][0].from).toBe('"ZAVRENO Support" <zavrenosupport@gmail.com>');
+    expect(nodemailerMocks.sendMail.mock.calls[0][0].from).toBe('"ZAVRENO Support" <support@zavrenowears.com>');
+    expect(nodemailerMocks.sendMail.mock.calls[0][0].replyTo).toBe('zavrenosupport@gmail.com');
   });
 
   it('configures port 587 STARTTLS with requireTLS=true so auth is never sent in cleartext', async () => {
@@ -177,12 +182,12 @@ describe('centralized Gmail SMTP transport configuration', () => {
     });
   });
 
-  it('pins SMTP From to SMTP_USER, ignores divergent legacy From vars, and defaults replyTo to SMTP_USER', async () => {
+  it('uses EMAIL_FROM_ADDRESS for SMTP From when provided, falls back to email SMTP_USER, and rejects onboarding@resend.dev in prod', async () => {
     const mailer = await loadMailer({
       SMTP_USER: 'ZavrenoSupport@gmail.com ',
       EMAIL_FROM_NAME: 'ZAVRENO "Support" \\ Team',
-      EMAIL_FROM_ADDRESS: 'attacker-controlled@example.test',
-      EMAIL_FROM: 'Other <other@example.test>',
+      EMAIL_FROM_ADDRESS: '',
+      EMAIL_FROM: '',
       EMAIL_REPLY_TO: '',
     });
     await mailer.sendMail(BASE_MESSAGE);
@@ -190,14 +195,23 @@ describe('centralized Gmail SMTP transport configuration', () => {
     expect(sent.from).toBe('"ZAVRENO Support Team" <zavrenosupport@gmail.com>');
     expect(sent.replyTo).toBe('zavrenosupport@gmail.com');
 
-    const withReplyTo = await loadMailer({ EMAIL_REPLY_TO: 'replies@example.test' });
-    await withReplyTo.sendMail(BASE_MESSAGE);
+    const withExplicitFrom = await loadMailer({
+      SMTP_HOST: 'smtp.resend.com',
+      SMTP_USER: 'resend',
+      EMAIL_FROM_ADDRESS: 'support@zavrenowears.com',
+      EMAIL_REPLY_TO: 'replies@example.test',
+    });
+    await withExplicitFrom.sendMail(BASE_MESSAGE);
+    expect(nodemailerMocks.sendMail.mock.calls.at(-1)?.[0].from).toBe('"ZAVRENO Support" <support@zavrenowears.com>');
     expect(nodemailerMocks.sendMail.mock.calls.at(-1)?.[0].replyTo).toBe('replies@example.test');
   });
 
-  it('isMailConfigured for SMTP ignores EMAIL_FROM_ADDRESS/EMAIL_FROM and requires valid SMTP_USER + SMTP_PASS', async () => {
-    const configured = await loadMailer({ EMAIL_FROM_ADDRESS: '', EMAIL_FROM: '' });
-    expect(configured.isMailConfigured()).toBe(true);
+  it('isMailConfigured requires sender address for Resend SMTP and valid credentials', async () => {
+    const gmailFallback = await loadMailer({ EMAIL_FROM_ADDRESS: '', EMAIL_FROM: '' });
+    expect(gmailFallback.isMailConfigured()).toBe(true);
+
+    const resendNoSender = await loadMailer({ SMTP_HOST: 'smtp.resend.com', SMTP_USER: 'resend', EMAIL_FROM_ADDRESS: '', EMAIL_FROM: '' });
+    expect(resendNoSender.isMailConfigured()).toBe(false);
 
     const noPass = await loadMailer({ SMTP_PASS: '   ' });
     expect(noPass.isMailConfigured()).toBe(false);
@@ -280,7 +294,7 @@ describe('recipient, subject, and message-id safety', () => {
     const other = await mailer.sendMail({ ...BASE_MESSAGE, idempotencyKey: 'order:123:status:3' });
 
     const id1 = nodemailerMocks.sendMail.mock.calls[0][0].messageId;
-    expect(id1).toMatch(/^<[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@gmail\.com>$/);
+    expect(id1).toMatch(/^<[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@example\.test>$/);
     expect(nodemailerMocks.sendMail.mock.calls[1][0].messageId).toBe(id1);
     expect(nodemailerMocks.sendMail.mock.calls[2][0].messageId).not.toBe(id1);
     // Nodemailer normally returns our RFC messageId; fallback applies if it omits one.

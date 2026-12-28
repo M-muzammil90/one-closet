@@ -1,7 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState,useEffect } from 'react';
+
 import { Link, useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, Check, Lock, Mail, ShieldCheck, ShoppingBag, Tag, Truck, Wallet } from 'lucide-react';
+import {
+  Check,
+  Lock,
+  Mail,
+  MapPin,
+  ShieldCheck,
+  ShoppingBag,
+  Tag,
+  Truck,
+  Wallet,
+} from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { BrandImage } from '../../components/common/BrandImage';
@@ -9,7 +20,11 @@ import { ButtonLoader } from '../../components/common/ZevranoLoader';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
 import { formatPrice, getOrderItemVariantLabel } from '../../utils/format';
-import { createCheckoutIntent, sendCheckoutOtp, verifyCheckoutOtp } from '../../services/order.service';
+import {
+  createCheckoutIntent,
+  sendCheckoutOtp,
+  verifyCheckoutOtp,
+} from '../../services/order.service';
 import { validateCoupon } from '../../services/catalog.service';
 import { getErrorMessage } from '../../services/api';
 import { Seo } from '../../components/common/Seo';
@@ -32,103 +47,32 @@ type Intent = {
   intentId: string;
   checkoutToken: string;
   email: string;
-  expiresAt: string;
   pricing: { subtotal: number; discount: number; shippingFee: number; total: number };
   items: any[];
 };
 
-function isCheckoutSessionInvalid(error: unknown) {
-  const code = (error as any)?.response?.data?.error?.code;
-  return ['CHECKOUT_INACTIVE', 'CHECKOUT_EXPIRED', 'PRICE_CONFIRMATION_REQUIRED', 'OTP_NOT_FOUND', 'OTP_EXPIRED', 'OTP_ALREADY_USED'].includes(code);
-}
-
-function isOtpSendCooldown(error: unknown) {
-  const code = (error as any)?.response?.data?.error?.code;
-  return ['OTP_RESEND_COOLDOWN', 'OTP_RESEND_LIMIT', 'OTP_RATE_LIMIT', 'OTP_SEND_IN_PROGRESS'].includes(code);
-}
-
-const CHECKOUT_INTENT_STORAGE_KEY = 'zavreno.checkout.intent';
-
-function restoreCheckoutIntent(): Intent | null {
-  try {
-    const raw = sessionStorage.getItem(CHECKOUT_INTENT_STORAGE_KEY);
-    if (!raw) return null;
-    const intent = JSON.parse(raw) as Intent;
-    if (!intent.intentId || !intent.checkoutToken || !intent.expiresAt || Date.parse(intent.expiresAt) <= Date.now()) {
-      sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
-      return null;
-    }
-    return intent;
-  } catch {
-    sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
-    return null;
-  }
-}
-
-const cardClass =
-  'rounded-2xl border border-[#E7E7E4] bg-white p-5 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_8px_24px_-18px_rgba(23,23,23,0.18)] sm:p-7';
-
-const primaryButtonClass =
-  'flex h-12 w-full items-center justify-center rounded-full bg-[#171717] px-6 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#343B2E] disabled:opacity-50';
-
-function SectionTitle({ number, title }: { number: number; title: string }) {
+function isCheckoutSessionInvalid(err: unknown): boolean {
+  const code = (err as any)?.response?.data?.error?.code;
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#171717] text-xs font-semibold text-white">
-        {number}
-      </span>
-      <h2 className="font-display text-lg font-medium text-[#171717]">{title}</h2>
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  className,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-[#171717]">
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p role="alert" className="mt-1.5 text-xs text-[#B3261E]">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function ErrorBox({ message }: { message: string }) {
-  return (
-    <div role="alert" className="rounded-xl border border-[#F0CACA] bg-[#FDF5F5] px-4 py-3 text-xs text-[#8B2E2E]">
-      {message}
-    </div>
+    code === 'CHECKOUT_INTENT_EXPIRED' ||
+    code === 'CHECKOUT_INTENT_NOT_FOUND' ||
+    code === 'CHECKOUT_INTENT_ALREADY_CONSUMED' ||
+    code === 'PRICE_CONFIRMATION_REQUIRED'
   );
 }
 
 export function CheckoutPage() {
   const navigate = useNavigate();
   const cart = useShopStore((s) => s.cart);
+  const cartReady = useShopStore((s) => s.cartReady);
+  const loadCart = useShopStore((s) => s.loadCart);
   const user = useShopStore((s) => s.user);
   const clearCart = useShopStore((s) => s.clearCart);
   const pushToast = useShopStore((s) => s.pushToast);
   const settings = useCmsStore((s) => s.settings);
-  const brandName = (settings.brandName || 'ZAVRENO').trim();
 
-  const [intent, setIntent] = useState<Intent | null>(restoreCheckoutIntent);
-  const [step, setStep] = useState<'details' | 'verify'>(() => (intent ? 'verify' : 'details'));
+  const [step, setStep] = useState<'details' | 'verify'>('details');
+  const [intent, setIntent] = useState<Intent | null>(null);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -137,13 +81,6 @@ export function CheckoutPage() {
   const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [otp, setOtp] = useState('');
   const [placing, setPlacing] = useState(false);
-
-  const resetSession = () => {
-    setIntent(null);
-    setOtp('');
-    setStep('details');
-    sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
-  };
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discount = appliedCoupon?.discount || 0;
@@ -154,9 +91,7 @@ export function CheckoutPage() {
   const total = afterDiscount + shippingFee;
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Server ki pricing sirf OTP step par; details edit karte waqt live hisaab
-  const displayPricing =
-    step === 'verify' && intent ? intent.pricing : { subtotal, discount, shippingFee, total };
+  const displayPricing = intent?.pricing ?? { subtotal, discount, shippingFee, total };
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -169,26 +104,36 @@ export function CheckoutPage() {
       notes: '',
     },
   });
-  const { errors } = form.formState;
 
-  // A restored checkout intent cannot be used after the cart was emptied.
+  const resetSession = () => {
+    setIntent(null);
+    setOtp('');
+    setStep('details');
+  };
+
+  // A restored checkout intent cannot be used after the cart was emptied (wait until initial cart hydration finishes).
   useEffect(() => {
-    if (cart.length === 0 && intent) resetSession();
-  }, [cart.length, intent]);
+    if (cartReady && cart.length === 0 && intent) resetSession();
+  }, [cartReady, cart.length, intent]);
 
   if (cart.length === 0 && step === 'details') {
     return (
-      <div className="bg-white">
+      <div className="mz-container py-16 text-center sm:py-24">
         <Seo title="Checkout" description="Secure checkout." canonicalPath="/checkout" noindex />
-        <div className="mz-container py-16 sm:py-24">
-          <div className={`${cardClass} mx-auto max-w-md text-center`}>
-            <ShoppingBag className="mx-auto h-9 w-9 text-[#171717]" strokeWidth={1.5} />
-            <h1 className="mt-4 font-display text-2xl font-medium text-[#171717]">Your bag is empty</h1>
-            <p className="mt-2 text-sm text-[#5F5F5B]">Add at least one item before entering checkout.</p>
-            <Link to="/shop" className={`${primaryButtonClass} mt-6`}>
-              Shop All Products
-            </Link>
-          </div>
+        <div className="mx-auto max-w-md rounded-2xl border border-[#E8E3DC] bg-[#F3EFE8] p-8">
+          <ShoppingBag className="mx-auto h-9 w-9 text-[#77736D]" strokeWidth={1.5} />
+          <h1 className="mt-4 font-display text-2xl font-medium text-[#171717]">
+            Your bag is empty
+          </h1>
+          <p className="mt-2 text-sm text-[#77736D]">
+            Add at least one item before entering checkout.
+          </p>
+          <Link
+            to="/shop"
+            className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]"
+          >
+            Shop All Products
+          </Link>
         </div>
       </div>
     );
@@ -216,17 +161,8 @@ export function CheckoutPage() {
     }
   };
 
-  const removeCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponInput('');
-    setCouponFeedback(null);
-  };
-
   const onSubmitDetails = async (values: CheckoutFormValues) => {
     setServerError('');
-    // Always start from a clean intent so a previous failed/edited checkout
-    // never leaves a stale session in verify step or reuses its OTP state.
-    resetSession();
     setSendingOtp(true);
     try {
       const created = await createCheckoutIntent({
@@ -238,14 +174,13 @@ export function CheckoutPage() {
         couponCode: appliedCoupon?.code,
         items: cart.map((item) => ({
           productId: item.productId,
-          variantId: item.variantId || undefined,
+          variantId: item.key.includes('::') ? undefined : (item as any).variantId,
           color: item.color,
           size: item.size,
           quantity: item.quantity,
         })),
       });
       setIntent(created);
-      sessionStorage.setItem(CHECKOUT_INTENT_STORAGE_KEY, JSON.stringify(created));
       const otpResult = await sendCheckoutOtp({
         intentId: created.intentId,
         checkoutToken: created.checkoutToken,
@@ -254,10 +189,6 @@ export function CheckoutPage() {
       setStep('verify');
       pushToast(otpResult.message || 'Verification code sent to your email.');
     } catch (e) {
-      // Keep the intent on cooldown/rate-limit so the verify step respects the
-      // server-side resend timer; discard intents that can no longer be used.
-      if (!isOtpSendCooldown(e)) resetSession();
-      else setStep('verify');
       setServerError(getErrorMessage(e, 'Could not start checkout.'));
     } finally {
       setSendingOtp(false);
@@ -276,317 +207,494 @@ export function CheckoutPage() {
         email: intent.email,
         otp: otp.trim(),
       });
+      const placedOrderId = result.order._id || result.order.id;
+      sessionStorage.setItem(
+        'zavreno.last_order',
+        JSON.stringify({ orderId: String(placedOrderId), intentId: intent.intentId, checkoutToken: intent.checkoutToken })
+      );
       await clearCart();
-      sessionStorage.removeItem(CHECKOUT_INTENT_STORAGE_KEY);
       pushToast(`Order ${result.order.orderNumber} placed successfully.`, 'olive');
-      navigate(`/order-confirmation/${result.order._id || result.order.id}`, {
+      navigate(`/order-confirmation/${placedOrderId}`, {
         state: { order: result.order },
       });
     } catch (err) {
-      if (isCheckoutSessionInvalid(err)) resetSession();
+      if (isCheckoutSessionInvalid(err)) {
+        resetSession();
+        if ((err as any)?.response?.data?.error?.code === 'PRICE_CONFIRMATION_REQUIRED') {
+          await loadCart().catch(() => {});
+        }
+      }
       setServerError(getErrorMessage(err, 'Verification failed.'));
     } finally {
       setPlacing(false);
     }
   };
 
-  const handleResend = async () => {
-    if (!intent) return;
-    setServerError('');
-    setSendingOtp(true);
-    try {
-      const r = await sendCheckoutOtp({
-        intentId: intent.intentId,
-        checkoutToken: intent.checkoutToken,
-        email: intent.email,
-      });
-      pushToast(r.message || 'New code sent.');
-    } catch (e) {
-      if (isCheckoutSessionInvalid(e)) resetSession();
-      setServerError(getErrorMessage(e, 'Could not resend.'));
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
-  const steps = ['Delivery', 'Email OTP'];
-  const currentStep = step === 'details' ? 0 : 1;
-
   return (
-    <div className="bg-white pb-14">
-      <Seo title="Checkout" description={`Secure ${brandName} checkout.`} canonicalPath="/checkout" noindex />
+    <div className="bg-[#F7F6F2] pb-14">
+      <Seo
+        title="Checkout"
+        description="Secure ZAVRANO checkout."
+        canonicalPath="/checkout"
+        noindex
+      />
 
-      {/* Header + steps */}
-      <section className="border-b border-[#EDEDEA] py-6 sm:py-8">
-        <div className="mz-container flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* Top Checkout Header + Step Indicator */}
+      <section className="border-b border-[#E8E3DC] bg-white py-6 sm:py-8">
+        <div className="mz-container flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#73736E]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#A58B70]">
               <Lock className="h-3.5 w-3.5" />
-              Verified Checkout
-            </p>
-            <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#171717] sm:text-4xl">
+              <span>Verified Checkout</span>
+            </div>
+            <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.015em] text-[#171717] sm:text-3xl">
               Complete Your Order
             </h1>
           </div>
 
-          <ol className="flex items-center gap-3 text-xs font-medium">
-            {steps.map((label, index) => (
-              <li
-                key={label}
-                aria-current={index === currentStep ? 'step' : undefined}
-                className={`flex items-center gap-2 ${index <= currentStep ? 'text-[#171717]' : 'text-[#93938E]'}`}
-              >
-                {index > 0 && <span aria-hidden="true" className="mr-1 h-px w-8 bg-[#DEDEDA]" />}
-                <span
-                  className={`flex h-7 w-7 items-center justify-center rounded-full border ${
-                    index <= currentStep ? 'border-[#171717] bg-[#171717] text-white' : 'border-[#DEDEDA]'
-                  }`}
-                >
-                  {index < currentStep ? <Check className="h-3.5 w-3.5" /> : index + 1}
-                </span>
-                {label}
-              </li>
-            ))}
-          </ol>
+          <div className="flex items-center gap-2 text-xs">
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-medium transition-colors ${step === 'details'
+                ? 'border-[#171717] bg-[#171717] text-white'
+                : 'border-[#E8E3DC] bg-[#F6F2EB] text-[#8C7258]'
+                }`}
+            >
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/15 text-[10px]">
+                {step === 'verify' ? <Check className="h-3 w-3" /> : '1'}
+              </span>
+              <span>Delivery</span>
+            </div>
+            <span className="h-px w-4 bg-[#E8E3DC]" aria-hidden="true" />
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-medium transition-colors ${step === 'verify'
+                ? 'border-[#171717] bg-[#171717] text-white'
+                : 'border-[#E8E3DC] bg-[#F3EFE8] text-[#77736D]'
+                }`}
+            >
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[10px]">
+                2
+              </span>
+              <span>Email OTP</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <div className="mz-container grid grid-cols-1 items-start gap-6 pt-6 md:pt-10 lg:grid-cols-12 lg:gap-8">
-        {/* Left column */}
-        <div className="space-y-5 lg:col-span-7">
-          {step === 'details' ? (
-            <form id="checkout-details" onSubmit={form.handleSubmit(onSubmitDetails)} noValidate className="space-y-5">
-              <div className={cardClass}>
-                <SectionTitle number={1} title="Contact" />
-                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="customerName" label="Full Name" error={errors.customerName?.message} className="sm:col-span-2">
-                    <input id="customerName" type="text" autoComplete="name" placeholder="e.g. Zainab Tariq" aria-invalid={Boolean(errors.customerName)} className="mz-input w-full" {...form.register('customerName')} />
-                  </Field>
-                  <Field id="phone" label="Phone Number" error={errors.phone?.message}>
-                    <input id="phone" type="tel" autoComplete="tel" placeholder="03001234567" aria-invalid={Boolean(errors.phone)} className="mz-input w-full" {...form.register('phone')} />
-                  </Field>
-                  <Field id="email" label="Email Address (for OTP)" error={errors.email?.message}>
-                    <input id="email" type="email" autoComplete="email" placeholder="name@example.com" aria-invalid={Boolean(errors.email)} className="mz-input w-full" {...form.register('email')} />
-                  </Field>
-                </div>
-              </div>
+      <section className="pt-6 sm:pt-8 md:pt-10">
+        <div className="mz-container">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+            {/* Left Column: Delivery Form or Email OTP Verification */}
+            <div className="space-y-5 lg:col-span-7">
+              {step === 'details' ? (
+                <form
+                  onSubmit={form.handleSubmit(onSubmitDetails)}
+                  noValidate
+                  className="space-y-6 rounded-2xl border border-[#E5E4DF] bg-white p-5 shadow-[0_12px_32px_-24px_rgba(23,23,23,0.16)] sm:p-7"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 border-b border-[#F0EFEA] pb-3.5">
+                      <MapPin className="h-4 w-4 text-[#A58B70]" />
+                      <h2 className="font-display text-base font-medium text-[#171717] sm:text-lg">
+                        Contact &amp; Delivery Address
+                      </h2>
+                    </div>
 
-              <div className={cardClass}>
-                <SectionTitle number={2} title="Delivery Address" />
-                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="address" label="Street Address" error={errors.address?.message} className="sm:col-span-2">
-                    <input id="address" type="text" autoComplete="street-address" placeholder="House / Apartment, Street, Area" aria-invalid={Boolean(errors.address)} className="mz-input w-full" {...form.register('address')} />
-                  </Field>
-                  <Field id="city" label="City" error={errors.city?.message}>
-                    <input id="city" type="text" autoComplete="address-level2" placeholder="e.g. Lahore, Karachi, Islamabad" aria-invalid={Boolean(errors.city)} className="mz-input w-full" {...form.register('city')} />
-                  </Field>
-                  <Field id="notes" label="Delivery Note (optional)" error={errors.notes?.message}>
-                    <input id="notes" type="text" placeholder="Gate code or drop-off note" className="mz-input w-full" {...form.register('notes')} />
-                  </Field>
-                </div>
-              </div>
+                    <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="customerName"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          Full Name
+                        </label>
+                        <input
+                          id="customerName"
+                          type="text"
+                          placeholder="e.g. Zainab Tariq"
+                          className="mz-input"
+                          {...form.register('customerName')}
+                        />
+                        {form.formState.errors.customerName && (
+                          <p className="mt-1 text-xs text-[#8B2E2E]">
+                            {form.formState.errors.customerName.message}
+                          </p>
+                        )}
+                      </div>
 
-              <div className={cardClass}>
-                <SectionTitle number={3} title="Payment Method" />
-                <div className="mt-5 flex items-start gap-4 rounded-xl border border-[#171717] p-4">
-                  <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-[#171717]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#171717]">Cash on Delivery (COD)</p>
-                    <p className="mt-1 text-xs leading-5 text-[#5F5F5B]">
-                      {settings.codEnabled !== false
-                        ? 'Pay in cash when your parcel arrives. We verify your email with a quick 6-digit OTP before confirming the order.'
-                        : 'Cash on Delivery is currently disabled by store settings.'}
-                    </p>
+                      <div>
+                        <label
+                          htmlFor="phone"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          Phone Number
+                        </label>
+                        <input
+                          id="phone"
+                          type="tel"
+                          placeholder="03001234567"
+                          className="mz-input"
+                          {...form.register('phone')}
+                        />
+                        {form.formState.errors.phone && (
+                          <p className="mt-1 text-xs text-[#8B2E2E]">
+                            {form.formState.errors.phone.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="email"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          Email Address (for OTP)
+                        </label>
+                        <input
+                          id="email"
+                          type="email"
+                          placeholder="name@example.com"
+                          className="mz-input"
+                          {...form.register('email')}
+                        />
+                        {form.formState.errors.email && (
+                          <p className="mt-1 text-xs text-[#8B2E2E]">
+                            {form.formState.errors.email.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label
+                          htmlFor="address"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          Street Address
+                        </label>
+                        <input
+                          id="address"
+                          type="text"
+                          placeholder="House / Apartment, Street, Area"
+                          className="mz-input"
+                          {...form.register('address')}
+                        />
+                        {form.formState.errors.address && (
+                          <p className="mt-1 text-xs text-[#8B2E2E]">
+                            {form.formState.errors.address.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="city"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          City
+                        </label>
+                        <input
+                          id="city"
+                          type="text"
+                          placeholder="e.g. Lahore, Karachi, Islamabad"
+                          className="mz-input"
+                          {...form.register('city')}
+                        />
+                        {form.formState.errors.city && (
+                          <p className="mt-1 text-xs text-[#8B2E2E]">
+                            {form.formState.errors.city.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="notes"
+                          className="mb-1.5 block text-xs font-medium text-[#171717]"
+                        >
+                          Delivery Note (optional)
+                        </label>
+                        <input
+                          id="notes"
+                          type="text"
+                          placeholder="Gate code or drop-off note"
+                          className="mz-input"
+                          {...form.register('notes')}
+                        />
+                      </div>
+                    </div>
                   </div>
-                  {settings.codEnabled !== false && <Check className="h-5 w-5 shrink-0 text-[#171717]" />}
-                </div>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleVerify} noValidate className={`${cardClass} space-y-6 text-center`}>
-              <div>
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F5F5F3]">
-                  <Mail className="h-6 w-6 text-[#171717]" strokeWidth={1.5} />
-                </span>
-                <h2 className="mt-4 font-display text-xl font-medium text-[#171717]">
-                  Verify your email to place the order
-                </h2>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5F5F5B]">
-                  We sent a 6-digit verification code to{' '}
-                  <strong className="break-all text-[#171717]">{intent?.email}</strong>. Enter it below and
-                  confirm your order.
-                </p>
-              </div>
 
-              <div className="mx-auto max-w-sm space-y-3">
-                <label htmlFor="checkout-otp" className="sr-only">
-                  6-Digit Verification Code
-                </label>
-                <input
-                  id="checkout-otp"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="000000"
-                  className="w-full rounded-xl border border-[#DEDEDA] bg-white px-4 py-4 text-center font-mono text-2xl tracking-[0.38em] text-[#171717] focus:border-[#171717] focus:outline-none"
-                />
-                {serverError && <ErrorBox message={serverError} />}
-                <button type="submit" disabled={placing || otp.length !== 6} className={primaryButtonClass}>
-                  <ButtonLoader loading={placing} loadingText="Placing order…">
-                    Verify &amp; Place Order
-                  </ButtonLoader>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={sendingOtp}
-                  className="flex h-11 w-full items-center justify-center rounded-full border border-[#DEDEDA] text-xs font-semibold text-[#171717] hover:border-[#171717] disabled:opacity-60"
+                  {/* Payment Method Card */}
+                  <div className="border-t border-[#E8E3DC] pt-5">
+                    <div className="flex items-center gap-2">
+                      <Wallet className="h-4 w-4 text-[#A58B70]" />
+                      <h2 className="font-display text-base font-medium text-[#171717] sm:text-lg">
+                        Payment Method
+                      </h2>
+                    </div>
+
+                    <div className="mt-3 flex items-start gap-3.5 rounded-xl border border-[#171717] bg-[#F6F2EB] p-4">
+                      <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white">
+                        <Check className="h-3 w-3" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#171717]">
+                            Cash on Delivery (COD)
+                          </span>
+                          <span className="rounded-full bg-[#F6F2EB] px-2.5 py-0.5 text-[10px] font-medium text-[#8C7258]">
+                            Pay on Arrival
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-[#77736D]">
+                          {settings.codEnabled !== false
+                            ? 'Pay in cash when your parcel arrives. We verify your email with a quick 6-digit OTP before confirming the order.'
+                            : 'Cash on Delivery is currently disabled by store settings.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              ) : (
+                <form
+                  onSubmit={handleVerify}
+                  noValidate
+                  className="space-y-5 rounded-2xl border border-[#E5E4DF] bg-white p-5 shadow-[0_12px_32px_-24px_rgba(23,23,23,0.16)] sm:p-7"
                 >
-                  <ButtonLoader loading={sendingOtp} loadingText="Sending…">
-                    Resend OTP
-                  </ButtonLoader>
-                </button>
-              </div>
+                  <div className="flex items-start gap-3.5 rounded-xl border border-[#CBD3C2] bg-[#F1F4EE] p-4 sm:p-5">
+                    <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#8C7258]" />
+                    <div>
+                      <h2 className="font-display text-base font-medium text-[#171717] sm:text-lg">
+                        Verify your email to place the order
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-[#8C7258]">
+                        We sent a 6-digit verification code to{' '}
+                        <strong className="break-all">{intent?.email}</strong>. Enter it below to
+                        confirm your order automatically.
+                      </p>
+                    </div>
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setServerError('');
-                  resetSession();
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#73736E] hover:text-[#171717]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Edit delivery details
-              </button>
-            </form>
-          )}
-        </div>
+                  <div>
+                    <label
+                      htmlFor="checkout-otp"
+                      className="mb-2 block text-xs font-medium text-[#171717]"
+                    >
+                      6-Digit Verification Code
+                    </label>
+                    <input
+                      id="checkout-otp"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="000000"
+                      className="w-full rounded-xl border border-[#D4D6CE] bg-[#FAF9F6] px-4 py-3.5 text-center font-mono text-2xl tracking-[0.38em] text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
+                    />
+                  </div>
 
-        {/* Order summary */}
-        <aside className={`${cardClass} lg:sticky lg:top-24 lg:col-span-5`}>
-          <div className="flex items-center justify-between border-b border-[#EDEDEA] pb-4">
-            <h2 className="font-display text-lg font-medium text-[#171717]">Order Summary</h2>
-            <span className="rounded-full bg-[#F5F5F3] px-3 py-1 text-[11px] font-medium tabular-nums text-[#171717]">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'}
-            </span>
-          </div>
+                  <div className="flex flex-col gap-2.5 sm:flex-row">
+                    <button
+                      type="submit"
+                      disabled={placing || otp.length !== 6}
+                      className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[#171717] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#8C7258] disabled:opacity-50"
+                    >
+                      <ButtonLoader loading={placing} loadingText="Placing order…">
+                        Verify &amp; Place Order
+                      </ButtonLoader>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!intent) return;
+                        setServerError('');
+                        setSendingOtp(true);
+                        try {
+                          const r = await sendCheckoutOtp({
+                            intentId: intent.intentId,
+                            checkoutToken: intent.checkoutToken,
+                            email: intent.email,
+                          });
+                          pushToast(r.message || 'New code sent.');
+                        } catch (e) {
+                          setServerError(getErrorMessage(e, 'Could not resend.'));
+                        } finally {
+                          setSendingOtp(false);
+                        }
+                      }}
+                      disabled={sendingOtp}
+                      className="inline-flex h-11 items-center justify-center rounded-full border border-[#D4D6CE] bg-white px-5 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717] disabled:opacity-60"
+                    >
+                      <ButtonLoader loading={sendingOtp} loadingText="Sending…">
+                        Resend OTP
+                      </ButtonLoader>
+                    </button>
+                  </div>
 
-          <ul className="max-h-72 divide-y divide-[#EDEDEA] overflow-y-auto pr-1 mz-scroll">
-            {cart.map((item) => (
-              <li key={item.key} className="flex items-center gap-3.5 py-3.5">
-                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-[#F5F5F3]">
-                  <BrandImage src={item.image} alt={item.title} preset={item.imagePreset ?? 'center'} />
+                  <button
+                    type="button"
+                    onClick={() => setStep('details')}
+                    className="text-xs text-[#77736D] underline underline-offset-4 hover:text-[#171717]"
+                  >
+                    ← Edit delivery details
+                  </button>
+                </form>
+              )}
+
+              {serverError && (
+                <div className="rounded-xl border border-[#E6C7C7] bg-[#FDF5F5] px-4 py-3 text-xs text-[#8B2E2E]">
+                  {serverError}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-[#171717]">{item.title}</p>
-                  <p className="mt-1 text-xs text-[#73736E]">
-                    {item.color} / {getOrderItemVariantLabel(item)} · Qty {item.quantity}
-                  </p>
-                </div>
-                <p className="shrink-0 text-sm font-semibold tabular-nums text-[#171717]">
-                  {formatPrice(item.price * item.quantity, settings)}
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          {step === 'details' && (
-            <div className="border-t border-[#EDEDEA] pt-4">
-              <label htmlFor="coupon-code" className="flex items-center gap-1.5 text-xs font-medium text-[#171717]">
-                <Tag className="h-3.5 w-3.5" />
-                Discount Code (optional)
-              </label>
-              <div className="mt-2 flex gap-2">
-                <input
-                  id="coupon-code"
-                  type="text"
-                  value={couponInput}
-                  onChange={(e) => setCouponInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleApplyCoupon();
-                    }
-                  }}
-                  placeholder="Enter coupon code"
-                  className="mz-input min-w-0 flex-1 uppercase"
-                />
-                <button
-                  type="button"
-                  disabled={applyingCoupon}
-                  onClick={appliedCoupon ? removeCoupon : handleApplyCoupon}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-[#171717] px-4 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-60"
-                >
-                  <ButtonLoader loading={applyingCoupon} loadingText="Checking…">
-                    {appliedCoupon ? 'Remove' : 'Apply'}
-                  </ButtonLoader>
-                </button>
-              </div>
-              {couponFeedback && (
-                <p className={`mt-1.5 text-xs ${couponFeedback.ok ? 'text-[#46603A]' : 'text-[#B3261E]'}`}>
-                  {couponFeedback.text}
-                </p>
               )}
             </div>
-          )}
 
-          <dl className="mt-4 space-y-3 border-y border-[#EDEDEA] py-4 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-[#5F5F5B]">Subtotal</dt>
-              <dd className="font-medium tabular-nums text-[#171717]">
-                {formatPrice(displayPricing.subtotal, settings)}
-              </dd>
-            </div>
-            {displayPricing.discount > 0 && (
-              <div className="flex justify-between text-[#46603A]">
-                <dt>Discount{appliedCoupon ? ` (${appliedCoupon.code})` : ''}</dt>
-                <dd className="font-medium tabular-nums">− {formatPrice(displayPricing.discount, settings)}</dd>
+            {/* Right Column: Order Summary */}
+            <aside className="rounded-2xl border border-[#E8E3DC] bg-white p-5 shadow-[0_12px_32px_-24px_rgba(23,23,23,0.16)] sm:p-6 lg:col-span-5 lg:sticky lg:top-24">
+              <div className="flex items-center justify-between border-b border-[#E8E3DC] pb-3.5">
+                <h2 className="font-display text-base font-medium text-[#171717] sm:text-lg">
+                  Order Summary
+                </h2>
+                <span className="rounded-full bg-[#F5F4F0] px-2.5 py-0.5 text-[11px] font-medium text-[#77736D] tabular-nums">
+                  {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                </span>
               </div>
-            )}
-            <div className="flex justify-between">
-              <dt className="text-[#5F5F5B]">Shipping</dt>
-              <dd className="font-medium tabular-nums text-[#171717]">
-                {displayPricing.shippingFee === 0 ? 'Complimentary' : formatPrice(displayPricing.shippingFee, settings)}
-              </dd>
-            </div>
-          </dl>
 
-          <div className="mt-4 flex items-baseline justify-between text-[#171717]">
-            <span className="text-sm font-semibold">Total (COD)</span>
-            <span className="text-2xl font-semibold tabular-nums">{formatPrice(displayPricing.total, settings)}</span>
+              <ul className="mt-4 max-h-72 divide-y divide-[#E8E3DC] overflow-y-auto pr-1 mz-scroll">
+                {cart.map((item) => (
+                  <li key={item.key} className="flex items-center gap-3.5 py-3 first:pt-0">
+                    <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg border border-[#E8E3DC] bg-[#F6F2EB]">
+                      <BrandImage
+                        src={item.image}
+                        alt={item.title}
+                        preset={item.imagePreset ?? 'center'}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-[#171717] sm:text-sm">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#77736D]">
+                        {item.color} / {getOrderItemVariantLabel(item)} · Qty {item.quantity}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-mono text-xs font-semibold text-[#171717] tabular-nums">
+                      {formatPrice(item.price * item.quantity, settings)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              {step === 'details' && (
+                <div className="mt-4 border-t border-[#E8E3DC] pt-4">
+                  <label
+                    htmlFor="coupon-code"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171717]"
+                  >
+                    <Tag className="h-3.5 w-3.5 text-[#A58B70]" />
+                    <span>Discount Code (optional)</span>
+                  </label>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      id="coupon-code"
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      placeholder="Enter coupon code"
+                      className="mz-input flex-1 uppercase"
+                    />
+                    <button
+                      type="button"
+                      disabled={applyingCoupon}
+                      onClick={handleApplyCoupon}
+                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-[#171717] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:bg-[#171717] hover:text-white disabled:opacity-60"
+                    >
+                      <ButtonLoader loading={applyingCoupon} loadingText="Checking…">
+                        Apply
+                      </ButtonLoader>
+                    </button>
+                    {appliedCoupon && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput('');
+                          setCouponFeedback(null);
+                        }}
+                        className="h-10 shrink-0 rounded-lg border border-[#E8E3DC] px-3 text-xs text-[#77736D] hover:text-[#171717]"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {couponFeedback && (
+                    <p
+                      className={`mt-1.5 text-xs ${couponFeedback.ok ? 'text-[#8C7258]' : 'text-[#8B2E2E]'
+                        }`}
+                    >
+                      {couponFeedback.text}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <dl className="mt-4 space-y-2.5 border-y border-[#E8E3DC] py-4 text-xs sm:text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-[#77736D]">Subtotal</dt>
+                  <dd className="font-mono text-[#171717] tabular-nums">
+                    {formatPrice(displayPricing.subtotal, settings)}
+                  </dd>
+                </div>
+                {displayPricing.discount > 0 && (
+                  <div className="flex justify-between text-[#8C7258]">
+                    <dt>Discount ({appliedCoupon?.code})</dt>
+                    <dd className="font-mono tabular-nums">
+                      − {formatPrice(displayPricing.discount, settings)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <dt className="text-[#77736D]">Shipping</dt>
+                  <dd className="font-mono text-[#171717] tabular-nums">
+                    {displayPricing.shippingFee === 0
+                      ? 'Complimentary'
+                      : formatPrice(displayPricing.shippingFee, settings)}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex items-center justify-between text-base font-semibold text-[#171717]">
+                <span>Total (COD)</span>
+                <span className="font-mono text-lg tabular-nums">
+                  {formatPrice(displayPricing.total, settings)}
+                </span>
+              </div>
+
+              {step === 'details' && (
+                <button
+                  type="button"
+                  onClick={form.handleSubmit(onSubmitDetails)}
+                  disabled={sendingOtp || settings.codEnabled === false}
+                  className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#171717] text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#8C7258] disabled:opacity-50"
+                >
+                  <ButtonLoader loading={sendingOtp} loadingText="Sending verification code…">
+                    Send Order Verification OTP
+                  </ButtonLoader>
+                </button>
+              )}
+
+              <div className="mt-4 flex items-center justify-center gap-4 border-t border-[#E8E3DC] pt-3.5 text-[11px] text-[#77736D]">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#8C7258]" />
+                  Email OTP Verified
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Truck className="h-3.5 w-3.5 text-[#8C7258]" />
+                  Nationwide COD
+                </span>
+              </div>
+            </aside>
           </div>
-
-          {step === 'details' && (
-            <div className="mt-5 space-y-3">
-              {serverError && <ErrorBox message={serverError} />}
-              <button
-                type="submit"
-                form="checkout-details"
-                disabled={sendingOtp || settings.codEnabled === false}
-                className={primaryButtonClass}
-              >
-                <ButtonLoader loading={sendingOtp} loadingText="Sending verification code…">
-                  Send Order Verification OTP
-                </ButtonLoader>
-              </button>
-            </div>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#73736E]">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Email OTP Verified
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Truck className="h-3.5 w-3.5" />
-              Nationwide COD
-            </span>
-          </div>
-        </aside>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

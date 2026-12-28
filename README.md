@@ -54,11 +54,20 @@ cd D:\MUZAVE\frontend; npm run lint; npm run build
   - `CLOUDINARY_CLOUD_NAME=<cloud-name>`
   - `CLOUDINARY_API_KEY=<api-key>`
   - `CLOUDINARY_API_SECRET=<api-secret>`
-  - `SMTP_HOST=smtp.gmail.com`
-  - `SMTP_PORT=587`
-  - `SMTP_USER=<smtp-user>`
-  - `SMTP_PASS=<smtp-app-password>`
-  - `EMAIL_FROM="ZAVRENO <your-verified-sender-address>"`
+  - `EMAIL_PROVIDER=smtp`
+  - `SMTP_HOST=smtp.resend.com`
+  - `SMTP_PORT=465`
+  - `SMTP_SECURE=true`
+  - `SMTP_USER=resend`
+  - `SMTP_PASS=<resend-smtp-password>`
+  - `EMAIL_FROM_NAME=ZAVRÉNO Support`
+  - `EMAIL_FROM_ADDRESS=support@zavrenowears.com`
+  - `EMAIL_REPLY_TO=zavrenosupport@gmail.com`
+  - `SUPPORT_EMAIL=zavrenosupport@gmail.com`
+  - `APP_BASE_URL=https://www.zavrenowears.com`
+  - `OTP_HASH_SECRET=<random-32+-chars>`
+  - `CRON_SECRET=<random-32+-chars>`
+- **Documentation**: See [Backend/EMAIL_SETUP.md](Backend/EMAIL_SETUP.md), [Backend/SECURITY.md](Backend/SECURITY.md), and [Backend/AUDIT_REPORT.md](Backend/AUDIT_REPORT.md).
 - **Optional (local/admin seed only, not required on Vercel):** `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_BOOTSTRAP_NAME`
 
 ### 2. Frontend Vercel Project (`one-closet`)

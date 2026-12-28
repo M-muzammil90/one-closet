@@ -26,6 +26,7 @@ interface ShopState {
   orders: any[];
   customers: any[];
   authReady: boolean;
+  cartReady: boolean;
   cartDrawerOpen: boolean;
   searchOpen: boolean;
   announcementDismissed: boolean;
@@ -120,6 +121,7 @@ export const useShopStore = create<ShopState>()(
       orders: [],
       customers: [],
       authReady: false,
+      cartReady: false,
       cartDrawerOpen: false,
       searchOpen: false,
       announcementDismissed: false,
@@ -213,8 +215,13 @@ export const useShopStore = create<ShopState>()(
 
       loadCart: async () => {
         ensureCartToken();
-        const cart = await getCart();
-        set({ cart: mapServerCart(cart) });
+        try {
+          const cart = await getCart();
+          set({ cart: mapServerCart(cart), cartReady: true });
+        } catch (err) {
+          set({ cartReady: true });
+          throw err;
+        }
       },
       addToCart: async (item, openDrawer = true) => {
         ensureCartToken();

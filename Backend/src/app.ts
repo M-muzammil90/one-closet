@@ -93,7 +93,8 @@ app.use('/api/v1', (req, res, next) => {
   if (path === '/api/v1/contact') return next();
   const hasBearer = /^Bearer\s+\S+/i.test(String(req.headers.authorization || ''));
   const hasCartToken = Boolean(req.headers['x-cart-token']);
-  if (hasBearer || hasCartToken) return next();
+  const isCartOrCheckout = path === '/api/v1/cart' || path.startsWith('/api/v1/cart/') || path.startsWith('/api/v1/checkout/');
+  if (hasBearer || (hasCartToken && isCartOrCheckout)) return next();
   return fail(res, 403, 'CSRF protection: required request header is missing.', 'CSRF_REQUIRED');
 });
 

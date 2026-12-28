@@ -488,3 +488,34 @@ export async function sendAdminNewOrderEmail(to: string, order: OrderEmailData, 
     eventType: 'admin_new_order',
   });
 }
+
+export async function sendContactSupportEmail(input: {
+  name: string;
+  email: string;
+  subject?: string;
+  message: string;
+  messageId?: string;
+}) {
+  const to = supportEmail();
+  const safeSubject = String(input.subject || '').trim() || 'Customer Support Inquiry';
+  return sendMail({
+    to,
+    subject: `[${brand()} Support] ${safeSubject.slice(0, 120)}`,
+    html: layout(
+      'New support message',
+      eyebrow('ZAVRENO · Contact form') +
+      heading('New customer inquiry') +
+      panel(keyValueTable([
+        { label: 'Name', value: esc(input.name) },
+        { label: 'Email', value: esc(input.email) },
+        { label: 'Subject', value: esc(safeSubject) },
+      ])) +
+      subheading('Message') +
+      panel(paragraph(input.message)),
+      `New support inquiry from ${input.name}.`
+    ),
+    text: `New customer inquiry\nName: ${input.name}\nEmail: ${input.email}\nSubject: ${safeSubject}\n\n${input.message}\n\n${plainTextFooter()}`,
+    idempotencyKey: input.messageId ? `contact:${input.messageId}` : undefined,
+    eventType: 'contact_support',
+  });
+}

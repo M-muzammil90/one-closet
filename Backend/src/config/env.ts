@@ -30,7 +30,7 @@ const envSchema = z.object({
   SUPPORT_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),
   APP_BASE_URL: z.union([z.string().url(), z.literal('')]).default(''),
   EMAIL_API_KEY: z.string().optional().default(''),
-  SMTP_HOST: z.string().trim().max(255).optional().default('smtp.gmail.com'),
+  SMTP_HOST: z.string().trim().max(255).optional().default('smtp.resend.com'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional().default(465),
   SMTP_SECURE: z.preprocess((raw) => {
     if (raw === undefined || raw === null || typeof raw === 'boolean') return raw === undefined || raw === null ? true : raw;
@@ -42,8 +42,8 @@ const envSchema = z.object({
     return 'INVALID_SMTP_SECURE_VALUE';
   }, z.boolean()).default(true),
   SMTP_USER: z.string().trim().max(320).refine(
-    (v) => v === '' || /^[^\s@,;<>"\\]+@[^\s@,;<>"\\]+\.[^\s@,;<>"\\]+$/.test(v),
-    'SMTP_USER must be a valid email address (use the full Gmail address for Gmail SMTP)'
+    (v) => v === '' || v === 'resend' || /^[^\s@,;<>"\\]+@[^\s@,;<>"\\]+\.[^\s@,;<>"\\]+$/.test(v),
+    'SMTP_USER must be "resend" (Resend SMTP) or a valid email address (Gmail dev/rollback)'
   ).optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
   // Legacy sender format is retained for one deployment cycle while hosting secrets migrate.
@@ -96,13 +96,24 @@ const envSchema = z.object({
     }
   } else {
     if (!value.SMTP_HOST.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_HOST'], message: 'SMTP_HOST is required for production SMTP (use smtp.gmail.com for Gmail).' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_HOST'], message: 'SMTP_HOST is required for production SMTP (use smtp.resend.com).' });
     }
     if (!value.SMTP_USER.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_USER'], message: 'SMTP_USER is required for production SMTP (use the full Gmail address).' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_USER'], message: 'SMTP_USER is required for production SMTP (use resend for Resend SMTP).' });
     }
     if (!value.SMTP_PASS.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_PASS'], message: 'SMTP_PASS is required for production SMTP (use a Google App Password, not the account password).' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_PASS'], message: 'SMTP_PASS is required for production SMTP.' });
+    }
+    if (value.SMTP_HOST.trim().toLowerCase() === 'smtp.resend.com') {
+      if (value.SMTP_USER.trim() !== 'resend') {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_USER'], message: 'Resend SMTP requires SMTP_USER=resend.' });
+      }
+      const fromAddr = (value.EMAIL_FROM_ADDRESS || value.EMAIL_FROM.match(/<([^<>\s]+)>/)?.[1] || '').trim().toLowerCase();
+      if (!fromAddr || isPlaceholder(fromAddr)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Resend SMTP requires a verified sender address in EMAIL_FROM_ADDRESS.' });
+      } else if (fromAddr === 'onboarding@resend.dev') {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['EMAIL_FROM_ADDRESS'], message: 'Do not use onboarding@resend.dev in production; use your verified domain address.' });
+      }
     }
     if (value.SMTP_PORT === 465 && !value.SMTP_SECURE) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['SMTP_SECURE'], message: 'Port 465 uses implicit TLS: set SMTP_SECURE=true (or use port 587 with SMTP_SECURE=false for STARTTLS).' });
@@ -154,11 +165,10 @@ export const isProd = env.NODE_ENV === 'production';
 if (env.NODE_ENV !== 'test') {
   if (env.EMAIL_PROVIDER === 'smtp') {
     if (!env.SMTP_HOST.trim() || !env.SMTP_USER.trim() || !env.SMTP_PASS.trim()) {
-      console.warn('[env] SMTP email is incomplete: set SMTP_HOST, SMTP_USER and SMTP_PASS (Gmail App Password) to enable outbound email.');
+      console.warn('[env] SMTP email is incomplete: set SMTP_HOST, SMTP_USER and SMTP_PASS to enable outbound email.');
     } else {
-      const legacyAddress = env.EMAIL_FROM_ADDRESS || env.EMAIL_FROM.match(/<([^<>\s]+)>/)?.[1] || '';
-      if (legacyAddress && legacyAddress.trim().toLowerCase() !== env.SMTP_USER.trim().toLowerCase()) {
-        console.warn('[env] SMTP From address is pinned to SMTP_USER for Gmail alignment; a different EMAIL_FROM_ADDRESS/EMAIL_FROM address is ignored for SMTP.');
+      if (env.SMTP_HOST.trim().toLowerCase() === 'smtp.resend.com' && !env.EMAIL_FROM_ADDRESS && !env.EMAIL_FROM) {
+        console.warn('[env] Resend SMTP requires EMAIL_FROM_ADDRESS (e.g. support@zavrenowears.com) as the verified sender.');
       }
       if (env.SMTP_PORT === 465 && !env.SMTP_SECURE) {
         console.warn('[env] Port 465 requires implicit TLS; transport will enforce secure=true. Set SMTP_SECURE=true to make this explicit.');
