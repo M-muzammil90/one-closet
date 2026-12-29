@@ -10,16 +10,52 @@ import { getErrorMessage } from '../../services/api';
 import { Seo, seoSiteUrl } from '../../components/common/Seo';
 import { BRAND_DESCRIPTION, publicBrandName } from '../../utils/brand';
 
-const primaryButton =
-  'inline-flex h-12 items-center justify-center rounded-full bg-[#171717] px-8 text-sm font-semibold text-white transition-colors hover:bg-[#3A3A3A] disabled:opacity-60';
-const h2 = 'font-display text-2xl font-medium tracking-[-0.025em] text-[#171717] md:text-4xl';
+const button = 'inline-flex h-11 items-center justify-center rounded-md bg-[#171717] px-6 text-sm font-medium text-white transition-colors hover:bg-[#3A3A3A] disabled:opacity-60';
+const outline = 'inline-flex h-11 items-center justify-center rounded-md border border-[#DCDCDC] px-6 text-sm font-medium text-[#171717] hover:border-[#171717]';
+const field = 'mt-2 block h-11 w-full rounded-lg border border-[#D9D9D9] bg-white px-3.5 text-base font-normal placeholder:text-[#999999] focus:border-[#171717] focus:outline-none focus:ring-1 focus:ring-[#171717] sm:text-sm';
+const h2 = 'font-display text-xl font-medium text-[#171717] md:text-2xl';
+const wrap = 'mz-container max-w-4xl';
+const page = "bg-white text-[#171717] font-['Poppins',sans-serif] [&_.font-display]:font-['Poppins',sans-serif]";
+
+const absolute = (path: string) => `${seoSiteUrl || ''}${path}`;
+const crumbs = (name: string, path: string) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: absolute('/') },
+    { '@type': 'ListItem', position: 2, name, item: absolute(path) },
+  ],
+});
+const graph = (...items: object[]) => ({ '@context': 'https://schema.org', '@graph': items });
 
 function PageHeader({ title, text }: { title: string; text?: string }) {
   return (
-    <header className="mz-container pt-10 text-center md:pt-14">
-      <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#171717] md:text-5xl">{title}</h1>
-      {text && <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#666666] md:text-base">{text}</p>}
+    <header className={cn(wrap, 'pt-6 md:pt-10')}>
+      <nav aria-label="Breadcrumb" className="text-xs text-[#77736D]">
+        <Link to="/" className="hover:text-[#171717]">Home</Link>
+        <span aria-hidden="true" className="mx-2">/</span>
+        <span aria-current="page" className="text-[#171717]">{title}</span>
+      </nav>
+      <div className="mt-4 border-b border-[#EAEAEA] pb-6">
+        <h1 className="font-display text-3xl font-medium tracking-[-.02em] text-[#171717] md:text-4xl">{title}</h1>
+        {text && <p className="mt-2 max-w-xl text-sm leading-7 text-[#666666]">{text}</p>}
+      </div>
     </header>
+  );
+}
+
+function Questions({ items }: { items: string[][] }) {
+  return (
+    <div>
+      {items.map(([question, answer]) => (
+        <details key={question} className="group border-b border-[#EAEAEA]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium text-[#171717] md:text-base [&::-webkit-details-marker]:hidden">
+            {question}
+            <span aria-hidden="true" className="text-xl font-light group-open:rotate-45">+</span>
+          </summary>
+          <p className="pb-4 text-sm leading-7 text-[#666666]">{answer}</p>
+        </details>
+      ))}
+    </div>
   );
 }
 
@@ -36,98 +72,69 @@ export function AboutPage() {
     ['Verify securely', 'Enter the code sent to your email.'],
     ['Delivered to you', 'Pay when your order arrives.'],
   ];
-  const absolute = (path: string) => (seoSiteUrl ? `${seoSiteUrl}${path}` : path);
+  const benefits = [
+    ['Cash on Delivery', 'Pay when your order arrives.'],
+    ['3-Day Size Exchange', 'Courier charges are paid by the customer.'],
+    ['PKR 250 Delivery', 'One flat charge across Pakistan.'],
+  ];
 
   return (
-    <div className="bg-white text-[#171717]">
-      <Seo
-        title={`About ${brandName}`}
-        description={BRAND_DESCRIPTION}
-        canonicalPath="/about"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: absolute('/') },
-            { '@type': 'ListItem', position: 2, name: 'About', item: absolute('/about') },
-          ],
-        }}
-      />
+    <div className={cn(page, '')}>
+      <Seo title={`About ${brandName}`} description={BRAND_DESCRIPTION} canonicalPath="/about" jsonLd={graph(crumbs('About', '/about'))} />
 
-      {/* Hero */}
-      <section className="mz-container py-6 md:py-8">
-        <div className="grid overflow-hidden rounded-3xl bg-[#F5F4F1] md:min-h-[500px] md:grid-cols-2">
-          <div className="flex flex-col items-start justify-center px-6 py-10 sm:px-10 lg:px-16">
-            <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.04em] lg:text-[56px]">
-              A quieter kind of everyday luxury
-            </h1>
-            <p className="mt-5 max-w-md text-sm leading-7 text-[#5F5C56] md:text-base md:leading-8">{BRAND_DESCRIPTION}</p>
-            <Link to="/shop" className={cn(primaryButton, 'mt-8')}>Explore the collection</Link>
-          </div>
-          <div className="relative order-first aspect-[4/3] md:order-last md:aspect-auto">
-            <div className="absolute inset-0">
-              <BrandImage src={STUDIO_ASSETS.brandBanner} alt={`${brandName} fashion editorial`} preset="center" />
-            </div>
-          </div>
+      <header className="mz-container max-w-2xl py-8 text-center md:py-12">
+        <h1 className="text-balance font-display text-2xl font-medium leading-snug md:text-3xl">A quieter kind of everyday luxury</h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#666666]">{BRAND_DESCRIPTION}</p>
+        <Link to="/shop" className={cn(button, 'mt-5')}>Explore the collection</Link>
+      </header>
+
+      <div className="mz-container max-w-5xl">
+        <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-[#F5F5F5] md:aspect-[3/1]">
+          <BrandImage src={STUDIO_ASSETS.brandBanner} alt={`${brandName} fashion editorial`} preset="center" className="absolute inset-0 h-full w-full" />
         </div>
-      </section>
+      </div>
 
-      {/* Introduction */}
-      <section className="mz-container max-w-3xl py-12 text-center md:py-16">
-        <h2 className={h2}>Good clothing doesn’t need to say too much</h2>
-        <p className="mt-5 text-sm leading-8 text-[#66635D] md:text-base">
+      <section className="mz-container grid max-w-5xl gap-4 py-8 md:grid-cols-2 md:gap-10 md:py-12">
+        <h2 className="font-display text-xl font-medium leading-snug">Good clothing doesn’t need to say too much</h2>
+        <p className="text-sm leading-7 text-[#555555]">
           At {brandName}, we believe everyday clothing deserves more thought. We bring together considered fabrics, effortless silhouettes and timeless colours to create clothing that feels right beyond the moment.
         </p>
       </section>
 
-      {/* Values */}
-      <section className="mz-container grid gap-8 pb-14 md:grid-cols-3 md:gap-5 md:pb-20">
+      <section className="mz-container grid max-w-5xl gap-6 md:grid-cols-3">
         {stories.map((story) => (
-          <article key={story.title} className="text-center">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#F4F4F2]">
-              <div className="absolute inset-0">
-                <BrandImage src={story.image} alt={story.title} preset="top" />
-              </div>
+          <article key={story.title} className="min-w-0">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#F5F5F5] md:aspect-[4/5]">
+              <BrandImage src={story.image} alt={story.title} preset="top" className="absolute inset-0 h-full w-full" />
             </div>
-            <h3 className="mt-5 font-display text-xl font-medium md:text-2xl">{story.title}</h3>
-            <p className="mx-auto mt-2 max-w-xs text-sm leading-7 text-[#66635D]">{story.text}</p>
+            <div>
+              <h3 className="mt-3 text-base font-medium">{story.title}</h3>
+              <p className="mt-1 text-sm leading-6 text-[#666666]">{story.text}</p>
+            </div>
           </article>
         ))}
       </section>
 
-      {/* Ordering */}
-      <section className="bg-[#1D1D1B] py-14 text-white md:py-20">
-        <div className="mz-container">
-          <h2 className="text-center font-display text-2xl font-medium tracking-[-0.025em] md:text-4xl">How ordering works</h2>
-          <ol className="mt-10 grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map(([title, text], index) => (
-              <li key={title}>
-                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-white/30 text-sm font-semibold">{index + 1}</span>
-                <h3 className="mt-4 text-base font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/65">{text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Benefits and contact */}
-      <section className="mz-container py-12 md:py-16">
-        <div className="grid divide-y divide-[#E8E6E1] border-y border-[#E8E6E1] text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {[
-            ['Cash on Delivery', 'Pay when your order arrives.'],
-            ['3-Day Size Exchange', 'Courier charges are paid by the customer.'],
-            ['PKR 250 Delivery', 'One flat charge across Pakistan.'],
-          ].map(([title, text]) => (
-            <div key={title} className="px-5 py-7">
+      <section className="mz-container max-w-5xl py-10 md:py-14">
+        <h2 className={h2}>How ordering works</h2>
+        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map(([title, text], i) => (
+            <li key={title} className="border-t border-[#171717] pt-4">
+              <span className="text-sm text-[#77736D]">{i + 1}</span>
+              <h3 className="mt-2 font-medium">{title}</h3>
+              <p className="mt-1 text-sm leading-6 text-[#666666]">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-12 grid divide-y divide-[#EAEAEA] rounded-lg border border-[#EAEAEA] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {benefits.map(([title, text]) => (
+            <div key={title} className="p-5">
               <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="mt-1.5 text-sm text-[#66635D]">{text}</p>
+              <p className="mt-1 text-sm text-[#666666]">{text}</p>
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center text-sm text-[#66635D]">
-          Have a question? <Link to="/contact" className="font-semibold text-[#171717] underline underline-offset-4">Get in touch</Link>
-        </p>
+        <p className="mt-8 text-center text-sm text-[#666666]">Have a question? <Link to="/contact" className="font-semibold text-[#171717] underline underline-offset-4">Get in touch</Link></p>
       </section>
     </div>
   );
@@ -138,50 +145,32 @@ export function SizeGuidePage() {
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
 
   return (
-    <div className="bg-white pb-14">
-      <Seo
-        title="Size Guide"
-        description="Flat garment measurements in centimeters and inches to help choose the right fit."
-        canonicalPath="/size-guide"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
-            { '@type': 'ListItem', position: 2, name: 'Size Guide', item: seoSiteUrl ? `${seoSiteUrl}/size-guide` : '/size-guide' },
-          ],
-        }}
-      />
+    <div className={cn(page, 'pb-14')}>
+      <Seo title="Size Guide" description="Flat garment measurements in centimeters and inches to help choose the right fit." canonicalPath="/size-guide" jsonLd={graph(crumbs('Size Guide', '/size-guide'))} />
       <PageHeader title="Size Guide" text="Measure a garment that fits you well, laid flat, and compare it with the chart." />
-
-      <div className="mt-6 flex justify-center">
-        <div className="flex rounded-full bg-[#F4F4F4] p-1 text-sm">
+      <div className={cn(wrap, 'mt-6 space-y-10')}>
+        <div className="inline-flex rounded-md border border-[#EAEAEA] p-1 text-sm">
           {(['cm', 'in'] as const).map((value) => (
-            <button key={value} type="button" aria-pressed={unit === value} onClick={() => setUnit(value)} className={cn('rounded-full px-6 py-2', unit === value ? 'bg-[#171717] font-semibold text-white' : 'text-[#666666]')}>
+            <button key={value} type="button" aria-pressed={unit === value} onClick={() => setUnit(value)} className={cn('rounded px-5 py-2', unit === value ? 'bg-[#171717] text-white' : 'text-[#666666]')}>
               {value === 'cm' ? 'Centimeters' : 'Inches'}
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="mz-container mt-10 max-w-4xl space-y-12">
         {sizeGuides.map((guide) => (
           <section key={guide.id}>
-            <h2 className="font-display text-xl font-medium text-[#171717]">{guide.title}</h2>
+            <h2 className={h2}>{guide.title}</h2>
             <p className="mt-1 text-sm text-[#666666]">{guide.fitNote}</p>
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-[#EAEAEA]">
+            <div className="mt-4 overflow-x-auto rounded-lg border border-[#EAEAEA]">
               <table className="w-full whitespace-nowrap text-center text-sm">
-                <thead className="bg-[#171717] text-white">
+                <thead className="bg-[#FAFAFA]">
                   <tr>
                     <th className="px-4 py-3">Size</th>
-                    {guide.columns.map((col) => (
-                      <th key={col.key} className="px-4 py-3 font-medium">{col.label} ({unit})</th>
-                    ))}
+                    {guide.columns.map((col) => <th key={col.key} className="px-4 py-3 font-medium">{col.label} ({unit})</th>)}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-[#EAEAEA]">
                   {guide.rows.map((row) => (
-                    <tr key={row.size} className="even:bg-[#F8F8F8]">
+                    <tr key={row.size}>
                       <td className="px-4 py-3 font-semibold">{row.size}</td>
                       {guide.columns.map((col) => {
                         const raw = row.measurements[col.key] ?? 0;
@@ -237,56 +226,37 @@ export function ContactPage() {
   ].filter(([, value]) => value);
 
   return (
-    <div className="bg-white pb-14">
-      <Seo
-        title="Contact"
-        description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations."
-        canonicalPath="/contact"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'ContactPage',
-              name: 'Contact ZAVRENO',
-              url: seoSiteUrl ? `${seoSiteUrl}/contact` : '/contact',
-            },
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
-                { '@type': 'ListItem', position: 2, name: 'Contact', item: seoSiteUrl ? `${seoSiteUrl}/contact` : '/contact' },
-              ],
-            },
-          ],
-        }}
-      />
+    <div className={cn(page, 'pb-14')}>
+      <Seo title="Contact" description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations." canonicalPath="/contact" jsonLd={graph({ '@type': 'ContactPage', name: 'Contact ZAVRENO', url: absolute('/contact') }, crumbs('Contact', '/contact'))} />
       <PageHeader title="Contact us" text="Ask us about sizing, orders or wholesale. We reply by email." />
-
-      <div className="mz-container mt-10 grid max-w-4xl gap-5 md:grid-cols-[0.8fr_1.2fr]">
-        <dl className="space-y-5 rounded-3xl bg-[#171717] p-8 text-white">
+      <div className={cn(wrap, 'mt-8 grid gap-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
+        <form onSubmit={handleSubmit} className="rounded-xl border border-[#E5E5E5] p-5 sm:p-7">
+          <h2 className="text-lg font-semibold">Send us a message</h2>
+          <p className="mt-1 text-sm text-[#666666]">All fields are required.</p>
+          {error && <p role="alert" className="mt-4 rounded-lg bg-[#FDF2F2] px-4 py-3 text-sm text-[#8B2E2E]">{error}</p>}
+          {sent && <p role="status" className="mt-4 rounded-lg bg-[#F1F7F1] px-4 py-3 text-sm text-[#2F6B3A]">Thank you. Your message has been received.</p>}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {(['name', 'email'] as const).map((key) => (
+              <label key={key} className="block text-sm font-medium">
+                {key === 'name' ? 'Full name' : 'Email address'}
+                <input type={key === 'email' ? 'email' : 'text'} autoComplete={key} placeholder={key === 'name' ? 'Your name' : 'you@example.com'} required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={field} />
+              </label>
+            ))}
+            <label className="block text-sm font-medium sm:col-span-2">
+              Message
+              <textarea required rows={6} placeholder="Tell us how we can help. Include your order number if you have one." value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={cn(field, 'h-auto resize-y py-3')} />
+            </label>
+          </div>
+          <button type="submit" disabled={sending} className={cn(button, 'mt-5 w-full rounded-lg')}>{sending ? 'Sending…' : 'Send message'}</button>
+        </form>
+        <dl className="h-fit divide-y divide-[#EAEAEA]">
           {details.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-white/55">{label}</dt>
+            <div key={label} className="py-4 first:pt-0">
+              <dt className="text-xs text-[#77736D]">{label}</dt>
               <dd className="mt-1 break-words text-sm font-medium">{value}</dd>
             </div>
           ))}
         </dl>
-
-        <form onSubmit={handleSubmit} className="space-y-4 rounded-3xl border border-[#EAEAEA] p-6 sm:p-8">
-          {error && <p role="alert" className="rounded-xl bg-[#FDF2F2] px-4 py-3 text-sm text-[#8B2E2E]">{error}</p>}
-          {sent && <p role="status" className="rounded-xl bg-[#F1F7F1] px-4 py-3 text-sm text-[#2F6B3A]">Thank you. Your message has been received.</p>}
-          {(['name', 'email'] as const).map((key) => (
-            <label key={key} className="block text-sm font-medium capitalize text-[#171717]">
-              {key}
-              <input type={key === 'email' ? 'email' : 'text'} required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className="mz-input mt-1.5 normal-case" />
-            </label>
-          ))}
-          <label className="block text-sm font-medium text-[#171717]">
-            Message
-            <textarea required rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="mz-input mt-1.5 resize-none" />
-          </label>
-          <button type="submit" disabled={sending} className={cn(primaryButton, 'w-full')}>{sending ? 'Sending…' : 'Send message'}</button>
-        </form>
       </div>
     </div>
   );
@@ -301,66 +271,20 @@ export function FAQPage() {
     ['Can I exchange an item?', 'Unworn items can be exchanged for size within 3 days. Courier charges both ways are paid by the customer.'],
   ];
   return (
-    <div className="bg-white pb-14">
-      <Seo
-        title="FAQ"
-        description="Answers to common ZAVRENO questions about orders, delivery, COD, and returns."
-        canonicalPath="/faq"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'FAQPage',
-              mainEntity: faqs.map(([question, answer]) => ({
-                '@type': 'Question',
-                name: question,
-                acceptedAnswer: { '@type': 'Answer', text: answer },
-              })),
-            },
-            {
-              '@type': 'BreadcrumbList',
-              itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
-                { '@type': 'ListItem', position: 2, name: 'FAQ', item: seoSiteUrl ? `${seoSiteUrl}/faq` : '/faq' },
-              ],
-            },
-          ],
-        }}
-      />
+    <div className={cn(page, 'pb-14')}>
+      <Seo title="FAQ" description="Answers to common ZAVRENO questions about orders, delivery, COD, and returns." canonicalPath="/faq" jsonLd={graph({ '@type': 'FAQPage', mainEntity: faqs.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }, crumbs('FAQ', '/faq'))} />
       <PageHeader title="Frequently asked questions" />
-      <div className="mz-container mt-8 max-w-3xl border-t border-[#EAEAEA]">
-        {faqs.map(([question, answer]) => (
-          <details key={question} className="group border-b border-[#EAEAEA]">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base font-medium text-[#171717] [&::-webkit-details-marker]:hidden">
-              {question}
-              <span aria-hidden="true" className="text-2xl font-light group-open:rotate-45">+</span>
-            </summary>
-            <p className="pb-5 text-sm leading-7 text-[#666666]">{answer}</p>
-          </details>
-        ))}
-      </div>
+      <div className={cn(wrap, 'mt-2')}><Questions items={faqs} /></div>
     </div>
   );
 }
 
 function PolicyPage({ title, description, path, children }: { title: string; description: string; path: string; children: ReactNode }) {
   return (
-    <div className="bg-white pb-14">
-      <Seo
-        title={title}
-        description={description}
-        canonicalPath={path}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
-            { '@type': 'ListItem', position: 2, name: title, item: seoSiteUrl ? `${seoSiteUrl}${path}` : path },
-          ],
-        }}
-      />
+    <div className={cn(page, 'pb-14')}>
+      <Seo title={title} description={description} canonicalPath={path} jsonLd={graph(crumbs(title, path))} />
       <PageHeader title={title} />
-      <div className="mz-container mt-8 max-w-3xl space-y-5 border-t border-[#EAEAEA] pt-8 text-base leading-8 text-[#555555]">{children}</div>
+      <div className={cn(wrap, 'mt-6 space-y-5 text-base leading-8 text-[#555555]')}>{children}</div>
     </div>
   );
 }
@@ -375,13 +299,160 @@ export function ShippingPolicyPage() {
   );
 }
 
-export function ReturnsPage() {
+function Section({ id, current, title, children }: { id: string; current: string; title: string; children: ReactNode }) {
   return (
-    <PolicyPage title="Returns & Exchanges" description="ZAVRENO returns and exchanges policy for orders placed online." path="/returns">
-      <p>Unworn and unwashed items with original tags can be exchanged for size within 3 days. Courier charges both ways are paid by the customer.</p>
-      <p>If you received an incorrect or defective item, contact ZAVRENO support with your order number and photos.</p>
-      <p>For assistance, use the <Link to="/contact" className="font-medium text-[#171717] underline underline-offset-4">Contact page</Link>.</p>
-    </PolicyPage>
+    <section id={id} hidden={id !== current} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className={h2}>{title}</h2>
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+function Bullets({ items }: { items: string[] }) {
+  return <ul className="list-disc space-y-2 pl-5">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+}
+
+export function ReturnsPage() {
+  const settings = useCmsStore((s) => s.settings);
+  const [current, setCurrent] = useState('windows');
+  const contents = [
+    ['windows', 'Time limits'], ['eligibility', 'Eligibility'], ['exchange', 'Exchanges'], ['shipping', 'Courier charges'],
+    ['refund', 'Refunds'], ['process', 'How to request'], ['questions', 'Questions'],
+  ];
+  const summary = [
+    ['Return & Exchange Window', '3 Days', 'Calculated from delivery date'],
+    ['Visible Damage / Wrong Item', '24 Hours', 'Report after delivery; statutory defect rights preserved'],
+    ['Parcel Inspection Estimate', '2–3 Business Days', 'After ZAVRENO receives the parcel'],
+    ['Refund Processing Estimate', '3–7 Business Days', 'After inspection & refund approval'],
+  ];
+  const windows = [
+    ['Customer-requested size or colour exchange', 'Within 3 days of delivery'],
+    ['General return request (eligible cases)', 'Within 3 days of delivery'],
+    ['Visible delivery damage or wrong item', 'Report within 24 hours of delivery'],
+    ['Inspection after receiving returned parcel', 'Estimated 2–3 business days'],
+    ['Refund processing after approval', 'Estimated 3–7 business days'],
+  ];
+  const steps = [
+    'Submit a request through our Contact page (or the official support email/phone shown below, if configured).',
+    'Include your ZAVRENO order number from your confirmation email or the Track Order page.',
+    'Specify whether you are requesting a Return or an Exchange, along with the garment name, current size, and preferred replacement size or colour (if applicable).',
+    'Share clear photographs of the garment, original tags, and packaging when reporting a damaged, defective, or incorrect item.',
+    'Wait for ZAVRENO Support to review your request and share the verified return shipping address and dispatch instructions. Please do not ship any parcel back before receiving approval.',
+    'Dispatch the garment using the approved instructions so ZAVRENO can inspect the parcel upon receipt.',
+    'Once inspection is completed (estimated 2–3 business days), ZAVRENO will process your approved exchange or refund and notify you by email.',
+  ];
+  const questions = [
+    ['How long do I have to request a return or exchange?', 'Customer-requested size or colour exchanges and eligible general return requests must be submitted within 3 days of the delivery date. Visible delivery damage or wrong items should be reported within 24 hours of delivery; this reporting request does not limit your applicable statutory rights for genuine manufacturing defects discovered later.'],
+    ['What condition must the garment be in?', 'Returned garments must be unused, unworn, and unwashed, with all original tags attached and original packaging retained where applicable, and free from stains, perfume, damage, or alteration.'],
+    ['Are sale or discounted items eligible for return or exchange?', 'Sale and discounted products are excluded from change-of-mind returns and size or colour exchanges. However, if a sale or discounted item arrives damaged, defective, or incorrectly supplied, remedies remain available under this policy and applicable law.'],
+    ['Who pays the courier charges?', 'For customer-requested size or colour exchanges, the customer pays courier charges both ways. When a product arrives wrong, damaged, or defective due to an error attributable to ZAVRENO, ZAVRENO covers the necessary return and replacement courier charges.'],
+    ['How are refunds issued for Cash on Delivery orders?', 'Approved refunds for Cash on Delivery orders are issued via Bank Transfer, JazzCash, or Easypaisa after parcel inspection (estimated 2–3 business days) and refund approval (estimated 3–7 business days). Support will securely request your payout account details only after approval and will never ask for PINs, passwords, or OTPs.'],
+  ];
+
+  return (
+    <div className={cn(page, 'pb-16')}>
+      <Seo title="Returns & Exchanges" description="ZAVRENO Return & Exchange Policy for Cash on Delivery orders across Pakistan: 3-day window, 24-hour visible damage reporting, and COD refund guidelines." canonicalPath="/returns" jsonLd={graph(crumbs('Returns & Exchanges', '/returns'))} />
+      <PageHeader title="Return & Exchange Policy" text="Clear, fair guidelines for returning or exchanging garments ordered from ZAVRENO." />
+
+      <div className="mz-container max-w-5xl">
+        <p className="mt-4 text-xs text-[#77736D]">Last Updated: 29 December 2026. Applies to Cash on Delivery orders across Pakistan.</p>
+        <div className="mt-6 grid divide-y divide-[#EAEAEA] rounded-lg border border-[#EAEAEA] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+          {summary.map(([label, value, note]) => (
+            <div key={label} className="border-[#EAEAEA] p-5 lg:border-r lg:last:border-r-0">
+              <p className="font-display text-2xl font-medium">{value}</p>
+              <p className="mt-2 text-sm font-medium">{label}</p>
+              <p className="mt-1 text-xs leading-5 text-[#77736D]">{note}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 border-t border-[#EAEAEA] md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+          <nav aria-label="Policy sections" className="flex gap-2 overflow-x-auto py-4 md:sticky md:top-24 md:h-fit md:flex-col md:gap-1 md:pr-5">
+            {contents.map(([id, label]) => (
+              <button key={id} type="button" aria-current={current === id ? 'true' : undefined} onClick={() => setCurrent(id)} className={cn('shrink-0 rounded-lg px-3 py-2 text-left text-sm transition-colors', current === id ? 'bg-[#171717] font-medium text-white' : 'text-[#555555] hover:bg-[#F5F5F5]')}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="min-w-0 border-[#EAEAEA] py-6 text-sm leading-7 text-[#444441] md:min-h-[420px] md:border-l md:pl-8">
+          <Section current={current} id="windows" title="1. Return & Exchange Time Limits">
+            <p>All return and exchange windows are calculated from the <strong>delivery date</strong> recorded by the courier:</p>
+            <dl className="divide-y divide-[#EAEAEA] rounded-lg border border-[#EAEAEA]">
+              {windows.map(([stage, time]) => (
+                <div key={stage} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:justify-between sm:gap-4">
+                  <dt className="font-medium text-[#171717]">{stage}</dt>
+                  <dd className="sm:text-right">{time}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs leading-6 text-[#666666]">The 24-hour reporting request helps us investigate courier handling and fulfilment issues promptly. It does not limit or exclude your applicable statutory rights under Pakistani consumer protection law for genuine manufacturing defects or other legally protected claims discovered later.</p>
+          </Section>
+
+          <Section current={current} id="eligibility" title="2. Return Eligibility & Product Condition">
+            <h3 className="font-semibold">Eligible return conditions</h3>
+            <Bullets items={['Product received damaged during delivery.', 'Incorrect product, size, or colour sent by ZAVRENO.', 'Product with a verified manufacturing defect.', 'Other eligible return cases explicitly approved by ZAVRENO Support within the 3-day window.']} />
+            <h3 className="font-semibold">Required product condition</h3>
+            <Bullets items={['Unused, unworn, and unwashed.', 'All original tags and labels attached, with original packaging retained where applicable.', 'Free from stains, perfume, deodorant marks, smoke, damage, or any alteration.']} />
+            <h3 className="font-semibold">Non-returnable conditions and exclusions</h3>
+            <Bullets items={[
+              'Clothing that has been worn, washed, used, altered, or damaged by the customer.',
+              'Items missing original tags or returned in an unacceptable condition.',
+              'Requests submitted after the applicable 3-day return window (except where statutory defect or consumer rights apply).',
+              'Change-of-mind requests: Change-of-mind and sizing requests are handled primarily through exchange rather than automatic refunds.',
+              'Sale and discounted items: Sale or discounted products are excluded from change-of-mind returns and exchanges. However, remedies for defective, damaged, or incorrectly supplied sale items remain preserved where required by applicable law.',
+            ]} />
+          </Section>
+
+          <Section current={current} id="exchange" title="3. Exchange Policy">
+            <Bullets items={[
+              'Size & Colour Exchanges: Eligible full-price garments may be exchanged for another size or available colour of the same product within 3 days of delivery, subject to stock availability.',
+              'Exchange for Another Product: Exchanges for a different product are only available if explicitly approved by ZAVRENO Support.',
+              'If Requested Replacement Is Out of Stock: If your requested size or colour is unavailable, ZAVRENO Support will offer an alternative available option, store credit, or an approved refund where applicable.',
+              'Customer Request vs. ZAVRENO Fulfilment Mistake: On customer-requested size or colour exchanges, courier charges both ways are paid by the customer. If ZAVRENO delivered a wrong, damaged, or defective item, ZAVRENO covers the necessary return and replacement courier charges.',
+            ]} />
+          </Section>
+
+          <Section current={current} id="shipping" title="4. Shipping & Courier Charges">
+            <Bullets items={[
+              'Customer-requested exchange: Customer pays courier charges both ways.',
+              'Wrong, damaged, or defective item sent by ZAVRENO: ZAVRENO covers the necessary return and replacement courier charges.',
+              'Original shipping charges: Any original delivery fee paid at checkout is non-refundable on customer-requested returns. Where a return is due to a ZAVRENO fulfilment mistake or defective product (or where required by applicable consumer law), original shipping charges paid will be refunded.',
+            ]} />
+          </Section>
+
+          <Section current={current} id="refund" title="5. Refund Policy (Cash on Delivery)">
+            <Bullets items={[
+              'Qualifying Situations: Refunds apply to approved returns for damaged, defective, or incorrectly supplied items (when a replacement is not available or not preferred), or other return requests explicitly approved after inspection. Change-of-mind and sizing requests are primarily handled through exchange.',
+              'Refund Methods: Because ZAVRENO orders use Cash on Delivery, approved refunds are issued via Bank Transfer, JazzCash, or Easypaisa.',
+              'Inspection & Processing Estimates: Refunds are only approved after physical inspection of the returned parcel (estimated 2–3 business days from receipt). Once approved, transfers are estimated to take 3–7 business days.',
+              'Payout Security Notice: Our support team will contact you to collect your Bank, JazzCash, or Easypaisa account details only after your refund is approved. ZAVRENO will never ask for your PIN, password, or OTP.',
+              'Status Notifications: You will receive email updates when your returned parcel is inspected and when your refund is processed.',
+            ]} />
+          </Section>
+
+          <Section current={current} id="process" title="6. How to Submit a Return or Exchange Request">
+            <ol className="list-decimal space-y-2 pl-5">{steps.map((step) => <li key={step}>{step}</li>)}</ol>
+            <div className="rounded-lg border border-[#171717] p-5">
+              <h3 className="font-display text-lg font-medium text-[#171717]">Need to start a return or exchange?</h3>
+              <p className="mt-1">Reach out through our Contact page with your order number, item details, and reason. Return shipping instructions and the verified return address are shared after your request is reviewed.</p>
+              {settings.contactEmail && <p className="mt-2 break-words">Support Email: <strong>{settings.contactEmail}</strong></p>}
+              {settings.contactPhone && <p>Support Phone: <strong>{settings.contactPhone}</strong></p>}
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link to="/contact" className={button}>Contact Support</Link>
+                <Link to="/track-order" className={outline}>Track Order</Link>
+                <Link to="/size-guide" className={outline}>Size Guide</Link>
+                <Link to="/faq" className={outline}>FAQs</Link>
+              </div>
+            </div>
+          </Section>
+
+          <Section current={current} id="questions" title="7. Return & Exchange Questions">
+            <Questions items={questions} />
+          </Section>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
