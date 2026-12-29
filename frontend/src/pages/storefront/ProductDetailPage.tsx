@@ -250,7 +250,6 @@ export function ProductDetailPage() {
         quantity: Math.min(quantity, selectedVariant.stock),
         maxStock: selectedVariant.stock,
       });
-      if (ok) pushToast(`Added ${product.title} (${selectedSize}) to bag.`);
     } finally {
       setAddingToBag(false);
     }
@@ -338,6 +337,7 @@ export function ProductDetailPage() {
         canonicalPath={'/product/' + product.slug}
         image={seoImage}
         type="product"
+        price={{ amount: activePrice, currency: settings.currencyCode || 'PKR' }}
         jsonLd={productJsonLd}
       />
       {/* Breadcrumb */}

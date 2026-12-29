@@ -1,0 +1,24 @@
+# ZAVRENO
+
+> ZAVRENO is a contemporary Pakistani clothing brand offering modern menswear, womenswear, premium essentials, and everyday streetwear.
+
+- Website: https://www.zavrenowears.com/
+- Support Email: zavrenosupport@gmail.com
+- Currency & Shipping: PKR, Cash on Delivery across Pakistan (flat delivery fee PKR 250)
+
+## Primary Storefront Sections
+- [Home](https://www.zavrenowears.com/): Brand overview, featured garments, collections, and categories.
+- [All Products](https://www.zavrenowears.com/shop): Full catalog with category, size, color, and price filtering.
+- [Men](https://www.zavrenowears.com/men): Menswear silhouettes, heavyweight jersey, and relaxed tailoring.
+- [Women](https://www.zavrenowears.com/women): Womenswear shirting, fluid tailoring, and everyday layers.
+- [Collections](https://www.zavrenowears.com/collections): Curated seasonal wardrobe edits.
+- [Fabrics](https://www.zavrenowears.com/fabrics): Textile archive and fabric construction details.
+
+## Customer Information
+- [About](https://www.zavrenowears.com/about)
+- [Size Guide](https://www.zavrenowears.com/size-guide)
+- [Shipping Policy](https://www.zavrenowears.com/shipping-policy)
+- [Returns & Exchanges](https://www.zavrenowears.com/returns)
+- [FAQ](https://www.zavrenowears.com/faq)
+- [Contact](https://www.zavrenowears.com/contact)
+- [Sitemap](https://www.zavrenowears.com/sitemap.xml)

@@ -45,6 +45,38 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+
+          // Emit static noindex,nofollow HTML shells for private/transactional routes
+          // so direct static hits also expose noindex in initial HTML.
+          const indexHtmlPath = path.resolve(distDir, 'index.html');
+          if (fs.existsSync(indexHtmlPath)) {
+            const baseHtml = fs.readFileSync(indexHtmlPath, 'utf8');
+            const noindexHtml = baseHtml
+              .replace(
+                /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+                '<meta name="robots" content="noindex,nofollow" />'
+              )
+              .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/gi, '')
+              .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>\s*/gi, '');
+            const privateRoutes = [
+              'cart',
+              'checkout',
+              'order-confirmation',
+              'account',
+              'wishlist',
+              'login',
+              'register',
+              'forgot-password',
+              'reset-password',
+              'track-order',
+              'admin',
+            ];
+            for (const route of privateRoutes) {
+              const routeDir = path.resolve(distDir, route);
+              fs.mkdirSync(routeDir, { recursive: true });
+              fs.writeFileSync(path.resolve(routeDir, 'index.html'), noindexHtml, 'utf8');
+            }
+          }
         },
       },
     ],

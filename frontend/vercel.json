@@ -4,10 +4,34 @@
   "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "https://one-closet-x89w.vercel.app/api/:path*"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://one-closet-x89w.vercel.app/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://one-closet-x89w.vercel.app/sitemap.xml"
+    },
+    {
+      "source": "/sitemap-:page.xml",
+      "destination": "https://one-closet-x89w.vercel.app/sitemap-:page.xml"
+    },
+    {
+      "source": "/((?!api/|assets/|src/|robots\\.txt|sitemap.*\\.xml|llms\\.txt|.*\\.[a-zA-Z0-9]+$).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|googlebot|Bingbot|bingbot|Slurp|DuckDuckBot|Applebot|OAI-SearchBot|ChatGPT-User|GPTBot|PerplexityBot|ClaudeBot|anthropic-ai|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Slackbot|Discordbot|Pinterestbot|crawler|spider).*"
+        }
+      ],
+      "destination": "https://one-closet-x89w.vercel.app/api/v1/seo/render?path=/$1"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
@@ -28,6 +52,12 @@
     },
     {
       "source": "/robots.txt",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/llms.txt",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600" }
       ]

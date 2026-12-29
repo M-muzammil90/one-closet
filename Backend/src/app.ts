@@ -35,7 +35,7 @@ import sizeGuideRoutes from './routes/sizeGuide.routes.js';
 import colorRoutes from './routes/color.routes.js';
 import themeRoutes from './routes/theme.routes.js';
 import internalRoutes from './routes/internal.routes.js';
-import { robotsTxt, sitemapXml } from './routes/seo.routes.js';
+import { renderSeoHtml, robotsTxt, sitemapXml } from './routes/seo.routes.js';
 
 export const app = express();
 
@@ -130,7 +130,8 @@ app.use('/api/v1/checkout/verify-otp', checkoutVerifyOtpLimiter);
 const writeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
 const contactLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false });
 const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
-const seoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+const seoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+const seoRenderLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 600, standardHeaders: true, legacyHeaders: false });
 app.use('/api/v1/checkout/intent', writeLimiter);
 app.use('/api/v1/reviews', writeLimiter);
 app.use('/api/v1/contact', contactLimiter);
@@ -170,6 +171,8 @@ app.get('/api/v1/health', healthHandler);
 // to the database on demand before querying catalog data.
 app.get('/robots.txt', robotsTxt);
 app.get('/sitemap.xml', seoLimiter, sitemapXml);
+app.get('/sitemap-:page.xml', seoLimiter, sitemapXml);
+app.get('/api/v1/seo/render', seoRenderLimiter, renderSeoHtml);
 
 if (frontendReady) {
   app.use(express.static(frontendDistPath, { index: false }));

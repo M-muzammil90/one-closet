@@ -93,7 +93,6 @@ export function ProductCard({ product, previewMode = false }: ProductCardProps) 
       });
 
       if (success) {
-        pushToast(`Added ${product.title} (${size}) to bag.`);
         setQuickOpen(false);
       }
     } finally {
@@ -131,7 +130,7 @@ export function ProductCard({ product, previewMode = false }: ProductCardProps) 
           <BrandImage
             src={primaryMedia?.url}
             fallbackSrc={STUDIO_ASSETS.shirtTrousers}
-            alt={primaryMedia?.alt ?? product.title}
+            alt={primaryMedia?.alt || product.title}
             preset={primaryMedia?.preset === 'center' ? 'top' : primaryMedia?.preset ?? 'top'}
             tone={activeColor?.tone ?? primaryMedia?.tone ?? 'natural'}
             className="transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
@@ -141,7 +140,7 @@ export function ProductCard({ product, previewMode = false }: ProductCardProps) 
             <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100">
               <BrandImage
                 src={secondaryMedia.url}
-                alt={secondaryMedia.alt}
+                alt={secondaryMedia.alt || `${product.title} alternate view`}
                 preset={secondaryMedia.preset === 'center' ? 'top' : secondaryMedia.preset ?? 'top'}
                 tone={secondaryMedia.tone ?? 'natural'}
               />

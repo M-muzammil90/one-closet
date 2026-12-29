@@ -199,6 +199,12 @@ export function FabricsPage() {
             <span className="text-[#171717]">Textile Archive</span>
           </nav>
 
+          {sliderBanners.length === 0 && (
+            <h1 className="mb-5 font-display text-3xl font-medium tracking-[-0.02em] text-[#171717] md:text-4xl">
+              Fabrics &amp; Textile Archive
+            </h1>
+          )}
+
           {/* Category Filter Chips (Clean Sharp Bordered Buttons matching Reference) */}
           <div className="flex flex-wrap items-center gap-2">
             {CATEGORY_TABS.map((cat) => {

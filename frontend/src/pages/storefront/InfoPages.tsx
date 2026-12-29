@@ -139,7 +139,19 @@ export function SizeGuidePage() {
 
   return (
     <div className="bg-white pb-14">
-      <Seo title="Size Guide" description="Flat garment measurements in centimeters and inches to help choose the right fit." canonicalPath="/size-guide" />
+      <Seo
+        title="Size Guide"
+        description="Flat garment measurements in centimeters and inches to help choose the right fit."
+        canonicalPath="/size-guide"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+            { '@type': 'ListItem', position: 2, name: 'Size Guide', item: seoSiteUrl ? `${seoSiteUrl}/size-guide` : '/size-guide' },
+          ],
+        }}
+      />
       <PageHeader title="Size Guide" text="Measure a garment that fits you well, laid flat, and compare it with the chart." />
 
       <div className="mt-6 flex justify-center">
@@ -226,7 +238,28 @@ export function ContactPage() {
 
   return (
     <div className="bg-white pb-14">
-      <Seo title="Contact" description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations." canonicalPath="/contact" />
+      <Seo
+        title="Contact"
+        description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations."
+        canonicalPath="/contact"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'ContactPage',
+              name: 'Contact ZAVRENO',
+              url: seoSiteUrl ? `${seoSiteUrl}/contact` : '/contact',
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+                { '@type': 'ListItem', position: 2, name: 'Contact', item: seoSiteUrl ? `${seoSiteUrl}/contact` : '/contact' },
+              ],
+            },
+          ],
+        }}
+      />
       <PageHeader title="Contact us" text="Ask us about sizing, orders or wholesale. We reply by email." />
 
       <div className="mz-container mt-10 grid max-w-4xl gap-5 md:grid-cols-[0.8fr_1.2fr]">
@@ -269,7 +302,31 @@ export function FAQPage() {
   ];
   return (
     <div className="bg-white pb-14">
-      <Seo title="FAQ" description="Answers to common ZAVRENO questions about orders, delivery, COD, and returns." canonicalPath="/faq" />
+      <Seo
+        title="FAQ"
+        description="Answers to common ZAVRENO questions about orders, delivery, COD, and returns."
+        canonicalPath="/faq"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'FAQPage',
+              mainEntity: faqs.map(([question, answer]) => ({
+                '@type': 'Question',
+                name: question,
+                acceptedAnswer: { '@type': 'Answer', text: answer },
+              })),
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+                { '@type': 'ListItem', position: 2, name: 'FAQ', item: seoSiteUrl ? `${seoSiteUrl}/faq` : '/faq' },
+              ],
+            },
+          ],
+        }}
+      />
       <PageHeader title="Frequently asked questions" />
       <div className="mz-container mt-8 max-w-3xl border-t border-[#EAEAEA]">
         {faqs.map(([question, answer]) => (
@@ -289,7 +346,19 @@ export function FAQPage() {
 function PolicyPage({ title, description, path, children }: { title: string; description: string; path: string; children: ReactNode }) {
   return (
     <div className="bg-white pb-14">
-      <Seo title={title} description={description} canonicalPath={path} />
+      <Seo
+        title={title}
+        description={description}
+        canonicalPath={path}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: seoSiteUrl ? `${seoSiteUrl}/` : '/' },
+            { '@type': 'ListItem', position: 2, name: title, item: seoSiteUrl ? `${seoSiteUrl}${path}` : path },
+          ],
+        }}
+      />
       <PageHeader title={title} />
       <div className="mz-container mt-8 max-w-3xl space-y-5 border-t border-[#EAEAEA] pt-8 text-base leading-8 text-[#555555]">{children}</div>
     </div>

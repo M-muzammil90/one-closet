@@ -8,7 +8,7 @@
  *  - No private/admin/checkout/cart/login URLs, no duplicate URLs, no legacy domains
  *  - Every /product/<slug> in the sitemap resolves to a live active product via the public API
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,8 +29,8 @@ function arg(name) {
 const local = process.argv.includes('--local');
 const origin = (arg('origin') || CANONICAL_ORIGIN).replace(/\/+$/, '');
 
-async function fetchText(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+async function fetchText(url, headers = {}) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
   return { status: res.status, contentType: res.headers.get('content-type') || '', body: await res.text() };
 }
 
@@ -149,6 +149,26 @@ async function main() {
 
   if (!local) {
     errors.push(...await checkProductPaths(locCheck.productPaths));
+
+    // Verify crawler SSR HTML metadata on live origin
+    const crawlerHeaders = { 'User-Agent': 'Googlebot/2.1 (+http://www.google.com/bot.html)' };
+    const homeHtml = await fetchText(`${origin}/`, crawlerHeaders);
+    if (homeHtml.status !== 200 || !/<link rel="canonical" href="https:\/\/www\.zavrenowears\.com\/"/.test(homeHtml.body)) {
+      errors.push('Crawler SSR check failed on /: missing canonical or non-200 status');
+    }
+    const cartHtml = await fetchText(`${origin}/cart`, crawlerHeaders);
+    if (!/content="noindex,nofollow"/i.test(cartHtml.body)) {
+      errors.push('Crawler SSR check failed on /cart: missing noindex,nofollow');
+    }
+    const llms = await fetchText(`${origin}/llms.txt`);
+    if (llms.status !== 200 || !llms.body.includes('https://www.zavrenowears.com')) {
+      errors.push(`/llms.txt check failed (status ${llms.status})`);
+    }
+  } else {
+    const llmsPath = resolve(ROOT, 'public/llms.txt');
+    if (!existsSync(llmsPath)) {
+      errors.push('Missing public/llms.txt');
+    }
   }
 
   console.log(`Checked ${locs.length} sitemap URLs (${locCheck.productPaths.length} product URLs) against ${local ? 'local public/' : origin}`);

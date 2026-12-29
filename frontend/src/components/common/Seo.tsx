@@ -9,6 +9,7 @@ type SeoProps = {
   image?: string;
   type?: 'website' | 'product' | 'article';
   noindex?: boolean;
+  price?: { amount: number; currency: string };
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 };
 
@@ -51,6 +52,7 @@ export function Seo({
   image,
   type = 'website',
   noindex,
+  price,
   jsonLd,
 }: SeoProps) {
   const storeBrandName = useCmsStore((s) => s.settings.brandName);
@@ -64,7 +66,9 @@ export function Seo({
       cleanTitle.toLowerCase().includes(DEFAULT_SITE_NAME.toLowerCase())
         ? cleanTitle
         : `${cleanTitle} | ${siteName}`;
-    const cleanCanonicalPath = (canonicalPath || '').split(/[?#]/)[0];
+    const rawPath = (canonicalPath || '').split(/[?#]/)[0].trim();
+    const cleanCanonicalPath =
+      rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '');
     const canonical =
       cleanCanonicalPath && SITE_URL
         ? `${SITE_URL}${cleanCanonicalPath.startsWith('/') ? cleanCanonicalPath : `/${cleanCanonicalPath}`}`
@@ -78,6 +82,7 @@ export function Seo({
       content: noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large',
     });
     upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: siteName });
+    upsertMeta('meta[property="og:locale"]', { property: 'og:locale', content: 'en_PK' });
     upsertMeta('meta[property="og:type"]', {
       property: 'og:type',
       content: type === 'product' ? 'product' : type,
@@ -85,6 +90,19 @@ export function Seo({
     upsertMeta('meta[property="og:title"]', { property: 'og:title', content: fullTitle });
     upsertMeta('meta[property="og:description"]', { property: 'og:description', content: description });
     upsertMeta('meta[property="og:image"]', { property: 'og:image', content: ogImage });
+    if (type === 'product' && price && Number.isFinite(price.amount)) {
+      upsertMeta('meta[property="product:price:amount"]', {
+        property: 'product:price:amount',
+        content: String(price.amount),
+      });
+      upsertMeta('meta[property="product:price:currency"]', {
+        property: 'product:price:currency',
+        content: price.currency || 'PKR',
+      });
+    } else {
+      document.head.querySelector('meta[property="product:price:amount"]')?.remove();
+      document.head.querySelector('meta[property="product:price:currency"]')?.remove();
+    }
     if (canonical) {
       upsertMeta('meta[property="og:url"]', { property: 'og:url', content: canonical });
       upsertLink('link[rel="canonical"]', { rel: 'canonical', href: canonical });

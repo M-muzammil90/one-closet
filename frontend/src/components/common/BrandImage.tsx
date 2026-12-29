@@ -16,6 +16,15 @@ interface BrandImageProps {
   fallbackLabel?: string;
 }
 
+function optimizeCloudinaryUrl(url?: string): string | undefined {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) {
+    return url;
+  }
+  const [prefix, rest] = url.split('/image/upload/');
+  if (!rest || rest.startsWith('f_auto') || rest.includes(',f_auto')) return url;
+  return `${prefix}/image/upload/f_auto,q_auto/${rest}`;
+}
+
 export function BrandImage({
   src,
   fallbackSrc,
@@ -36,7 +45,8 @@ export function BrandImage({
     setFailedFallback(false);
   }, [src, fallbackSrc]);
 
-  const activeSrc = !failedPrimary && src ? src : !failedFallback ? fallbackSrc : undefined;
+  const rawActiveSrc = !failedPrimary && src ? src : !failedFallback ? fallbackSrc : undefined;
+  const activeSrc = optimizeCloudinaryUrl(rawActiveSrc);
 
   if (!activeSrc) {
     return (

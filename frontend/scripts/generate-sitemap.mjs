@@ -140,7 +140,7 @@ function buildEntries(base, { products = [], categories = [], collections = [] }
   }
 
   for (const product of products) {
-    if (product.status && product.status !== 'active') continue;
+    if (product.status !== 'active') continue;
     const slug = cleanSlug(product.slug);
     if (!slug) continue;
     add({
@@ -248,6 +248,11 @@ async function main() {
     );
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
+    if (String(process.env.STRICT_SITEMAP || '') === 'true') {
+      console.error(`[seo] STRICT_SITEMAP=true and catalog fetch from ${apiUrl} failed: ${reason}`);
+      process.exitCode = 1;
+      return;
+    }
     if (isValidExistingSitemap(outputPath, base)) {
       console.warn(
         `[seo] Could not refresh sitemap from ${apiUrl} (${reason}); keeping existing valid sitemap.xml.`
