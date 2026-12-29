@@ -57,7 +57,7 @@
       ],
       "destination": "https://one-closet-x89w.vercel.app/api/v1/seo/render?path=/$1"
     },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/(.*)", "destination": "/app.html" }
   ],
   "headers": [
     {

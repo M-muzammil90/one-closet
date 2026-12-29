@@ -76,6 +76,9 @@ export default defineConfig(() => {
               fs.mkdirSync(routeDir, { recursive: true });
               fs.writeFileSync(path.resolve(routeDir, 'index.html'), noindexHtml, 'utf8');
             }
+            // Move dist/index.html -> dist/app.html so Vercel evaluates the "/"
+            // crawler rewrite before falling back to the React SPA shell.
+            fs.renameSync(indexHtmlPath, path.resolve(distDir, 'app.html'));
           }
         },
       },

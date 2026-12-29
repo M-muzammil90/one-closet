@@ -151,6 +151,13 @@ async function main() {
     errors.push(...await checkProductPaths(locCheck.productPaths));
 
     // Verify crawler SSR HTML metadata on live origin
+    const browserHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+    };
+    const browserHome = await fetchText(`${origin}/`, browserHeaders);
+    if (browserHome.status !== 200 || !browserHome.body.includes('<div id="root">')) {
+      errors.push('Normal browser check failed on /: missing React SPA #root');
+    }
     const crawlerHeaders = {
       'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
     };
@@ -218,6 +225,19 @@ async function main() {
     const llmsPath = resolve(ROOT, 'public/llms.txt');
     if (!existsSync(llmsPath)) {
       errors.push('Missing public/llms.txt');
+    }
+    const distDir = resolve(ROOT, 'dist');
+    if (existsSync(distDir)) {
+      if (existsSync(resolve(distDir, 'index.html'))) {
+        errors.push('dist/index.html must not exist (must be renamed to dist/app.html so Vercel "/" crawler rewrite runs)');
+      }
+      if (!existsSync(resolve(distDir, 'app.html'))) {
+        errors.push('Missing dist/app.html SPA shell');
+      }
+      const cartDistPath = resolve(distDir, 'cart/index.html');
+      if (!existsSync(cartDistPath) || !/content="noindex,nofollow"/i.test(readFileSync(cartDistPath, 'utf8'))) {
+        errors.push('Missing or invalid dist/cart/index.html noindex,nofollow shell');
+      }
     }
   }
 
