@@ -748,6 +748,10 @@ export function HomepageRenderer({ sections: customSections, previewMode = false
           }
 
       
+
+
+
+
 case 'brand_story': {
   const primaryImage =
     section.image || fabricsBranding.image || STUDIO_ASSETS.womenEditorial;
@@ -755,102 +759,93 @@ case 'brand_story': {
   const secondaryImage =
     section.secondaryImage || STUDIO_ASSETS.shirtTrousers;
 
-  const eyebrow = section.eyebrow || 'The ZAVRENO Standard';
-  const heading = section.heading || 'Designed with restraint. Built to last.';
+  const eyebrow = section.eyebrow || 'THE ZAVRENO STANDARD';
+  const heading = section.heading || 'Less, but better. Always.';
   const subheading =
-    section.subheading || 'A quieter approach to modern clothing.';
+    section.subheading || 'A thoughtful approach to modern essentials.';
 
   const body =
     section.body ||
-    `Every ${brandName} silhouette begins with textile density, clean architectural seams, and a calm neutral palette built to hold its shape season after season.`;
+    `Every ${brandName} piece is designed around considered details, refined proportions and everyday comfort.`;
 
-  const ctaText = section.buttonText || 'Our Story';
+  const ctaText = section.buttonText || 'Shop Now';
   const ctaLink = section.buttonLink || '/about';
 
-  const pillars = [
-    {
-      title: 'Considered fabrics',
-      text: 'Premium textiles selected for comfort and structure.',
-    },
-    {
-      title: 'Clean proportion',
-      text: 'Refined silhouettes designed for everyday wear.',
-    },
-    {
-      title: 'Built to last',
-      text: 'Timeless essentials made to go beyond seasons.',
-    },
-  ];
-
   return (
-    <section key={section.id} aria-label="Brand story" className="bg-[#F4F2ED]">
-      {/* Image | Story | Image */}
-      <div className="grid grid-cols-2 lg:min-h-[500px] lg:grid-cols-[1fr_1.15fr_1fr]">
-        <div className="relative order-2 aspect-[3/4] overflow-hidden bg-[#E4E1DA] lg:order-1 lg:aspect-auto">
-          <BrandImage
-            src={primaryImage}
-            fallbackSrc={STUDIO_ASSETS.womenEditorial}
-            alt={`${brandName} brand story`}
-            preset="top"
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover object-top"
-          />
-        </div>
+    <section
+      key={section.id}
+      aria-label="Brand story"
+      className="overflow-hidden bg-white"
+    >
+      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14 xl:px-16">
 
-        <div className="order-1 col-span-2 flex flex-col items-center justify-center px-6 py-12 text-center sm:px-12 lg:order-2 lg:col-span-1 lg:px-10 xl:px-16">
-          <p className="text-sm font-medium text-[#6B6F5C]">{eyebrow}</p>
+        <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
 
-          <h2 className="mt-4 max-w-[480px] text-balance font-display text-[clamp(2rem,3.2vw,3rem)] font-medium leading-[1.12] tracking-[-0.03em] text-[#1D1E19]">
-            {normalizeBrandCopy(heading)}
-          </h2>
+          {/* Brand introduction */}
+          <div className="max-w-[510px]">
+            <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#89897F]">
+              {normalizeBrandCopy(eyebrow)}
+            </p>
 
-          <p className="mt-5 max-w-[420px] text-base leading-7 text-[#2F302A]">
-            {normalizeBrandCopy(subheading)}
-          </p>
+            <h2 className="font-display text-[clamp(2.7rem,4.5vw,4.8rem)] font-medium leading-[1.04] tracking-[-0.055em] text-[#20211D]">
+              {normalizeBrandCopy(heading)}
+            </h2>
 
-          <p className="mt-3 max-w-[420px] text-sm leading-7 text-[#63645B]">
-            {normalizeBrandCopy(body)}
-          </p>
+            <p className="mt-5 max-w-[410px] text-base leading-7 text-[#45463F] sm:text-lg">
+              {normalizeBrandCopy(subheading)}
+            </p>
 
-          <Link
-            to={previewMode ? '#' : getSafeLink(ctaLink)}
-            onClick={previewMode ? (event) => event.preventDefault() : undefined}
-            className="mt-8 inline-flex h-12 items-center justify-center border border-[#1D1E19] px-10 text-sm font-medium text-[#1D1E19] transition-colors duration-200 hover:bg-[#1D1E19] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1D1E19]"
-          >
-            {ctaText}
-          </Link>
-        </div>
+            <p className="mt-4 max-w-[410px] text-[13px] leading-7 text-[#85857D]">
+              {normalizeBrandCopy(body)}
+            </p>
 
-        <div className="relative order-3 aspect-[3/4] overflow-hidden bg-[#E4E1DA] lg:aspect-auto">
-          <BrandImage
-            src={secondaryImage}
-            fallbackSrc={STUDIO_ASSETS.shirtTrousers}
-            alt={`${brandName} clothing detail`}
-            preset="top"
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover object-top"
-          />
-        </div>
-      </div>
+            <Link
+              to={previewMode ? '#' : getSafeLink(ctaLink)}
+              onClick={previewMode ? (event) => event.preventDefault() : undefined}
+              className="mt-7 inline-flex h-12 min-w-[150px] items-center justify-center gap-5 rounded-full bg-[#24251F] px-6 text-[10px] font-semibold uppercase tracking-[0.15em] text-white transition-all duration-300 hover:bg-[#505147] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#24251F]"
+            >
+              {ctaText}
+              <span className="text-base">→</span>
+            </Link>
+          </div>
 
-      {/* Pillars */}
-      <div className="bg-[#1D1E19]">
-        <div className="mz-container grid gap-6 py-8 text-center sm:grid-cols-3 sm:gap-8">
-          {pillars.map((pillar) => (
-            <div key={pillar.title}>
-              <h3 className="font-display text-lg font-medium text-white">
-                {pillar.title}
-              </h3>
-              <p className="mx-auto mt-2 max-w-[300px] text-sm leading-6 text-white/70">
-                {pillar.text}
-              </p>
+          {/* Fashion image composition */}
+          <div className="grid grid-cols-[1.08fr_0.92fr] items-center gap-3 sm:gap-4">
+
+            {/* Main image */}
+            <div className="group relative h-[310px] overflow-hidden rounded-[20px] bg-[#F3F2EF] sm:h-[380px] lg:h-[410px] xl:h-[440px]">
+              <BrandImage
+                src={primaryImage}
+                fallbackSrc={STUDIO_ASSETS.womenEditorial}
+                alt={`${brandName} fashion editorial`}
+                preset="top"
+                loading="lazy"
+                className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]"
+              />
             </div>
-          ))}
+
+            {/* Secondary image */}
+            <div className="group relative mt-10 h-[270px] overflow-hidden rounded-[20px] bg-[#F3F2EF] sm:mt-12 sm:h-[330px] lg:mt-14 lg:h-[350px] xl:h-[380px]">
+              <BrandImage
+                src={secondaryImage}
+                fallbackSrc={STUDIO_ASSETS.shirtTrousers}
+                alt={`${brandName} clothing collection`}
+                preset="top"
+                loading="lazy"
+                className="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.025]"
+              />
+            </div>
+
+          </div>
         </div>
       </div>
     </section>
   );
 }
+
+
+
+
 
    case 'trust_benefits':
             return <TrustBenefits key={section.id} />;
