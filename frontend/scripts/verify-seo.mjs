@@ -151,10 +151,38 @@ async function main() {
     errors.push(...await checkProductPaths(locCheck.productPaths));
 
     // Verify crawler SSR HTML metadata on live origin
-    const crawlerHeaders = { 'User-Agent': 'Googlebot/2.1 (+http://www.google.com/bot.html)' };
-    const homeHtml = await fetchText(`${origin}/`, crawlerHeaders);
-    if (homeHtml.status !== 200 || !/<link rel="canonical" href="https:\/\/www\.zavrenowears\.com\/"/.test(homeHtml.body)) {
-      errors.push('Crawler SSR check failed on /: missing canonical or non-200 status');
+    const crawlerHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    };
+    const inspectionHeaders = {
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0)',
+    };
+    for (const [label, hdrs] of [['Googlebot-Smartphone', crawlerHeaders], ['Google-InspectionTool', inspectionHeaders]]) {
+      const homeHtml = await fetchText(`${origin}/`, hdrs);
+      if (homeHtml.status !== 200 || !/<link rel="canonical" href="https:\/\/www\.zavrenowears\.com\/"/.test(homeHtml.body)) {
+        errors.push(`${label} SSR check failed on /: missing canonical or non-200 status`);
+      }
+      if (!/<meta\s+name="robots"\s+content="index,follow/i.test(homeHtml.body)) {
+        errors.push(`${label} SSR check failed on /: missing index,follow robots directive`);
+      }
+      if (!homeHtml.body.includes('Organization') || !homeHtml.body.includes('WebSite')) {
+        errors.push(`${label} SSR check failed on /: missing Organization or WebSite JSON-LD`);
+      }
+      if (!/href="https:\/\/www\.zavrenowears\.com\/category\/[^"]+"/.test(homeHtml.body) || !/href="https:\/\/www\.zavrenowears\.com\/product\/[^"]+"/.test(homeHtml.body)) {
+        errors.push(`${label} SSR check failed on /: missing category or product anchor hrefs`);
+      }
+    }
+
+    // Post-deployment apex-to-www redirect check (enforced when --post-deploy is passed)
+    if (process.argv.includes('--post-deploy')) {
+      const apexRes = await fetch('https://zavrenowears.com/shop?ref=seo', {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10000),
+      });
+      const loc = apexRes.headers.get('location') || '';
+      if (![301, 308].includes(apexRes.status) || !loc.startsWith('https://www.zavrenowears.com/shop?ref=seo')) {
+        errors.push(`Apex redirect check failed: status=${apexRes.status}, location="${loc}"`);
+      }
     }
     const cartHtml = await fetchText(`${origin}/cart`, crawlerHeaders);
     if (!/content="noindex,nofollow"/i.test(cartHtml.body)) {
@@ -165,9 +193,6 @@ async function main() {
       ? '/product/zavreno-premium-black-oversized-t-shirt'
       : locCheck.productPaths[0];
     if (targetProductPath) {
-      const inspectionHeaders = {
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0)',
-      };
       for (const [label, hdrs] of [['Googlebot', crawlerHeaders], ['Google-InspectionTool', inspectionHeaders]]) {
         const prodRes = await fetchText(`${origin}${targetProductPath}`, hdrs);
         if (prodRes.status !== 200) {

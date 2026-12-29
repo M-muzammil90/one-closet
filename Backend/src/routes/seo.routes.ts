@@ -429,11 +429,24 @@ export async function renderSeoHtml(req: Request, res: Response) {
       );
     }
     const slug = cleanSlug(cleanPath.slice('/product/'.length));
-    const product = slug
-      ? await Product.findOne({ slug: decodeURIComponent(slug), status: 'active' })
-          .populate('category', 'name slug')
-          .lean()
-      : null;
+    let product: any = null;
+    try {
+      product = slug
+        ? await Product.findOne({ slug: decodeURIComponent(slug), status: 'active' })
+            .populate('category', 'name slug')
+            .lean()
+        : null;
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send(
+        buildHtmlDocument({
+          title: `Temporarily Unavailable | ${BRAND_NAME}`,
+          description: BRAND_DESCRIPTION,
+          noindex: true,
+          bodyHtml: `<h1>Temporarily unavailable</h1><p>Please try again shortly.</p>`,
+        })
+      );
+    }
 
     if (!product) {
       res.setHeader('Cache-Control', 'no-store');
@@ -523,9 +536,29 @@ export async function renderSeoHtml(req: Request, res: Response) {
       );
     }
     const slug = cleanSlug(cleanPath.slice('/category/'.length));
-    const category = slug
-      ? await Category.findOne({ slug: decodeURIComponent(slug), active: true, archived: { $ne: true } as any }).lean()
-      : null;
+    let category: any = null;
+    let products: any[] = [];
+    try {
+      category = slug
+        ? await Category.findOne({ slug: decodeURIComponent(slug), active: true, archived: { $ne: true } as any }).lean()
+        : null;
+      if (category) {
+        products = await Product.find({ category: (category as any)._id, status: 'active' })
+          .select('title slug')
+          .limit(12)
+          .lean();
+      }
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send(
+        buildHtmlDocument({
+          title: `Temporarily Unavailable | ${BRAND_NAME}`,
+          description: BRAND_DESCRIPTION,
+          noindex: true,
+          bodyHtml: `<h1>Temporarily unavailable</h1><p>Please try again shortly.</p>`,
+        })
+      );
+    }
 
     if (!category) {
       res.setHeader('Cache-Control', 'no-store');
@@ -539,10 +572,6 @@ export async function renderSeoHtml(req: Request, res: Response) {
       );
     }
 
-    const products = await Product.find({ category: (category as any)._id, status: 'active' })
-      .select('title slug')
-      .limit(12)
-      .lean();
     const canonical = `${base}/category/${(category as any).slug}`;
     const title = `${(category as any).name} | ${BRAND_NAME}`;
     const description = String((category as any).description || `Explore ${(category as any).name} at ${BRAND_NAME}.`).slice(0, 160);
@@ -590,10 +619,34 @@ export async function renderSeoHtml(req: Request, res: Response) {
   }
 
   if (cleanPath.startsWith('/collections/')) {
+    if (!dbAvailable) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send(
+        buildHtmlDocument({
+          title: `Temporarily Unavailable | ${BRAND_NAME}`,
+          description: BRAND_DESCRIPTION,
+          noindex: true,
+          bodyHtml: `<h1>Temporarily unavailable</h1><p>Please try again shortly.</p>`,
+        })
+      );
+    }
     const slug = cleanSlug(cleanPath.slice('/collections/'.length));
-    const collection = slug
-      ? await Collection.findOne({ slug: decodeURIComponent(slug), visible: true, active: { $ne: false } as any }).lean()
-      : null;
+    let collection: any = null;
+    try {
+      collection = slug
+        ? await Collection.findOne({ slug: decodeURIComponent(slug), visible: true, active: { $ne: false } as any }).lean()
+        : null;
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(503).send(
+        buildHtmlDocument({
+          title: `Temporarily Unavailable | ${BRAND_NAME}`,
+          description: BRAND_DESCRIPTION,
+          noindex: true,
+          bodyHtml: `<h1>Temporarily unavailable</h1><p>Please try again shortly.</p>`,
+        })
+      );
+    }
 
     if (!collection) {
       res.setHeader('Cache-Control', 'no-store');
@@ -690,13 +743,70 @@ export async function renderSeoHtml(req: Request, res: Response) {
   }
 
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+
+  let bodyLinksHtml =
+    `<nav>` +
+    `<a href="${base}/shop">Shop</a> | ` +
+    `<a href="${base}/men">Men</a> | ` +
+    `<a href="${base}/women">Women</a> | ` +
+    `<a href="${base}/collections">Collections</a> | ` +
+    `<a href="${base}/fabrics">Fabrics</a> | ` +
+    `<a href="${base}/about">About</a> | ` +
+    `<a href="${base}/size-guide">Size Guide</a> | ` +
+    `<a href="${base}/faq">FAQ</a> | ` +
+    `<a href="${base}/contact">Contact</a>` +
+    `</nav>`;
+
+  if (dbAvailable && ['/', '/shop', '/men', '/women', '/collections'].includes(cleanPath)) {
+    const productFilter: Record<string, any> = { status: 'active', slug: { $exists: true, $ne: '' } };
+    if (cleanPath === '/men') productFilter.department = { $in: ['men', 'unisex'] };
+    if (cleanPath === '/women') productFilter.department = { $in: ['women', 'unisex'] };
+
+    try {
+      const [categories, collections, products] = await Promise.all([
+        Category.find({ active: true, archived: { $ne: true } as any })
+          .select('name slug')
+          .sort({ displayOrder: 1 })
+          .lean(),
+        Collection.find({ visible: true, active: { $ne: false } as any })
+          .select('title slug')
+          .sort({ displayOrder: 1 })
+          .lean(),
+        Product.find(productFilter)
+          .select('title slug')
+          .sort({ featured: -1, displayOrder: 1, updatedAt: -1 })
+          .limit(50)
+          .lean(),
+      ]);
+
+      const catLinks = (categories as any[])
+        .map((c) => cleanSlug(c.slug) && `<li><a href="${base}/category/${cleanSlug(c.slug)}">${escHtml(c.name)}</a></li>`)
+        .filter(Boolean)
+        .join('');
+      const colLinks = (collections as any[])
+        .map((c) => cleanSlug(c.slug) && `<li><a href="${base}/collections/${cleanSlug(c.slug)}">${escHtml(c.title)}</a></li>`)
+        .filter(Boolean)
+        .join('');
+      const prodLinks = (products as any[])
+        .map((p) => cleanSlug(p.slug) && `<li><a href="${base}/product/${cleanSlug(p.slug)}">${escHtml(p.title)}</a></li>`)
+        .filter(Boolean)
+        .join('');
+
+      if (catLinks) bodyLinksHtml += `<section><h2>Categories</h2><ul>${catLinks}</ul></section>`;
+      if (colLinks) bodyLinksHtml += `<section><h2>Collections</h2><ul>${colLinks}</ul></section>`;
+      if (prodLinks) bodyLinksHtml += `<section><h2>Products</h2><ul>${prodLinks}</ul></section>`;
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+  }
+
   return res.status(200).send(
     buildHtmlDocument({
       title: staticMeta.title,
       description: staticMeta.description,
       canonical,
       jsonLd,
-      bodyHtml: `<h1>${escHtml(staticMeta.title.replace(` | ${BRAND_NAME}`, ''))}</h1><p>${escHtml(staticMeta.description)}</p><nav><a href="${base}/shop">Shop</a> | <a href="${base}/men">Men</a> | <a href="${base}/women">Women</a> | <a href="${base}/collections">Collections</a></nav>`,
+      bodyHtml: `<h1>${escHtml(staticMeta.title.replace(` | ${BRAND_NAME}`, ''))}</h1><p>${escHtml(staticMeta.description)}</p>${bodyLinksHtml}`,
     })
   );
 }

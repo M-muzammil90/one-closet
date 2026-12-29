@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import { app } from '../src/app.js';
@@ -204,5 +204,123 @@ describe('SEO routes, sitemap, robots.txt, and crawler SSR', () => {
     expect(utmRes.text).toContain('<meta name="robots" content="index,follow,max-image-preview:large" />');
     expect(utmRes.text).toContain('<link rel="canonical" href="https://www.zavrenowears.com/product/zavreno-premium-black-oversized-t-shirt" />');
     expect(utmRes.text).not.toContain('utm_source');
+  });
+
+  it('GET /api/v1/seo/render?path=/, /shop, /men, /women, /collections include crawlable active links only', async () => {
+    const activeCat = await Category.create({ name: 'T-shirts', slug: 't-shirts', active: true, archived: false });
+    await Category.create({ name: 'Hidden Cat', slug: 'hidden-cat', active: true, archived: true });
+    await Collection.create({ title: 'Winter Edit', slug: 'winter-edit', visible: true });
+    await Collection.create({ title: 'Hidden Col', slug: 'hidden-col', visible: false });
+    await Product.create({
+      title: 'Men Oversized Tee',
+      slug: 'men-oversized-tee',
+      category: activeCat._id,
+      department: 'men',
+      price: 1999,
+      status: 'active',
+      variants: [{ size: 'M', color: 'Black', sku: 'MOT-M', stock: 5 }],
+    });
+    await Product.create({
+      title: 'Women Shirt',
+      slug: 'women-shirt',
+      category: activeCat._id,
+      department: 'women',
+      price: 2499,
+      status: 'active',
+      variants: [{ size: 'S', color: 'White', sku: 'WS-S', stock: 5 }],
+    });
+    await Product.create({
+      title: 'Unisex Hoodie',
+      slug: 'unisex-hoodie',
+      category: activeCat._id,
+      department: 'unisex',
+      price: 3499,
+      status: 'active',
+      variants: [{ size: 'L', color: 'Olive', sku: 'UH-L', stock: 5 }],
+    });
+    await Product.create({
+      title: 'Draft Tee',
+      slug: 'draft-tee-hidden',
+      category: activeCat._id,
+      department: 'men',
+      price: 1999,
+      status: 'draft',
+      variants: [{ size: 'M', color: 'Black', sku: 'DT-M', stock: 5 }],
+    });
+
+    const homeRes = await request(app).get('/api/v1/seo/render?path=/');
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.text).toContain('"@type":["Organization","OnlineStore"]');
+    expect(homeRes.text).toContain('"@type":"WebSite"');
+    expect(homeRes.text).toContain('<link rel="canonical" href="https://www.zavrenowears.com/" />');
+    expect(homeRes.text).toContain('href="https://www.zavrenowears.com/category/t-shirts"');
+    expect(homeRes.text).toContain('href="https://www.zavrenowears.com/collections/winter-edit"');
+    expect(homeRes.text).toContain('href="https://www.zavrenowears.com/product/men-oversized-tee"');
+    expect(homeRes.text).toContain('href="https://www.zavrenowears.com/product/women-shirt"');
+    expect(homeRes.text).not.toContain('hidden-cat');
+    expect(homeRes.text).not.toContain('hidden-col');
+    expect(homeRes.text).not.toContain('draft-tee-hidden');
+
+    const shopRes = await request(app).get('/api/v1/seo/render?path=/shop');
+    expect(shopRes.status).toBe(200);
+    expect(shopRes.text).toContain('href="https://www.zavrenowears.com/category/t-shirts"');
+    expect(shopRes.text).toContain('href="https://www.zavrenowears.com/product/men-oversized-tee"');
+
+    const menRes = await request(app).get('/api/v1/seo/render?path=/men');
+    expect(menRes.status).toBe(200);
+    expect(menRes.text).toContain('href="https://www.zavrenowears.com/product/men-oversized-tee"');
+    expect(menRes.text).toContain('href="https://www.zavrenowears.com/product/unisex-hoodie"');
+    expect(menRes.text).not.toContain('women-shirt');
+    expect(menRes.text).not.toContain('draft-tee-hidden');
+
+    const womenRes = await request(app).get('/api/v1/seo/render?path=/women');
+    expect(womenRes.status).toBe(200);
+    expect(womenRes.text).toContain('href="https://www.zavrenowears.com/product/women-shirt"');
+    expect(womenRes.text).toContain('href="https://www.zavrenowears.com/product/unisex-hoodie"');
+    expect(womenRes.text).not.toContain('men-oversized-tee');
+
+    const colRes = await request(app).get('/api/v1/seo/render?path=/collections');
+    expect(colRes.status).toBe(200);
+    expect(colRes.text).toContain('href="https://www.zavrenowears.com/collections/winter-edit"');
+    expect(colRes.text).toContain('href="https://www.zavrenowears.com/category/t-shirts"');
+    expect(colRes.text).not.toContain('hidden-col');
+  });
+
+  it('handles MongoDB query failures gracefully without 500 or public caching', async () => {
+    const prodSpy = vi.spyOn(Product, 'findOne').mockImplementationOnce((() => {
+      throw new Error('DB query timeout');
+    }) as any);
+    const prodRes = await request(app).get('/api/v1/seo/render?path=/product/olive-fleece-hoodie');
+    expect(prodRes.status).toBe(503);
+    expect(prodRes.headers['cache-control']).toBe('no-store');
+    expect(prodRes.text).toContain('noindex,nofollow');
+    prodSpy.mockRestore();
+
+    const catSpy = vi.spyOn(Category, 'findOne').mockImplementationOnce((() => {
+      throw new Error('DB query timeout');
+    }) as any);
+    const catRes = await request(app).get('/api/v1/seo/render?path=/category/t-shirts');
+    expect(catRes.status).toBe(503);
+    expect(catRes.headers['cache-control']).toBe('no-store');
+    expect(catRes.text).toContain('noindex,nofollow');
+    catSpy.mockRestore();
+
+    const colSpy = vi.spyOn(Collection, 'findOne').mockImplementationOnce((() => {
+      throw new Error('DB query timeout');
+    }) as any);
+    const colRes = await request(app).get('/api/v1/seo/render?path=/collections/winter-edit');
+    expect(colRes.status).toBe(503);
+    expect(colRes.headers['cache-control']).toBe('no-store');
+    expect(colRes.text).toContain('noindex,nofollow');
+    colSpy.mockRestore();
+
+    const listSpy = vi.spyOn(Product, 'find').mockImplementationOnce((() => {
+      throw new Error('DB query timeout');
+    }) as any);
+    const homeRes = await request(app).get('/api/v1/seo/render?path=/');
+    expect(homeRes.status).toBe(200);
+    expect(homeRes.headers['cache-control']).toBe('no-store');
+    expect(homeRes.text).toContain('href="https://www.zavrenowears.com/shop"');
+    listSpy.mockRestore();
   });
 });

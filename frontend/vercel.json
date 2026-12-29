@@ -5,6 +5,19 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "zavrenowears.com"
+        }
+      ],
+      "destination": "https://www.zavrenowears.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -21,6 +34,17 @@
     {
       "source": "/sitemap-:page.xml",
       "destination": "https://one-closet-x89w.vercel.app/sitemap-:page.xml"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Googlebot|googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google|APIs-Google|Mediapartners-Google|Google-Extended|Bingbot|bingbot|Slurp|DuckDuckBot|Applebot|OAI-SearchBot|ChatGPT-User|GPTBot|PerplexityBot|ClaudeBot|anthropic-ai|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Slackbot|Discordbot|Pinterestbot|crawler|spider).*"
+        }
+      ],
+      "destination": "https://one-closet-x89w.vercel.app/api/v1/seo/render?path=/"
     },
     {
       "source": "/((?!api/|assets/|src/|robots\\.txt|sitemap.*\\.xml|llms\\.txt|.*\\.[a-zA-Z0-9]+$).*)",
