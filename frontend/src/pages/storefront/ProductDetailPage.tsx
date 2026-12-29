@@ -25,7 +25,7 @@ import { ALL_SIZES, type Product, type Review, type SizeCode } from '../../types
 import { cn, formatPrice, formatShortDate } from '../../utils/format';
 import { publicBrandName } from '../../utils/brand';
 import { getProduct, getReviews } from '../../services/catalog.service';
-import { getErrorMessage } from '../../services/api';
+import { getErrorMessage, withRetry } from '../../services/api';
 import { Seo, seoSiteUrl } from '../../components/common/Seo';
 
 export function ProductDetailPage() {
@@ -50,22 +50,38 @@ export function ProductDetailPage() {
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
   const [productReviews, setProductReviews] = useState<Review[] | null>(null);
   const [loadingProduct, setLoadingProduct] = useState(!storeProduct);
+  const [productNotFound, setProductNotFound] = useState(false);
+  const [productLoadError, setProductLoadError] = useState(false);
   const product = storeProduct ?? fetchedProduct;
 
   useEffect(() => {
     if (!slug) return;
     let active = true;
+    setProductNotFound(false);
+    setProductLoadError(false);
     if (!storeProduct) setLoadingProduct(true);
-    getProduct(slug)
+    withRetry(() => getProduct(slug), { retries: 2 })
       .then((item) => {
-        if (!active || !item) return;
+        if (!active) return;
+        if (!item) {
+          setProductNotFound(true);
+          return;
+        }
         const mapped = mapProduct(item);
         setFetchedProduct(mapped);
         getReviews(mapped.id).then((items) => {
           if (active && Array.isArray(items)) setProductReviews(items.map(mapReview));
         }).catch(() => {});
       })
-      .catch(() => {})
+      .catch((err: any) => {
+        if (!active) return;
+        const status = err?.response?.status;
+        if (status === 404 || status === 400) {
+          setProductNotFound(true);
+        } else {
+          setProductLoadError(true);
+        }
+      })
       .finally(() => {
         if (active) setLoadingProduct(false);
       });
@@ -162,12 +178,42 @@ export function ProductDetailPage() {
   if (loadingProduct && !product) {
     return (
       <div className="mz-container py-12">
+        {slug && (
+          <Seo
+            title={slug.replace(/-/g, ' ')}
+            description="Explore contemporary Pakistani clothing at ZAVRENO."
+            canonicalPath={`/product/${slug}`}
+          />
+        )}
         <PageLoader variant="panel" delayMs={80} label="Loading Garment Details" />
       </div>
     );
   }
 
   if (!product) {
+    if (productLoadError && !productNotFound && slug) {
+      return (
+        <div className="mz-container py-20 text-center">
+          <Seo
+            title={slug.replace(/-/g, ' ')}
+            description="Explore contemporary Pakistani clothing at ZAVRENO."
+            canonicalPath={`/product/${slug}`}
+          />
+          <h1 className="font-display text-2xl font-medium text-[#171717]">Unable to load product</h1>
+          <p className="mt-2 text-sm text-[#1F1F1F]">
+            Please refresh the page to try loading this garment again.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 inline-flex h-10 items-center bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+
     return (
       <div className="mz-container py-20 text-center">
         <Seo title="Product Not Found" description="This garment is not currently available." noindex />

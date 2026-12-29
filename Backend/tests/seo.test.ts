@@ -178,4 +178,31 @@ describe('SEO routes, sitemap, robots.txt, and crawler SSR', () => {
       expect(res.text).not.toContain('<link rel="canonical"');
     }
   });
+
+  it('regression: /product/zavreno-premium-black-oversized-t-shirt is indexable, strips utm params from canonical, and includes Product JSON-LD', async () => {
+    const cat = await Category.create({ name: 'T-shirts', slug: 't-shirts', active: true });
+    await Product.create({
+      title: 'ZAVRENO Premium Black Oversized T-Shirt',
+      slug: 'zavreno-premium-black-oversized-t-shirt',
+      description: 'Heavyweight oversized black cotton tee.',
+      category: cat._id,
+      price: 1999,
+      status: 'active',
+      images: [{ url: 'https://res.cloudinary.com/demo/image/upload/black-tee.jpg', alt: 'Black Tee' }],
+      variants: [{ size: 'M', color: 'Black', sku: 'MZV-P7-BLA-M', stock: 10 }],
+    });
+
+    const cleanRes = await request(app).get('/api/v1/seo/render?path=/product/zavreno-premium-black-oversized-t-shirt');
+    expect(cleanRes.status).toBe(200);
+    expect(cleanRes.text).toContain('<meta name="robots" content="index,follow,max-image-preview:large" />');
+    expect(cleanRes.text).not.toContain('noindex');
+    expect(cleanRes.text).toContain('<link rel="canonical" href="https://www.zavrenowears.com/product/zavreno-premium-black-oversized-t-shirt" />');
+    expect(cleanRes.text).toContain('"@type":"Product"');
+
+    const utmRes = await request(app).get('/api/v1/seo/render?path=' + encodeURIComponent('/product/zavreno-premium-black-oversized-t-shirt?utm_source=ig&fbclid=123'));
+    expect(utmRes.status).toBe(200);
+    expect(utmRes.text).toContain('<meta name="robots" content="index,follow,max-image-preview:large" />');
+    expect(utmRes.text).toContain('<link rel="canonical" href="https://www.zavrenowears.com/product/zavreno-premium-black-oversized-t-shirt" />');
+    expect(utmRes.text).not.toContain('utm_source');
+  });
 });

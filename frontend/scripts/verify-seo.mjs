@@ -160,6 +160,31 @@ async function main() {
     if (!/content="noindex,nofollow"/i.test(cartHtml.body)) {
       errors.push('Crawler SSR check failed on /cart: missing noindex,nofollow');
     }
+
+    const targetProductPath = locCheck.productPaths.includes('/product/zavreno-premium-black-oversized-t-shirt')
+      ? '/product/zavreno-premium-black-oversized-t-shirt'
+      : locCheck.productPaths[0];
+    if (targetProductPath) {
+      const inspectionHeaders = {
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36 (compatible; Google-InspectionTool/1.0)',
+      };
+      for (const [label, hdrs] of [['Googlebot', crawlerHeaders], ['Google-InspectionTool', inspectionHeaders]]) {
+        const prodRes = await fetchText(`${origin}${targetProductPath}`, hdrs);
+        if (prodRes.status !== 200) {
+          errors.push(`${label} check failed on ${targetProductPath}: HTTP ${prodRes.status}`);
+        }
+        if (/noindex/i.test(prodRes.body)) {
+          errors.push(`${label} check failed on ${targetProductPath}: unexpected noindex directive`);
+        }
+        if (!prodRes.body.includes(`<link rel="canonical" href="${CANONICAL_ORIGIN}${targetProductPath}"`)) {
+          errors.push(`${label} check failed on ${targetProductPath}: missing or wrong canonical`);
+        }
+        if (!prodRes.body.includes('"@type":"Product"')) {
+          errors.push(`${label} check failed on ${targetProductPath}: missing Product JSON-LD`);
+        }
+      }
+    }
+
     const llms = await fetchText(`${origin}/llms.txt`);
     if (llms.status !== 200 || !llms.body.includes('https://www.zavrenowears.com')) {
       errors.push(`/llms.txt check failed (status ${llms.status})`);
