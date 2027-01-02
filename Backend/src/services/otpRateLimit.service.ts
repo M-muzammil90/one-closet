@@ -33,7 +33,7 @@ export async function enforceOtpRateLimits(input: {
     const accepted = await OtpRateLimit.findOneAndUpdate(
       { key, windowExpiresAt: { $gt: now }, count: { $lt: limit } },
       { $inc: { count: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (accepted) continue;
 
@@ -41,7 +41,7 @@ export async function enforceOtpRateLimits(input: {
       const reset = await OtpRateLimit.findOneAndUpdate(
         { key, windowExpiresAt: { $lte: now } },
         { $set: { count: 1, windowExpiresAt: new Date(now.getTime() + windowMs) } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (reset) continue;
       await OtpRateLimit.create({ key, count: 1, windowExpiresAt: new Date(now.getTime() + windowMs) });
@@ -50,7 +50,7 @@ export async function enforceOtpRateLimits(input: {
       const raced = await OtpRateLimit.findOneAndUpdate(
         { key, windowExpiresAt: { $gt: now }, count: { $lt: limit } },
         { $inc: { count: 1 } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (raced) continue;
       if (input.generic) return false;
@@ -95,7 +95,7 @@ export async function acquireOtpSendLock(purpose: 'register' | 'checkout' | 'pas
     const lock = await OtpRateLimit.findOneAndUpdate(
       { key, $or: [{ lockUntil: null }, { lockUntil: { $lte: now } }, { lockUntil: { $exists: false } }] },
       { $set: { key, count: 0, lockUntil, windowExpiresAt: lockUntil } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
     return lock ? { key, lockUntil } : null;
   } catch (error: any) {

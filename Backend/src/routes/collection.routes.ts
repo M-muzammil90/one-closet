@@ -62,7 +62,7 @@ r.patch('/:id', requireAuth, requireAdmin, validate(collectionUpdateSchema), asy
   if (payload.productIds !== undefined) payload.productIds = await normalizeProductIds(payload.productIds);
   let item;
   try {
-    item = await Collection.findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true });
+    item = await Collection.findByIdAndUpdate(id, { $set: payload }, { returnDocument: 'after', runValidators: true });
   } catch (error: any) {
     if (error?.code === 11000) throw new AppError(409, 'Collection slug already exists.');
     throw error;

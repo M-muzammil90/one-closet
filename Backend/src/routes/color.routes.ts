@@ -54,7 +54,7 @@ r.patch('/:id', requireAuth, requireAdmin, validate(colorUpdateSchema), async (r
   if (req.body.swatchImagePublicId !== undefined) payload.swatchImagePublicId = String(req.body.swatchImagePublicId || '').trim();
   if (req.body.active !== undefined) payload.active = Boolean(req.body.active);
   if (req.body.displayOrder !== undefined) payload.displayOrder = Math.floor(Number(req.body.displayOrder) || 0);
-  const item = await Color.findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true });
+  const item = await Color.findByIdAndUpdate(id, { $set: payload }, { returnDocument: 'after', runValidators: true });
   return ok(res, { item });
 });
 

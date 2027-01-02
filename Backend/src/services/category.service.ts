@@ -86,7 +86,7 @@ export async function updateCategory(id: string, payload: any) {
   const oldUrl = existing.image;
   let item;
   try {
-    item = await Category.findByIdAndUpdate(_id, { $set: update }, { new: true, runValidators: true });
+    item = await Category.findByIdAndUpdate(_id, { $set: update }, { returnDocument: 'after', runValidators: true });
   } catch (error: any) {
     if (error?.code === 11000) throw new AppError(409, 'Category slug already exists.');
     throw error;

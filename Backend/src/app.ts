@@ -63,6 +63,7 @@ app.use(cors({
   },
   credentials: true,
   allowedHeaders: ['Content-Type', 'Authorization', 'x-cart-token'],
+  exposedHeaders: ['Retry-After'],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 app.use(compression());
@@ -89,19 +90,36 @@ app.use((req, _res, next) => {
 app.use('/api/v1', (req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const path = req.originalUrl.split('?')[0];
-  if (path.startsWith('/api/v1/auth/') && path !== '/api/v1/auth/me') return next();
+  if (path.startsWith('/api/v1/auth/') && path !== '/api/v1/auth/me' && path !== '/api/v1/auth/activity') return next();
   if (path === '/api/v1/contact') return next();
   const hasBearer = /^Bearer\s+\S+/i.test(String(req.headers.authorization || ''));
   const hasCartToken = Boolean(req.headers['x-cart-token']);
-  const isCartOrCheckout = path === '/api/v1/cart' || path.startsWith('/api/v1/cart/') || path.startsWith('/api/v1/checkout/');
+  const isCartOrCheckout =
+    path === '/api/v1/cart' ||
+    path.startsWith('/api/v1/cart/') ||
+    path.startsWith('/api/v1/checkout/') ||
+    path === '/api/v1/coupons/validate';
   if (hasBearer || (hasCartToken && isCartOrCheckout)) return next();
   return fail(res, 403, 'CSRF protection: required request header is missing.', 'CSRF_REQUIRED');
 });
 
 app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false });
-app.use('/api', limiter);
+const readLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !['GET', 'HEAD', 'OPTIONS'].includes(req.method) || req.path === '/health' || req.path === '/v1/health',
+});
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method),
+});
+app.use('/api', readLimiter, limiter);
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { ok: false, error: { message: 'Too many requests, please try again later.' } } });
 // Separate buckets per OTP flow: previously one 10/10min IP bucket was shared

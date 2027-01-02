@@ -255,7 +255,7 @@ export async function sendCheckoutOtp(input: { intentId: string; checkoutToken: 
         $or: [{ otpSendLockUntil: null }, { otpSendLockUntil: { $lte: now } }, { otpSendLockUntil: { $exists: false } }],
       },
       { $set: { otpSendLockUntil: lockUntil } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimedIntent) throw new AppError(429, 'A verification request is already being processed. Please wait a moment.', 'OTP_SEND_IN_PROGRESS');
 
@@ -384,7 +384,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
       const lockedIntent: any = await CheckoutIntent.findOneAndUpdate(
         { _id: intent._id, status: { $in: ['otp_sent','pending_otp','verified','otp_verified'] }, order: null },
         { $set: { status: 'order_creating' } },
-        session ? ({ new: true, session } as any) : ({ new: true } as any)
+        session ? ({ returnDocument: 'after', session } as any) : ({ returnDocument: 'after' } as any)
       );
       if (!lockedIntent) {
         const qDone = CheckoutIntent.findById(intent._id); const done = await (session ? qDone.session(session as any) : qDone);
@@ -404,7 +404,7 @@ export async function verifyCheckoutOtpAndPlaceOrder(input: { intentId: string; 
           attempts: { $lt: challenge.maxAttempts },
         },
         { $set: { consumedAt: new Date() } },
-        (session ? { new: true, session } : { new: true }) as any
+        (session ? { returnDocument: 'after', session } : { returnDocument: 'after' }) as any
       );
       if (!claimedChallenge) throw new AppError(400, 'Verification code has expired or has already been used. Please request a new code.', 'OTP_ALREADY_USED');
       if ((lockedIntent as any).requiresPriceConfirmation) throw new AppError(409, 'Price changed. Please confirm the updated total before placing the order.', 'PRICE_CONFIRMATION_REQUIRED', { pricing: lockedIntent.pricingSnapshot, total: (lockedIntent as any).pricingSnapshot?.total });

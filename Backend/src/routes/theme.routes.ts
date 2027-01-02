@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { CmsSettings } from '../models/CmsSettings.js';
 import { ok, AppError } from '../utils/http.js';
@@ -61,7 +61,7 @@ r.put('/', requireAuth, requireAdmin, validate(themePutSchema), async (req, res)
   const doc = await CmsSettings.findOneAndUpdate(
     { key: 'main' },
     { $set: { key: 'main', theme } },
-    { new: true, upsert: true, runValidators: true }
+    { returnDocument: 'after', upsert: true, runValidators: true }
   );
   return ok(res, { theme: normalizeTheme((doc as any).theme), defaults: DEFAULT_THEME });
 });

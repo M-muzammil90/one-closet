@@ -77,7 +77,7 @@ r.patch('/:id/status', requireAuth, requireAdmin, validate(reviewStatusSchema), 
   const item = await Review.findByIdAndUpdate(
     asObjectId(p(req.params.id as any)),
     { moderationStatus: status },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .populate('user', 'name email')
     .populate('product', 'title slug images');

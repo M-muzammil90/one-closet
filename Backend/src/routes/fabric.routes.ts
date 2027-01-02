@@ -40,7 +40,7 @@ r.put('/branding', requireAuth, requireAdmin, validate(brandingSchema), async (r
   assertNoDataUrl(req.body.image, 'Branding image');
   const prevDoc = await CmsSettings.findOne({ key: 'main' });
   const prevBranding = (prevDoc?.settings as any)?.fabricsBranding || {};
-  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { 'settings.fabricsBranding': req.body } }, { new: true, upsert: true });
+  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { 'settings.fabricsBranding': req.body } }, { returnDocument: 'after', upsert: true });
   if (prevBranding.imagePublicId && req.body.imagePublicId !== undefined && req.body.imagePublicId !== prevBranding.imagePublicId) {
     await safeDeleteCloudinaryAssets([{ url: prevBranding.image, publicId: prevBranding.imagePublicId }]);
   }
@@ -74,7 +74,7 @@ r.patch('/:id', requireAuth, requireAdmin, validate(updateSchema), async (req, r
   }
   let item;
   try {
-    item = await Fabric.findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true });
+    item = await Fabric.findByIdAndUpdate(id, { $set: payload }, { returnDocument: 'after', runValidators: true });
   } catch (error: any) {
     if (error?.code === 11000) throw new AppError(409, 'Fabric slug already exists.');
     throw error;

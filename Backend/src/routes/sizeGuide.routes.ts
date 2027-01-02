@@ -10,7 +10,7 @@ const r = Router();
 r.get('/', async (_req, res) => { const items = await SizeGuide.find().sort({ createdAt: -1 }); return ok(res, { items }); });
 r.post('/', requireAuth, requireAdmin, validate(sizeGuideCreateSchema), async (req, res) => { const item = await SizeGuide.create(req.body); return ok(res, { item }, 201); });
 r.patch('/:id', requireAuth, requireAdmin, validate(sizeGuideUpdateSchema), async (req, res) => {
-  const item = await SizeGuide.findByIdAndUpdate(asObjectId(p(req.params.id as any)), { $set: req.body }, { new: true, runValidators: true });
+  const item = await SizeGuide.findByIdAndUpdate(asObjectId(p(req.params.id as any)), { $set: req.body }, { returnDocument: 'after', runValidators: true });
   if (!item) throw new AppError(404, 'Size guide not found.');
   return ok(res, { item });
 });

@@ -124,7 +124,7 @@ export async function adminUpdateOrderStatus(
         },
         $push: { statusHistory: { status: 'cancelled', note: noteText, at: new Date() } },
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!claimed) {
       const fresh = await Order.findById(order._id);
@@ -293,8 +293,14 @@ export async function adminUpdateCustomer(id: string, body: { accountStatus?: st
     patch.role = body.role;
   }
   if (!Object.keys(patch).length) throw new AppError(400, 'At least one user field is required');
-  const user = await User.findOneAndUpdate({ _id }, { $set: patch }, { new: true, runValidators: true }).select('-passwordHash');
+  const user = await User.findOneAndUpdate({ _id }, { $set: patch }, { returnDocument: 'after', runValidators: true }).select('-passwordHash');
   if (!user) throw new AppError(404, 'User not found');
+  if (patch.accountStatus && patch.accountStatus !== 'active') {
+    await RefreshSession.updateMany({ user: _id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  }
+  if (patch.role !== undefined) {
+    await RefreshSession.updateMany({ user: _id, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  }
   return user;
 }
 

@@ -126,7 +126,7 @@ export async function processEmailOutboxBatch(limit = 5) {
         ],
       },
       { $set: { status: 'processing', lockedUntil: new Date(now.getTime() + LOCK_MS) }, $inc: { attempts: 1 } },
-      { new: true, sort: { availableAt: 1, createdAt: 1 } }
+      { returnDocument: 'after', sort: { availableAt: 1, createdAt: 1 } }
     );
     if (!item) break;
     const outcome = await deliverClaimedItem(item);
@@ -176,7 +176,7 @@ export async function processEmailOutboxEvent(eventKey: string) {
   const item: any = await EmailOutbox.findOneAndUpdate(
     { eventKey, status: 'pending', availableAt: { $lte: now }, attempts: { $lt: MAX_ATTEMPTS } },
     { $set: { status: 'processing', lockedUntil: new Date(now.getTime() + LOCK_MS) }, $inc: { attempts: 1 } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!item) return false;
   return (await deliverClaimedItem(item)) === 'sent';

@@ -26,7 +26,7 @@ r.get('/', requireAuth, requireAdmin, async (_req, res) => {
   return ok(res, { items });
 });
 r.patch('/:id', requireAuth, requireAdmin, validate(idSchema), async (req, res) => {
-  const item = await ContactMessage.findByIdAndUpdate(asObjectId(p(req.params.id as any)), { status: req.body.status }, { new: true });
+  const item = await ContactMessage.findByIdAndUpdate(asObjectId(p(req.params.id as any)), { status: req.body.status }, { returnDocument: 'after' });
   return ok(res, { item });
 });
 export default r;

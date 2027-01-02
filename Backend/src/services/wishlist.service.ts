@@ -13,14 +13,14 @@ export async function getWishlist(userId: string) {
 export async function addToWishlist(userId: string, productId: string) {
   const product = await Product.findById(asObjectId(productId, 'product id'));
   if (!product || product.status !== 'active') throw new AppError(404, 'Product not found');
-  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $addToSet: { products: product._id } }, { upsert: true, new: true });
+  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $addToSet: { products: product._id } }, { upsert: true, returnDocument: 'after' });
   return wl;
 }
 export async function removeFromWishlist(userId: string, productId: string) {
-  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $pull: { products: asObjectId(productId, 'product id') } }, { new: true });
+  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $pull: { products: asObjectId(productId, 'product id') } }, { returnDocument: 'after' });
   return wl;
 }
 export async function clearWishlist(userId: string) {
-  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $set: { products: [] } }, { new: true, upsert: true });
+  const wl = await Wishlist.findOneAndUpdate({ user: userId }, { $set: { products: [] } }, { returnDocument: 'after', upsert: true });
   return wl;
 }

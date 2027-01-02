@@ -107,7 +107,7 @@ r.patch('/:id', requireAuth, requireAdmin, validate(couponUpdateSchema), async (
   }
   // prevent invalidating usageCount
   delete (payload as any).usageCount;
-  const item = await Coupon.findByIdAndUpdate(id, { $set: payload }, { new: true, runValidators: true });
+  const item = await Coupon.findByIdAndUpdate(id, { $set: payload }, { returnDocument: 'after', runValidators: true });
   return ok(res, { item });
 });
 

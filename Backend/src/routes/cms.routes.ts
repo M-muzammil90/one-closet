@@ -89,7 +89,7 @@ r.patch('/banners/:id', requireAuth, requireAdmin, validate(bannerUpdateSchema),
   const id = asObjectId(p(req.params.id as any));
   const existing = await Banner.findById(id) as any;
   if (!existing) throw new AppError(404, 'Banner not found.');
-  const item = await Banner.findByIdAndUpdate(id, { $set: req.body }, { new: true, runValidators: true });
+  const item = await Banner.findByIdAndUpdate(id, { $set: req.body }, { returnDocument: 'after', runValidators: true });
   if (!item) throw new AppError(404, 'Banner not found.');
   const oldAssets: Array<{ url?: string; publicId?: string }> = [];
   if (existing.desktopImagePublicId && req.body.desktopImagePublicId !== undefined && req.body.desktopImagePublicId !== existing.desktopImagePublicId) {
@@ -113,7 +113,7 @@ r.delete('/banners/:id', requireAuth, requireAdmin, validate(idParamSchema), asy
 
 r.put('/settings', requireAuth, requireAdmin, validate(settingsPutSchema), async (req, res) => {
   const prev: any = await CmsSettings.findOne({ key: 'main' });
-  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { ...req.body, key: 'main' } }, { new: true, upsert: true });
+  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { ...req.body, key: 'main' } }, { returnDocument: 'after', upsert: true });
   const prevBrand = prev?.branding || {};
   const nextBrand = req.body?.branding || {};
   const oldAssets: Array<{ url?: string; publicId?: string }> = [];
@@ -127,11 +127,11 @@ r.put('/settings', requireAuth, requireAdmin, validate(settingsPutSchema), async
   return ok(res, { item: doc });
 });
 r.put('/navigation', requireAuth, requireAdmin, validate(navFooterPutSchema), async (req, res) => {
-  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { navigation: req.body.items || [] } }, { new: true, upsert: true });
+  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { navigation: req.body.items || [] } }, { returnDocument: 'after', upsert: true });
   return ok(res, { items: doc.navigation });
 });
 r.put('/footer', requireAuth, requireAdmin, validate(navFooterPutSchema), async (req, res) => {
-  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { footer: req.body.items || [] } }, { new: true, upsert: true });
+  const doc = await CmsSettings.findOneAndUpdate({ key: 'main' }, { $set: { footer: req.body.items || [] } }, { returnDocument: 'after', upsert: true });
   return ok(res, { items: doc.footer });
 });
 
