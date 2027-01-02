@@ -45,13 +45,25 @@ let accessToken: string | null = null;
 export function setAccessToken(token: string | null) { accessToken = token; }
 export function getAccessToken() { return accessToken; }
 
+type SessionExpiredHandler = (info: { code?: string; message?: string }) => void;
+let sessionExpiredHandler: SessionExpiredHandler | null = null;
+export function registerSessionExpiredHandler(handler: SessionExpiredHandler | null) {
+  sessionExpiredHandler = handler;
+}
+
 api.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
-  const cartToken = localStorage.getItem('zevrano_cart_token') || localStorage.getItem('muzave_cart_token');
-  if (cartToken) {
+  if (typeof localStorage !== 'undefined') {
+    let cartToken =
+      localStorage.getItem('zevrano_cart_token') ||
+      localStorage.getItem('muzave_cart_token');
+    if (!cartToken) {
+      cartToken = `cart_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      localStorage.setItem('zevrano_cart_token', cartToken);
+    }
     config.headers = config.headers || {};
     (config.headers as any)['x-cart-token'] = cartToken;
   }
@@ -59,7 +71,7 @@ api.interceptors.request.use((config) => {
 });
 
 let refreshing: Promise<string | null> | null = null;
-async function refresh() {
+export async function refreshAccessToken(): Promise<string | null> {
   if (!refreshing) {
     refreshing = api.post('/auth/refresh', {}, { withCredentials: true })
       .then((res) => {
@@ -67,7 +79,15 @@ async function refresh() {
         setAccessToken(token);
         return token;
       })
-      .catch(() => { setAccessToken(null); return null; })
+      .catch((err) => {
+        setAccessToken(null);
+        const code = err?.response?.data?.error?.code;
+        const message = err?.response?.data?.error?.message;
+        if (code === 'ADMIN_SESSION_IDLE_EXPIRED') {
+          sessionExpiredHandler?.({ code, message });
+        }
+        return null;
+      })
       .finally(() => { refreshing = null; });
   }
   return refreshing;
@@ -86,15 +106,30 @@ api.interceptors.response.use(
   },
   async (error) => {
     const original = error.config;
+    const status = error?.response?.status;
+    const code = error?.response?.data?.error?.code;
+    const message = error?.response?.data?.error?.message;
+
+    if (status === 401 && code === 'ADMIN_SESSION_IDLE_EXPIRED') {
+      setAccessToken(null);
+      sessionExpiredHandler?.({ code, message });
+      return Promise.reject(error);
+    }
+
+    const url = String(original?.url || '');
+    const needsAuthRefresh =
+      status === 401 ||
+      (status === 403 && code === 'CSRF_REQUIRED' && !accessToken);
     if (
-      error?.response?.status === 401 &&
+      needsAuthRefresh &&
       original &&
       !original._retry &&
-      !String(original.url || '').includes('/auth/refresh') &&
-      !String(original.url || '').includes('/auth/login')
+      !url.includes('/auth/refresh') &&
+      !url.includes('/auth/login') &&
+      !url.includes('/auth/logout')
     ) {
       original._retry = true;
-      const token = await refresh();
+      const token = await refreshAccessToken();
       if (token) {
         original.headers = original.headers || {};
         original.headers.Authorization = `Bearer ${token}`;
@@ -127,11 +162,40 @@ export function isRetryableError(err: any): boolean {
   }
   const status = err?.response?.status;
   if (typeof status === 'number') {
-    // Only retry transient gateway/rate-limit/timeout status codes
+    // Never treat 304 Not Modified or 4xx (except 408/429) as retryable errors
+    if (status < 400) return false;
     return status === 408 || status === 429 || status === 502 || status === 503 || status === 504;
   }
   // Network down / connection refused / timeout -> retryable unless browser is offline
   return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+export function parseRetryAfterMs(err: any): number | null {
+  const raw = err?.response?.headers?.['retry-after'] ?? err?.response?.headers?.['Retry-After'];
+  if (raw === undefined || raw === null || raw === '') return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.round(seconds * 1000);
+  }
+  const dateMs = Date.parse(String(raw));
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return null;
+}
+
+export function computeRetryDelayMs(attempt: number, baseDelayMs: number, err: any): number | null {
+  const status = err?.response?.status;
+  const jitter = Math.floor(Math.random() * 250);
+  if (status === 429) {
+    const retryAfterMs = parseRetryAfterMs(err);
+    // Avoid hanging the UI on long rate-limit windows (> 15s)
+    if (retryAfterMs !== null && retryAfterMs > 15000) return null;
+    // Never immediately retry 429 responses: enforce at least 2000ms + jitter
+    const backoff = Math.max(2000, baseDelayMs * Math.pow(2, attempt + 1));
+    return Math.max(backoff, retryAfterMs ?? 0) + jitter;
+  }
+  return baseDelayMs * Math.pow(2, attempt) + jitter;
 }
 
 export async function withRetry<T>(
@@ -153,7 +217,10 @@ export async function withRetry<T>(
       if (attempt >= retries || !isRetryableError(err)) {
         throw err;
       }
-      const delay = baseDelayMs * Math.pow(2, attempt);
+      const delay = computeRetryDelayMs(attempt, baseDelayMs, err);
+      if (delay === null) {
+        throw err;
+      }
       await new Promise<void>((resolve, reject) => {
         const timer = window.setTimeout(() => {
           opts.signal?.removeEventListener('abort', onAbort);

@@ -49,6 +49,7 @@ const envSchema = z.object({
   // Legacy sender format is retained for one deployment cycle while hosting secrets migrate.
   EMAIL_FROM: z.string().optional().default(''),
   OTP_HASH_SECRET: z.string().optional().default('development-otp-pepper-change-before-production'),
+  ADMIN_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000, 'ADMIN_IDLE_TIMEOUT_MS must be at least 1000 ms').max(24 * 60 * 60 * 1000, 'ADMIN_IDLE_TIMEOUT_MS must not exceed 24 hours').default(30 * 60 * 1000),
   CRON_SECRET: z.string().optional().default(''),
   ORDER_NOTIFICATION_EMAIL: z.union([z.string().trim().email(), z.literal('')]).default(''),
   ADMIN_BOOTSTRAP_EMAIL: z.string().optional().default(''),

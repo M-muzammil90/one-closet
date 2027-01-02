@@ -2,9 +2,41 @@ import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/http.js';
 import { verifyAccessToken } from '../utils/tokens.js';
 import { User } from '../models/User.js';
+import { RefreshSession } from '../models/RefreshSession.js';
+import { ADMIN_IDLE_EXPIRED_MESSAGE, getAdminIdleTimeoutMs } from '../services/auth.service.js';
 
 export interface AuthedRequest extends Request {
-  user?: { id: string; role: 'admin' | 'customer'; email: string; name: string };
+  user?: { id: string; sid?: string; role: 'admin' | 'customer'; email: string; name: string };
+}
+
+async function resolveAuthenticatedUser(token: string) {
+  const payload = verifyAccessToken(token);
+  const user = await User.findById(payload.sub).select('name email role accountStatus emailVerified');
+  if (!user || user.accountStatus !== 'active') {
+    throw new AppError(401, 'Invalid or inactive account', 'UNAUTHENTICATED');
+  }
+  if (!payload.sid) {
+    throw new AppError(401, 'Invalid or expired session', 'UNAUTHENTICATED');
+  }
+  const now = new Date();
+  const session = await RefreshSession.findOne({ sessionId: payload.sid, user: user._id })
+    .select('revokedAt expiresAt lastActivityAt sessionId')
+    .lean();
+  if (!session || session.revokedAt || new Date(session.expiresAt).getTime() <= now.getTime()) {
+    throw new AppError(401, 'Invalid or expired session', 'UNAUTHENTICATED');
+  }
+  if (user.role === 'admin') {
+    const idleTimeoutMs = getAdminIdleTimeoutMs();
+    const lastActiveMs = session.lastActivityAt ? new Date(session.lastActivityAt).getTime() : 0;
+    if (!lastActiveMs || now.getTime() - lastActiveMs > idleTimeoutMs) {
+      await RefreshSession.updateOne(
+        { _id: session._id, revokedAt: null },
+        { $set: { revokedAt: now } }
+      );
+      throw new AppError(401, ADMIN_IDLE_EXPIRED_MESSAGE, 'ADMIN_SESSION_IDLE_EXPIRED');
+    }
+  }
+  return { id: String(user._id), sid: payload.sid, role: user.role as 'admin' | 'customer', email: user.email, name: user.name };
 }
 
 export async function requireAuth(req: AuthedRequest, _res: Response, next: NextFunction) {
@@ -12,10 +44,7 @@ export async function requireAuth(req: AuthedRequest, _res: Response, next: Next
     const header = req.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7) : (req.cookies?.mz_access as string | undefined);
     if (!token) throw new AppError(401, 'Authentication required', 'UNAUTHENTICATED');
-    const payload = verifyAccessToken(token);
-    const user = await User.findById(payload.sub).select('name email role accountStatus emailVerified');
-    if (!user || user.accountStatus !== 'active') throw new AppError(401, 'Invalid or inactive account', 'UNAUTHENTICATED');
-    req.user = { id: String(user._id), role: user.role as any, email: user.email, name: user.name };
+    req.user = await resolveAuthenticatedUser(token);
     next();
   } catch (err: any) {
     if (err?.name === 'TokenExpiredError' || err?.name === 'JsonWebTokenError') {
@@ -30,13 +59,9 @@ export async function optionalAuth(req: AuthedRequest, _res: Response, next: Nex
     const header = req.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7) : (req.cookies?.mz_access as string | undefined);
     if (!token) return next();
-    const payload = verifyAccessToken(token);
-    const user = await User.findById(payload.sub).select('name email role accountStatus emailVerified');
-    if (user && user.accountStatus === 'active') {
-      req.user = { id: String(user._id), role: user.role as any, email: user.email, name: user.name };
-    }
+    req.user = await resolveAuthenticatedUser(token);
   } catch {
-    // Invalid or expired optional token should fall back to guest access
+    // Invalid, expired, or idle-expired optional token falls back to guest access
   }
   return next();
 }

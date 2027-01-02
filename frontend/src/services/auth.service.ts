@@ -29,6 +29,10 @@ export async function login(payload: { email: string; password: string }) {
   return res.data.data as { user: AuthUser; accessToken: string };
 }
 export async function logout() { await api.post('/auth/logout'); }
+export async function recordActivity() {
+  const res = await api.post('/auth/activity');
+  return res.data.data as { recorded: boolean; idleTimeoutMs: number | null; lastActivityAt?: string };
+}
 export async function me() {
   const res = await api.get('/auth/me');
   return res.data.data.user as AuthUser;

@@ -107,11 +107,16 @@ export function LoginPage() {
   const location = useLocation();
   const login = useShopStore((s) => s.login);
   const pushToast = useShopStore((s) => s.pushToast);
+  const storeExpiredMsg = useShopStore((s) => s.sessionExpiredMessage);
+  const clearSessionExpiredMessage = useShopStore((s) => s.clearSessionExpiredMessage);
+  const expiredNotice =
+    (location.state as any)?.sessionExpiredMessage || storeExpiredMsg || '';
   const [serverError, setServerError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema) });
   const onSubmit = async (values: z.infer<typeof loginSchema>) => {
     setServerError('');
+    clearSessionExpiredMessage();
     const res = await login(values.email, values.password);
     if (!res.ok) { setServerError(res.error ?? 'Could not sign in.'); return; }
     pushToast('Signed in successfully.');
@@ -121,6 +126,11 @@ export function LoginPage() {
   return (
     <><Seo title="Sign In" description="Sign in to your ZAVRENO account." canonicalPath="/login" noindex /><AuthShell mode="login" title="Welcome back" subtitle="Sign in to manage your orders, profile, and wishlist." image={STUDIO_ASSETS.menEditorial} imageAlt="ZAVRENO Menswear editorial portrait">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {expiredNotice && !serverError && (
+          <div role="alert" className="rounded-lg border border-[#E6D5B8] bg-[#FDF9F2] px-3.5 py-2.5 text-xs font-medium text-[#7A5418]">
+            {expiredNotice}
+          </div>
+        )}
         {serverError && <div className="rounded-lg border border-[#E6C7C7] bg-[#FDF5F5] px-3.5 py-2.5 text-xs text-[#8B2E2E]">{serverError}</div>}
         <div>
           <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-[#171717]">Email Address</label>

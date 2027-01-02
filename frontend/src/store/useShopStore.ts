@@ -2,8 +2,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CartItem, ToastMessage } from '../types';
 import { uid } from '../utils/format';
-import { api, setAccessToken, getErrorMessage } from '../services/api';
+import { api, setAccessToken, registerSessionExpiredHandler, getErrorMessage, refreshAccessToken } from '../services/api';
 import * as authApi from '../services/auth.service';
+import {
+  ADMIN_IDLE_EXPIRED_MESSAGE,
+  broadcastAuthEvent,
+  subscribeAuthEvents,
+} from '../utils/authSync';
 import { addCartItem, clearCart as clearCartApi, getCart, removeCartItem, updateCartItem, getWishlist, addWishlist, removeWishlist, clearWishlist as clearWishlistApi } from '../services/cart.service';
 import { getMyOrders } from '../services/order.service';
 
@@ -23,6 +28,7 @@ interface ShopState {
   wishlist: string[];
   user: AuthUser | null;
   demoUser: AuthUser | null; // legacy alias used by some pages
+  sessionExpiredMessage: string | null;
   orders: any[];
   customers: any[];
   authReady: boolean;
@@ -40,6 +46,8 @@ interface ShopState {
   forgotPassword: (email: string) => Promise<{ ok: boolean; error?: string; message?: string }>;
   resetPassword: (payload: { email: string; token: string; password: string }) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
+  expireAdminSession: (message?: string, options?: { skipRemote?: boolean; skipBroadcast?: boolean }) => Promise<void>;
+  clearSessionExpiredMessage: () => void;
   demoLogout: () => Promise<void>;
   refreshMe: () => Promise<void>;
   updateDemoProfile: (patch: Partial<AuthUser>) => Promise<boolean>;
@@ -85,6 +93,8 @@ function ensureCartToken() {
   return t;
 }
 
+let shopBootstrapPromise: Promise<void> | null = null;
+
 function mapServerCart(cart: any): CartItem[] {
   const items = Array.isArray(cart?.items) ? cart.items : [];
   return items.map((it: any) => {
@@ -118,6 +128,7 @@ export const useShopStore = create<ShopState>()(
       wishlist: [],
       user: null,
       demoUser: null,
+      sessionExpiredMessage: null,
       orders: [],
       customers: [],
       authReady: false,
@@ -128,30 +139,36 @@ export const useShopStore = create<ShopState>()(
       toasts: [],
 
       bootstrap: async () => {
-        ensureCartToken();
-        try {
-          const res = await api.post('/auth/refresh');
-          const token = res.data?.data?.accessToken;
-          const user = res.data?.data?.user;
-          if (token) setAccessToken(token);
-          if (user) set({ user, demoUser: user });
-        } catch {
-          // not logged in
-        } finally {
-          set({ authReady: true });
-        }
-        await get().loadCart().catch(() => {});
-        if (get().user) {
-          await get().loadWishlist().catch(() => {});
-          await get().loadMyOrders().catch(() => {});
-        }
+        if (shopBootstrapPromise) return shopBootstrapPromise;
+        shopBootstrapPromise = (async () => {
+          ensureCartToken();
+          try {
+            const token = await refreshAccessToken();
+            if (token) {
+              const user = await authApi.me().catch(() => null);
+              if (user) set({ user: user as any, demoUser: user as any });
+            }
+          } catch {
+            // not logged in
+          } finally {
+            set({ authReady: true });
+          }
+          await get().loadCart().catch(() => {});
+          if (get().user) {
+            await get().loadWishlist().catch(() => {});
+            await get().loadMyOrders().catch(() => {});
+          }
+        })().finally(() => {
+          shopBootstrapPromise = null;
+        });
+        return shopBootstrapPromise;
       },
 
       login: async (email, password) => {
         try {
           const data = await authApi.login({ email, password });
           setAccessToken(data.accessToken);
-          set({ user: data.user as any, demoUser: data.user as any });
+          set({ user: data.user as any, demoUser: data.user as any, sessionExpiredMessage: null });
           await get().loadCart().catch(() => {});
           await get().loadWishlist().catch(() => {});
           await get().loadMyOrders().catch(() => {});
@@ -188,11 +205,33 @@ export const useShopStore = create<ShopState>()(
       },
 
       logout: async () => {
+        const currentRole = get().user?.role;
         try { await authApi.logout(); } catch {}
         setAccessToken(null);
-        set({ user: null, demoUser: null, wishlist: [], cart: [], orders: [] });
+        set({ user: null, demoUser: null, sessionExpiredMessage: null, wishlist: [], cart: [], orders: [] });
+        broadcastAuthEvent('LOGOUT', currentRole);
         await get().loadCart().catch(() => {});
       },
+      expireAdminSession: async (message = ADMIN_IDLE_EXPIRED_MESSAGE, options = {}) => {
+        const currentUser = get().user;
+        if (!currentUser || currentUser.role !== 'admin') return;
+        if (!options.skipRemote) {
+          try { await authApi.logout(); } catch {}
+        }
+        setAccessToken(null);
+        set({
+          user: null,
+          demoUser: null,
+          sessionExpiredMessage: message,
+          wishlist: [],
+          cart: [],
+          orders: [],
+        });
+        if (!options.skipBroadcast) {
+          broadcastAuthEvent('ADMIN_IDLE_EXPIRED', 'admin');
+        }
+      },
+      clearSessionExpiredMessage: () => set({ sessionExpiredMessage: null }),
       demoLogout: async () => { await get().logout(); },
 
       refreshMe: async () => {
@@ -290,3 +329,39 @@ export const useShopStore = create<ShopState>()(
     { name: SHOP_PERSIST_KEY, partialize: (state) => ({ announcementDismissed: state.announcementDismissed, cartDrawerOpen: false, searchOpen: false }) }
   )
 );
+
+if (typeof window !== 'undefined') {
+  registerSessionExpiredHandler(({ code, message }) => {
+    if (code === 'ADMIN_SESSION_IDLE_EXPIRED') {
+      const state = useShopStore.getState();
+      if (state.user?.role === 'admin') {
+        void state.expireAdminSession(message || ADMIN_IDLE_EXPIRED_MESSAGE, { skipRemote: true });
+      }
+    }
+  });
+
+  subscribeAuthEvents((msg) => {
+    const state = useShopStore.getState();
+    if (msg.type === 'LOGOUT') {
+      if (msg.role && state.user?.role && msg.role !== state.user.role) return;
+      if (state.user) {
+        setAccessToken(null);
+        useShopStore.setState({
+          user: null,
+          demoUser: null,
+          sessionExpiredMessage: null,
+          wishlist: [],
+          cart: [],
+          orders: [],
+        });
+      }
+    } else if (msg.type === 'ADMIN_IDLE_EXPIRED') {
+      if (state.user?.role === 'admin') {
+        void state.expireAdminSession(ADMIN_IDLE_EXPIRED_MESSAGE, {
+          skipRemote: true,
+          skipBroadcast: true,
+        });
+      }
+    }
+  });
+}

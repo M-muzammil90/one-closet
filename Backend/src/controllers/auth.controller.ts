@@ -70,9 +70,17 @@ export async function refresh(req: AuthedRequest, res: Response) {
 }
 export async function logout(req: AuthedRequest, res: Response) {
   const token = req.cookies?.mz_refresh || req.body?.refreshToken;
-  await auth.logout(token);
+  if (req.user) {
+    await auth.logout(token, req.user.sid, req.user.id);
+  } else {
+    await auth.logout(token);
+  }
   clearAuthCookies(req, res);
   return ok(res, { message: 'Logged out' });
+}
+export async function activity(req: AuthedRequest, res: Response) {
+  const result = await auth.recordAdminActivity(req.user!.id, req.user?.sid);
+  return ok(res, result);
 }
 export async function me(req: AuthedRequest, res: Response) {
   const user = await auth.getMe(req.user!.id);

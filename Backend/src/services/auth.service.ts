@@ -11,9 +11,23 @@ import { mergeGuestCart } from './cart.service.js';
 import { storePageUrl } from '../templates/email.js';
 import { acquireOtpSendLock, enforceOtpRateLimits, releaseOtpSendLock } from './otpRateLimit.service.js';
 
+import { env } from '../config/env.js';
+
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESET_TTL_MS = 30 * 60 * 1000;
 const RESEND_MS = 60 * 1000;
+const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const CONCURRENT_REFRESH_GRACE_MS = 5000;
+const MAX_ADMIN_SESSIONS = 5;
+export const ADMIN_IDLE_EXPIRED_MESSAGE = 'Your admin session expired due to inactivity. Please sign in again.';
+
+export function getAdminIdleTimeoutMs(): number {
+  if (env.NODE_ENV === 'test' && process.env.ADMIN_IDLE_TIMEOUT_MS) {
+    const parsed = Number(process.env.ADMIN_IDLE_TIMEOUT_MS);
+    if (Number.isFinite(parsed) && parsed >= 50) return parsed;
+  }
+  return env.ADMIN_IDLE_TIMEOUT_MS;
+}
 
 function safeUser(user: any) {
   const obj = user.toObject ? user.toObject() : user;
@@ -23,16 +37,36 @@ function safeUser(user: any) {
 
 async function createSession(user: any, meta?: { userAgent?: string; ip?: string }) {
   const sid = generateToken(16);
-  const accessToken = signAccessToken({ sub: String(user._id), role: user.role });
-  const refreshToken = signRefreshToken({ sub: String(user._id), role: user.role, sid });
+  const now = new Date();
+  const accessToken = signAccessToken({ sub: String(user._id), sid, role: user.role });
+  const refreshToken = signRefreshToken({ sub: String(user._id), sid, role: user.role });
   await RefreshSession.create({
     user: user._id,
+    sessionId: sid,
     hashedRefreshToken: hashSha256(refreshToken),
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    lastActivityAt: now,
+    expiresAt: new Date(now.getTime() + REFRESH_TTL_MS),
     userAgent: meta?.userAgent || '',
     ip: meta?.ip || '',
   });
-  return { accessToken, refreshToken };
+  if (user.role === 'admin') {
+    const overflow = await RefreshSession.find({
+      user: user._id,
+      revokedAt: null,
+      expiresAt: { $gt: now },
+    })
+      .sort({ createdAt: -1 })
+      .skip(MAX_ADMIN_SESSIONS)
+      .select('_id')
+      .lean();
+    if (overflow.length > 0) {
+      await RefreshSession.updateMany(
+        { _id: { $in: overflow.map((s) => s._id) }, revokedAt: null },
+        { $set: { revokedAt: now } }
+      );
+    }
+  }
+  return { accessToken, refreshToken, sid };
 }
 
 export async function register(input: { name: string; email: string; phone?: string; password: string; ip?: string }) {
@@ -167,25 +201,146 @@ export async function login(input: { email: string; password: string; userAgent?
 export async function refreshSession(refreshToken: string) {
   let payload: any;
   try { payload = verifyRefreshToken(refreshToken); } catch { throw new AppError(401, 'Invalid refresh session.', 'INVALID_REFRESH'); }
+  if (!payload?.sub || !payload?.sid) {
+    throw new AppError(401, 'Invalid refresh session.', 'INVALID_REFRESH');
+  }
+
+  const now = new Date();
   const tokenHash = hashSha256(refreshToken);
-  const session = await RefreshSession.findOneAndUpdate(
-    { hashedRefreshToken: tokenHash, revokedAt: null, expiresAt: { $gt: new Date() } },
-    { $set: { revokedAt: new Date() } },
+  const user = await User.findById(payload.sub);
+  if (!user || (user as any).accountStatus !== 'active') {
+    throw new AppError(401, 'Account not available.', 'INVALID_REFRESH');
+  }
+
+  const session = await RefreshSession.findOne({ sessionId: payload.sid, user: user._id });
+  if (!session || session.revokedAt || new Date(session.expiresAt).getTime() <= now.getTime()) {
+    throw new AppError(401, 'Refresh session expired or revoked.', 'INVALID_REFRESH');
+  }
+  if (payload.role && payload.role !== user.role) {
+    await RefreshSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: now } });
+    throw new AppError(401, 'Refresh session expired or revoked.', 'INVALID_REFRESH');
+  }
+
+  if (user.role === 'admin') {
+    const idleTimeoutMs = getAdminIdleTimeoutMs();
+    const lastActiveMs = session.lastActivityAt ? new Date(session.lastActivityAt).getTime() : 0;
+    if (!lastActiveMs || now.getTime() - lastActiveMs > idleTimeoutMs) {
+      await RefreshSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: now } });
+      throw new AppError(401, ADMIN_IDLE_EXPIRED_MESSAGE, 'ADMIN_SESSION_IDLE_EXPIRED');
+    }
+  }
+
+  const newAccessToken = signAccessToken({ sub: String(user._id), sid: payload.sid, role: user.role as any });
+  const newRefreshToken = signRefreshToken({ sub: String(user._id), sid: payload.sid, role: user.role as any });
+  const newRefreshHash = hashSha256(newRefreshToken);
+  const newExpiresAt = new Date(now.getTime() + REFRESH_TTL_MS);
+
+  const rotated = await RefreshSession.findOneAndUpdate(
+    { _id: session._id, hashedRefreshToken: tokenHash, revokedAt: null, expiresAt: { $gt: now } },
+    {
+      $set: {
+        hashedRefreshToken: newRefreshHash,
+        previousHashedRefreshToken: tokenHash,
+        rotatedAt: now,
+        expiresAt: newExpiresAt,
+      },
+    },
     { returnDocument: 'after' }
   );
-  if (!session) throw new AppError(401, 'Refresh session expired or revoked.', 'INVALID_REFRESH');
-  const user = await User.findById((payload as any).sub);
-  if (!user || (user as any).accountStatus !== 'active') throw new AppError(401, 'Account not available.', 'INVALID_REFRESH');
-  const tokens = await createSession(user);
-  return { user: safeUser(user), ...tokens };
+
+  if (rotated) {
+    return { user: safeUser(user), accessToken: newAccessToken, refreshToken: newRefreshToken };
+  }
+
+  // Handle concurrent refresh race within a short grace window vs. token replay attack.
+  const latest = await RefreshSession.findById(session._id);
+  const withinGrace =
+    latest &&
+    !latest.revokedAt &&
+    new Date(latest.expiresAt).getTime() > now.getTime() &&
+    latest.previousHashedRefreshToken === tokenHash &&
+    latest.rotatedAt &&
+    now.getTime() - new Date(latest.rotatedAt).getTime() <= CONCURRENT_REFRESH_GRACE_MS;
+
+  if (withinGrace && latest) {
+    const raced = await RefreshSession.findOneAndUpdate(
+      { _id: latest._id, hashedRefreshToken: latest.hashedRefreshToken, revokedAt: null, expiresAt: { $gt: now } },
+      { $set: { hashedRefreshToken: newRefreshHash, rotatedAt: now, expiresAt: newExpiresAt } },
+      { returnDocument: 'after' }
+    );
+    if (raced) {
+      return { user: safeUser(user), accessToken: newAccessToken, refreshToken: newRefreshToken };
+    }
+  }
+
+  // Refresh token reuse detected outside grace window: revoke the entire session.
+  await RefreshSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: now } });
+  throw new AppError(401, 'Refresh session expired or revoked.', 'INVALID_REFRESH');
 }
 
-export async function logout(refreshToken?: string) {
-  if (!refreshToken) return { ok: true };
-  try {
-    const tokenHash = hashSha256(refreshToken);
-    await RefreshSession.updateOne({ hashedRefreshToken: tokenHash, revokedAt: null }, { $set: { revokedAt: new Date() } });
-  } catch {}
+export async function recordAdminActivity(userId: string, sid?: string) {
+  const user = await User.findById(new mongoose.Types.ObjectId(userId)).select('role accountStatus').lean();
+  if (!user || user.accountStatus !== 'active') {
+    throw new AppError(401, 'Invalid or inactive account', 'UNAUTHENTICATED');
+  }
+  const idleTimeoutMs = getAdminIdleTimeoutMs();
+  if (user.role !== 'admin') {
+    return { recorded: false, idleTimeoutMs: null };
+  }
+  if (!sid) {
+    throw new AppError(401, 'Invalid or expired session', 'UNAUTHENTICATED');
+  }
+  const now = new Date();
+  const minValidActivityAt = new Date(now.getTime() - idleTimeoutMs);
+  const throttleMs = Math.min(30_000, Math.floor(idleTimeoutMs / 4));
+  const session = await RefreshSession.findOne({ sessionId: sid, user: user._id });
+  if (!session || session.revokedAt || new Date(session.expiresAt).getTime() <= now.getTime()) {
+    throw new AppError(401, 'Invalid or expired session', 'UNAUTHENTICATED');
+  }
+  const lastActiveMs = session.lastActivityAt ? new Date(session.lastActivityAt).getTime() : 0;
+  if (!lastActiveMs || now.getTime() - lastActiveMs > idleTimeoutMs) {
+    await RefreshSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: now } });
+    throw new AppError(401, ADMIN_IDLE_EXPIRED_MESSAGE, 'ADMIN_SESSION_IDLE_EXPIRED');
+  }
+
+  if (now.getTime() - lastActiveMs >= throttleMs) {
+    const updated = await RefreshSession.findOneAndUpdate(
+      {
+        _id: session._id,
+        revokedAt: null,
+        expiresAt: { $gt: now },
+        lastActivityAt: { $gte: minValidActivityAt },
+      },
+      { $set: { lastActivityAt: now } },
+      { returnDocument: 'after' }
+    );
+    if (!updated) {
+      throw new AppError(401, ADMIN_IDLE_EXPIRED_MESSAGE, 'ADMIN_SESSION_IDLE_EXPIRED');
+    }
+    return { recorded: true, idleTimeoutMs, lastActivityAt: now.toISOString() };
+  }
+  return { recorded: true, idleTimeoutMs, lastActivityAt: new Date(lastActiveMs).toISOString() };
+}
+
+export async function logout(refreshToken?: string, sid?: string, userId?: string) {
+  const now = new Date();
+  if (refreshToken) {
+    try {
+      const tokenHash = hashSha256(refreshToken);
+      await RefreshSession.updateOne({ hashedRefreshToken: tokenHash, revokedAt: null }, { $set: { revokedAt: now } });
+      try {
+        const decoded = verifyRefreshToken(refreshToken);
+        if (decoded?.sid) {
+          await RefreshSession.updateOne({ sessionId: decoded.sid, revokedAt: null }, { $set: { revokedAt: now } });
+        }
+      } catch {
+        // Ignore expired/malformed token decode on logout
+      }
+    } catch {}
+  }
+  if (sid && userId) {
+    await RefreshSession.updateOne({ sessionId: sid, user: new mongoose.Types.ObjectId(userId), revokedAt: null }, { $set: { revokedAt: now } }).catch(() => undefined);
+  }
   return { ok: true };
 }
 

@@ -11,6 +11,7 @@ r.post('/resend-email-otp', validate(resendOtpSchema), c.resendEmailOtp);
 r.post('/login', validate(loginSchema), c.login);
 r.post('/logout', c.logout);
 r.post('/refresh', c.refresh);
+r.post('/activity', requireAuth, c.activity);
 r.get('/me', requireAuth, c.me);
 r.patch('/me', requireAuth, validate(updateMeSchema), c.updateMe);
 r.post('/forgot-password', validate(forgotPasswordSchema), c.forgotPassword);

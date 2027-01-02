@@ -25,6 +25,13 @@ import {
 import { useCmsStore } from '../../store/useCmsStore';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useShopStore } from '../../store/useShopStore';
+import { recordActivity } from '../../services/auth.service';
+import {
+  ADMIN_IDLE_EXPIRED_MESSAGE,
+  createAdminIdleTracker,
+  DEFAULT_ADMIN_IDLE_TIMEOUT_MS,
+  subscribeAuthEvents,
+} from '../../utils/authSync';
 import { cn } from '../../utils/format';
 import { ToastContainer } from '../common/ToastContainer';
 import { BrandLogo } from '../common/BrandLogo';
@@ -115,6 +122,8 @@ export function AdminLayout() {
   const user = useShopStore((s) => s.user);
   const authReady = useShopStore((s) => s.authReady);
   const logout = useShopStore((s) => s.logout);
+  const expireAdminSession = useShopStore((s) => s.expireAdminSession);
+  const sessionExpiredMessage = useShopStore((s) => s.sessionExpiredMessage);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -126,6 +135,39 @@ export function AdminLayout() {
       bootstrapCms({ admin: true }).catch(() => {});
     }
   }, [authReady, user?.role, bootstrapCatalog, bootstrapCms]);
+
+  useEffect(() => {
+    if (!authReady || user?.role !== 'admin') return;
+    let active = true;
+    const tracker = createAdminIdleTracker({
+      timeoutMs: DEFAULT_ADMIN_IDLE_TIMEOUT_MS,
+      onSyncActivity: () => {
+        recordActivity().catch(() => {
+          // 401 ADMIN_SESSION_IDLE_EXPIRED is handled centrally by api.ts interceptor
+        });
+      },
+      onExpire: () => {
+        if (!active) return;
+        void expireAdminSession(ADMIN_IDLE_EXPIRED_MESSAGE);
+      },
+    });
+    tracker.start();
+
+    const unsubscribe = subscribeAuthEvents((msg) => {
+      if (msg.type === 'ADMIN_ACTIVITY') {
+        tracker.syncFromExternalTab(msg.ts);
+      }
+    });
+
+    // Validate backend session on initial admin mount without counting as interaction
+    recordActivity().catch(() => {});
+
+    return () => {
+      active = false;
+      tracker.stop();
+      unsubscribe();
+    };
+  }, [authReady, user?.role, expireAdminSession]);
 
   if (!authReady) {
     return (
@@ -139,7 +181,16 @@ export function AdminLayout() {
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: pathname }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{
+          from: pathname,
+          ...(sessionExpiredMessage ? { sessionExpiredMessage } : {}),
+        }}
+        replace
+      />
+    );
   }
 
   if (user.role !== 'admin') {
