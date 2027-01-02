@@ -36,6 +36,7 @@ export function StorefrontLayout() {
     Object.values(cmsStatus).some((s) => s === 'error');
 
   const handleRetryAll = () => {
+    if (catalogLoading || cmsLoading) return;
     bootstrapCatalog().catch(() => {});
     bootstrapCms().catch(() => {});
   };

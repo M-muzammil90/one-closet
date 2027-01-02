@@ -19,7 +19,11 @@ import {
   writePublicCache,
 } from '../utils/publicCache';
 
-export type ResourceLoadStatus = 'idle' | 'loading' | 'success' | 'error';
+import {
+  resolveCollectionStatus,
+  type ResourceLoadStatus,
+} from '../utils/loadingState';
+export { resolveCollectionStatus, type ResourceLoadStatus };
 export type CatalogResourceKey =
   | 'products'
   | 'categories'
@@ -232,6 +236,7 @@ interface CatalogState {
   reviews: Review[];
   sizeGuides: SizeGuide[];
   loading: boolean;
+  initialized: boolean;
   cacheHydrated: boolean;
   resourceStatus: Record<CatalogResourceKey, ResourceLoadStatus>;
   hasCached: Record<CatalogResourceKey, boolean>;
@@ -265,6 +270,8 @@ interface CatalogState {
 }
 
 const catalogControllers: Partial<Record<CatalogResourceKey, AbortController>> = {};
+let catalogBootstrapPromise: Promise<void> | null = null;
+let catalogBootstrapAdmin = false;
 
 function nextSignal(key: CatalogResourceKey): AbortSignal {
   catalogControllers[key]?.abort();
@@ -297,6 +304,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   reviews: [],
   sizeGuides: [],
   loading: false,
+  initialized: false,
   cacheHydrated: false,
   resourceStatus: { ...INITIAL_STATUS },
   hasCached: { ...INITIAL_CACHED },
@@ -320,8 +328,8 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       const mapped = items.map(mapProduct);
       set((s) => ({
         products: mapped,
-        resourceStatus: { ...s.resourceStatus, products: 'success' },
-        hasCached: { ...s.hasCached, products: mapped.length > 0 || s.hasCached.products },
+        resourceStatus: { ...s.resourceStatus, products: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, products: mapped.length > 0 },
       }));
       useConnectivityStore.getState().markSynced();
       const publicOnly = mapped.filter((p: Product) => p.status === 'active');
@@ -345,8 +353,8 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       const mapped = cats.map(mapCategory);
       set((s) => ({
         categories: mapped,
-        resourceStatus: { ...s.resourceStatus, categories: 'success' },
-        hasCached: { ...s.hasCached, categories: mapped.length > 0 || s.hasCached.categories },
+        resourceStatus: { ...s.resourceStatus, categories: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, categories: mapped.length > 0 },
       }));
       useConnectivityStore.getState().markSynced();
       const publicOnly = mapped.filter((c) => c.enabled && !c.archived);
@@ -370,8 +378,8 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       const mapped = cols.map(mapCollection);
       set((s) => ({
         collections: mapped,
-        resourceStatus: { ...s.resourceStatus, collections: 'success' },
-        hasCached: { ...s.hasCached, collections: mapped.length > 0 || s.hasCached.collections },
+        resourceStatus: { ...s.resourceStatus, collections: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, collections: mapped.length > 0 },
       }));
       useConnectivityStore.getState().markSynced();
       await writePublicCache(
@@ -401,8 +409,8 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       const mapped = revs.map(mapReview);
       set((s) => ({
         reviews: mapped,
-        resourceStatus: { ...s.resourceStatus, reviews: 'success' },
-        hasCached: { ...s.hasCached, reviews: mapped.length > 0 || s.hasCached.reviews },
+        resourceStatus: { ...s.resourceStatus, reviews: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, reviews: mapped.length > 0 },
       }));
       useConnectivityStore.getState().markSynced();
       await writePublicCache(
@@ -428,8 +436,8 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       const mapped = sgs.map(mapSizeGuide);
       set((s) => ({
         sizeGuides: mapped,
-        resourceStatus: { ...s.resourceStatus, sizeGuides: 'success' },
-        hasCached: { ...s.hasCached, sizeGuides: mapped.length > 0 || s.hasCached.sizeGuides },
+        resourceStatus: { ...s.resourceStatus, sizeGuides: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, sizeGuides: mapped.length > 0 },
       }));
       await writePublicCache(PUBLIC_CACHE_KEYS.sizeGuides, mapped);
     } catch (err: any) {
@@ -442,7 +450,12 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
 
   bootstrap: async (opts) => {
     const isAdmin = Boolean(opts?.admin);
-    set({ loading: true });
+    if (catalogBootstrapPromise && (!isAdmin || catalogBootstrapAdmin) && !opts?.force) {
+      return catalogBootstrapPromise;
+    }
+    catalogBootstrapAdmin = isAdmin;
+    const run = (async () => {
+      set({ loading: true });
 
     // Stale-while-revalidate: hydrate from IndexedDB cache before/while fetching
     if (!get().cacheHydrated && !isAdmin) {
@@ -480,17 +493,20 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       set(patch as any);
     }
 
-    // Fetch all independent resources in parallel without blocking each other
-    const tasks: Promise<unknown>[] = [
+    // Fetch required storefront catalog resources first; optional secondary
+    // resources run in parallel without blocking initial app readiness.
+    const requiredTasks: Promise<unknown>[] = [
       get().fetchProducts({ admin: isAdmin }),
       get().fetchCategories(),
       get().fetchCollections(),
+    ];
+    const optionalTasks: Promise<unknown>[] = [
       get().fetchReviews({ admin: isAdmin }),
       get().fetchSizeGuides(),
     ];
 
     if (isAdmin) {
-      tasks.push(
+      optionalTasks.push(
         adminApi
           .listCoupons()
           .then((cpns) => {
@@ -500,8 +516,16 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       );
     }
 
-    await Promise.allSettled(tasks);
+    const optionalPromise = Promise.allSettled(optionalTasks);
+    await Promise.allSettled(requiredTasks);
+    set({ initialized: true });
+    await optionalPromise;
     set({ loading: false });
+    })();
+    catalogBootstrapPromise = run.finally(() => {
+      if (catalogBootstrapPromise === run) catalogBootstrapPromise = null;
+    });
+    return catalogBootstrapPromise;
   },
 
   addProduct: async (input) => {

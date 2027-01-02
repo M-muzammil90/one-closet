@@ -3,6 +3,8 @@ import { useConnectivityStore } from '../store/useConnectivityStore';
 
 let probeInFlight: Promise<boolean> | null = null;
 let failureCheckScheduled = false;
+let lastHealthProbeAt = 0;
+const HEALTH_PROBE_COOLDOWN_MS = 2500;
 
 /**
  * Confirms database/API availability using the backend's DB-aware health
@@ -11,9 +13,12 @@ let failureCheckScheduled = false;
  */
 export function checkBackendHealth(): Promise<boolean> {
   if (probeInFlight) return probeInFlight;
+  lastHealthProbeAt = Date.now();
   probeInFlight = (async () => {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? window.setTimeout(() => controller.abort(), 4000) : null;
+    // Allow slightly more than MongoDB's 10s serverSelectionTimeoutMS so slow
+    // cold starts resolve as connected instead of falsely flagging an outage.
+    const timer = controller ? window.setTimeout(() => controller.abort(), 11000) : null;
     try {
       const response = await fetch(`${API_BASE}/health`, {
         method: 'GET',
@@ -36,7 +41,10 @@ export function checkBackendHealth(): Promise<boolean> {
 }
 
 function handleCriticalApiFailure() {
-  if (failureCheckScheduled) return;
+  if (failureCheckScheduled || probeInFlight) return;
+  if (useConnectivityStore.getState().serviceUnavailable) return;
+  if (Date.now() - lastHealthProbeAt < HEALTH_PROBE_COOLDOWN_MS) return;
+
   failureCheckScheduled = true;
   void checkBackendHealth()
     .then((healthy) => {
@@ -51,6 +59,7 @@ function handleCriticalApiFailure() {
 api.interceptors.response.use(
   (response) => {
     if (response.status < 500) {
+      lastHealthProbeAt = 0;
       useConnectivityStore.getState().setServiceUnavailable(false);
     }
     return response;

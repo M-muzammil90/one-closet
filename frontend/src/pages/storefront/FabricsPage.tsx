@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { Modal } from '../../components/common/Modal';
+import { SectionError } from '../../components/common/RecoveryUI';
+import { HeroSkeleton, ProductGridSkeleton } from '../../components/common/Skeletons';
+import { PageLoader } from '../../components/common/ZevranoLoader';
 import { HeroSlider } from '../../components/storefront/HeroSlider';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
@@ -76,6 +79,9 @@ export function FabricsPage() {
   const banners = useCmsStore((s) => s.banners);
   const fabrics = useCmsStore((s) => s.fabrics);
   const fabricsBranding = useCmsStore((s) => s.fabricsBranding);
+  const cmsStatus = useCmsStore((s) => s.resourceStatus);
+  const hasCachedCms = useCmsStore((s) => s.hasCached);
+  const fetchFabrics = useCmsStore((s) => s.fetchFabrics);
   const settings = useCmsStore((s) => s.settings);
   const products = useCatalogStore((s) => s.products);
   const addToCart = useShopStore((s) => s.addToCart);
@@ -183,7 +189,11 @@ export function FabricsPage() {
         }}
       />
       {/* 1. Fabrics Page Hero Slider (Admin-controlled) */}
-      {sliderBanners.length > 0 && <HeroSlider slides={sliderBanners} />}
+      {sliderBanners.length > 0 ? (
+        <HeroSlider slides={sliderBanners} />
+      ) : (cmsStatus.banners === 'idle' || cmsStatus.banners === 'loading') && !hasCachedCms.banners ? (
+        <HeroSkeleton />
+      ) : null}
 
       {/* 2. Filterable 4-Column Fabric Archive (Reference Editorial Grid) */}
       <section id="fabric-catalog" className="scroll-mt-20 py-8 md:py-10">
@@ -280,7 +290,17 @@ export function FabricsPage() {
           </div>
 
           {/* 4-Column Portrait Fabric Cards */}
-          {filteredFabrics.length === 0 ? (
+          {(cmsStatus.fabrics === 'idle' || cmsStatus.fabrics === 'loading') && visibleFabrics.length === 0 ? (
+            <div className="space-y-4">
+              <PageLoader variant="inline" delayMs={0} label="Loading Fabrics…" />
+              <ProductGridSkeleton count={8} />
+            </div>
+          ) : cmsStatus.fabrics === 'error' && visibleFabrics.length === 0 ? (
+            <SectionError
+              message="Fabrics are temporarily unavailable."
+              onRetry={() => fetchFabrics()}
+            />
+          ) : filteredFabrics.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#D8D8D2] bg-[#F5F5F5]/50 py-14 text-center">
               <p className="font-display text-lg font-medium text-[#171717]">
                 No matching fabrics found
@@ -364,7 +384,10 @@ export function FabricsPage() {
       </section>
 
       {/* 3. Admin-controlled ZAVRENO fabrics branding section */}
-      {fabricsBranding.visible && (
+      {fabricsBranding.visible &&
+        (hasCachedCms.fabricsBranding ||
+          cmsStatus.fabricsBranding === 'success' ||
+          cmsStatus.fabricsBranding === 'error') && (
         <section className="border-t border-[#E8E3DC] bg-[#F5F5F5]/55 py-10 md:py-14">
           <div className="mz-container">
             <div className="grid grid-cols-1 items-center gap-6 border border-[#E8E3DC] bg-white p-5 sm:gap-8 sm:p-6 md:p-10 lg:grid-cols-12 lg:gap-10 lg:p-12">

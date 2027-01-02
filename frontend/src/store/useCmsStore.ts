@@ -7,7 +7,7 @@ import { deleteMedia } from '../services/media.service';
 import { uid } from '../utils/format';
 import { PUBLIC_BRAND_NAME, publicBrandName } from '../utils/brand';
 import { getBanners, getFabrics, getFooter, getHomepage, getNavigation, getSettings } from '../services/catalog.service';
-import type { ResourceLoadStatus } from './useCatalogStore';
+import { resolveCollectionStatus, type ResourceLoadStatus } from './useCatalogStore';
 import { useConnectivityStore } from './useConnectivityStore';
 import {
   PUBLIC_CACHE_KEYS,
@@ -125,6 +125,7 @@ interface CmsState {
   settings: SiteSettings;
   adminProfile: AdminProfile;
   loading: boolean;
+  initialized: boolean;
   cacheHydrated: boolean;
   resourceStatus: Record<CmsResourceKey, ResourceLoadStatus>;
   hasCached: Record<CmsResourceKey, boolean>;
@@ -163,6 +164,8 @@ interface CmsState {
 }
 
 const cmsControllers: Partial<Record<CmsResourceKey, AbortController>> = {};
+let cmsBootstrapPromise: Promise<void> | null = null;
+let cmsBootstrapAdmin = false;
 
 function nextCmsSignal(key: CmsResourceKey): AbortSignal {
   cmsControllers[key]?.abort();
@@ -202,6 +205,7 @@ export const useCmsStore = create<CmsState>((set, get) => ({
   settings: INITIAL_SETTINGS,
   adminProfile: INITIAL_ADMIN_PROFILE,
   loading: false,
+  initialized: false,
   cacheHydrated: false,
   resourceStatus: { ...INITIAL_CMS_STATUS },
   hasCached: { ...INITIAL_CMS_CACHED },
@@ -239,8 +243,8 @@ export const useCmsStore = create<CmsState>((set, get) => ({
       const mapped = raw.map(mapBanner);
       set((s) => ({
         banners: mapped,
-        resourceStatus: { ...s.resourceStatus, banners: 'success' },
-        hasCached: { ...s.hasCached, banners: mapped.length > 0 || s.hasCached.banners },
+        resourceStatus: { ...s.resourceStatus, banners: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, banners: mapped.length > 0 },
       }));
       useConnectivityStore.getState().markSynced();
       await writePublicCache(
@@ -269,10 +273,10 @@ export const useCmsStore = create<CmsState>((set, get) => ({
         .sort((a, b) => (a.order || 0) - (b.order || 0));
       set((s) => ({
         homepageSections: mapped,
-        resourceStatus: { ...s.resourceStatus, homepageSections: 'success' },
+        resourceStatus: { ...s.resourceStatus, homepageSections: resolveCollectionStatus(mapped) },
         hasCached: {
           ...s.hasCached,
-          homepageSections: mapped.length > 0 || s.hasCached.homepageSections,
+          homepageSections: mapped.length > 0,
         },
       }));
       useConnectivityStore.getState().markSynced();
@@ -297,7 +301,7 @@ export const useCmsStore = create<CmsState>((set, get) => ({
         }));
         await writePublicCache(PUBLIC_CACHE_KEYS.navItems, nav);
       } else {
-        set((s) => ({ resourceStatus: { ...s.resourceStatus, navItems: 'success' } }));
+        set((s) => ({ resourceStatus: { ...s.resourceStatus, navItems: 'empty' } }));
       }
     } catch (err: any) {
       if (err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
@@ -319,7 +323,7 @@ export const useCmsStore = create<CmsState>((set, get) => ({
         }));
         await writePublicCache(PUBLIC_CACHE_KEYS.footerColumns, footer);
       } else {
-        set((s) => ({ resourceStatus: { ...s.resourceStatus, footerColumns: 'success' } }));
+        set((s) => ({ resourceStatus: { ...s.resourceStatus, footerColumns: 'empty' } }));
       }
     } catch (err: any) {
       if (err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
@@ -336,8 +340,8 @@ export const useCmsStore = create<CmsState>((set, get) => ({
       const mapped = fabrics.map((f: any) => ({ ...f, id: String(f._id || f.id) })) as Fabric[];
       set((s) => ({
         fabrics: mapped,
-        resourceStatus: { ...s.resourceStatus, fabrics: 'success' },
-        hasCached: { ...s.hasCached, fabrics: mapped.length > 0 || s.hasCached.fabrics },
+        resourceStatus: { ...s.resourceStatus, fabrics: resolveCollectionStatus(mapped) },
+        hasCached: { ...s.hasCached, fabrics: mapped.length > 0 },
       }));
       await writePublicCache(PUBLIC_CACHE_KEYS.fabrics, mapped);
     } catch (err: any) {
@@ -364,7 +368,7 @@ export const useCmsStore = create<CmsState>((set, get) => ({
         }));
         await writePublicCache(PUBLIC_CACHE_KEYS.fabricsBranding, merged);
       } else {
-        set((s) => ({ resourceStatus: { ...s.resourceStatus, fabricsBranding: 'success' } }));
+        set((s) => ({ resourceStatus: { ...s.resourceStatus, fabricsBranding: 'empty' } }));
       }
     } catch (err: any) {
       if (err?.name === 'AbortError' || err?.code === 'ERR_CANCELED') return;
@@ -374,7 +378,12 @@ export const useCmsStore = create<CmsState>((set, get) => ({
 
   bootstrap: async (opts) => {
     const isAdmin = Boolean(opts?.admin);
-    set({ loading: true });
+    if (cmsBootstrapPromise && (!isAdmin || cmsBootstrapAdmin)) {
+      return cmsBootstrapPromise;
+    }
+    cmsBootstrapAdmin = isAdmin;
+    const run = (async () => {
+      set({ loading: true });
 
     // Stale-while-revalidate: hydrate from IndexedDB cache immediately
     if (!get().cacheHydrated && !isAdmin) {
@@ -422,22 +431,32 @@ export const useCmsStore = create<CmsState>((set, get) => ({
       set(patch as any);
     }
 
-    const tasks: Promise<unknown>[] = [
+    const requiredTasks: Promise<unknown>[] = [
       get().fetchSettings(),
       get().fetchBanners({ admin: isAdmin }),
       get().fetchHomepageSections({ admin: isAdmin }),
       get().fetchNavigation(),
       get().fetchFooter(),
+    ];
+    const optionalTasks: Promise<unknown>[] = [
       get().fetchFabrics(),
       get().fetchFabricsBranding(),
     ];
 
     if (isAdmin) {
-      tasks.push(get().loadMedia().catch(() => {}));
+      optionalTasks.push(get().loadMedia().catch(() => {}));
     }
 
-    await Promise.allSettled(tasks);
+    const optionalPromise = Promise.allSettled(optionalTasks);
+    await Promise.allSettled(requiredTasks);
+    set({ initialized: true });
+    await optionalPromise;
     set({ loading: false });
+    })();
+    cmsBootstrapPromise = run.finally(() => {
+      if (cmsBootstrapPromise === run) cmsBootstrapPromise = null;
+    });
+    return cmsBootstrapPromise;
   },
 
   loadMedia: async () => {

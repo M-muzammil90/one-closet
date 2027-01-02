@@ -1,8 +1,8 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { ToastContainer } from './components/common/ToastContainer';
-import { ZevranoLoader } from './components/common/ZevranoLoader';
+import { FullScreenLoader, ZevranoLoader } from './components/common/ZevranoLoader';
 import { useShopStore } from './store/useShopStore';
 import { useCmsStore } from './store/useCmsStore';
 import { useCatalogStore } from './store/useCatalogStore';
@@ -70,19 +70,18 @@ export default function App() {
   const bootstrap = useShopStore((s) => s.bootstrap);
   const authReady = useShopStore((s) => s.authReady);
   const bootstrapCatalog = useCatalogStore((s) => s.bootstrap);
-  const catalogLoading = useCatalogStore((s) => s.loading);
-  const catalogHydrated = useCatalogStore((s) => s.cacheHydrated);
-  const hasCachedProducts = useCatalogStore((s) => s.hasCached.products);
+  const catalogInitialized = useCatalogStore((s) => s.initialized);
   const bootstrapCms = useCmsStore((s) => s.bootstrap);
-  const cmsLoading = useCmsStore((s) => s.loading);
-  const cmsHydrated = useCmsStore((s) => s.cacheHydrated);
-  const hasCachedSections = useCmsStore((s) => s.hasCached.homepageSections);
+  const cmsInitialized = useCmsStore((s) => s.initialized);
   const setOnline = useConnectivityStore((s) => s.setOnline);
   const serviceUnavailable = useConnectivityStore((s) => s.serviceUnavailable);
   const setServiceUnavailable = useConnectivityStore((s) => s.setServiceUnavailable);
-  const [bootDismissed, setBootDismissed] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [retryMessage, setRetryMessage] = useState('');
+  const restoreInFlightRef = useRef<Promise<void> | null>(null);
+  const retryInFlightRef = useRef(false);
+
+  const bootReady = (authReady && catalogInitialized && cmsInitialized) || serviceUnavailable;
 
   useEffect(() => {
     bootstrap().catch(() => {});
@@ -90,32 +89,26 @@ export default function App() {
     bootstrapCms?.().catch?.(() => {});
   }, [bootstrap, bootstrapCatalog, bootstrapCms]);
 
-  useEffect(() => {
-    if (bootDismissed) return;
-    const settled = !catalogLoading && !cmsLoading;
-    const hasWarmCache = catalogHydrated && cmsHydrated && (hasCachedProducts || hasCachedSections);
-    if (authReady && (settled || hasWarmCache)) {
-      const t = window.setTimeout(() => setBootDismissed(true), 120);
-      return () => window.clearTimeout(t);
-    }
-  }, [bootDismissed, authReady, catalogLoading, cmsLoading, catalogHydrated, cmsHydrated, hasCachedProducts, hasCachedSections]);
-
-  useEffect(() => {
-    const failsafe = window.setTimeout(() => setBootDismissed(true), 1800);
-    return () => window.clearTimeout(failsafe);
-  }, []);
-
   const restoreConnection = useCallback(async () => {
-    setServiceUnavailable(false);
-    setRetryMessage('');
-    await Promise.allSettled([
-      bootstrap(),
-      bootstrapCatalog?.(),
-      bootstrapCms?.(),
-    ]);
+    if (restoreInFlightRef.current) return restoreInFlightRef.current;
+    const run = (async () => {
+      setServiceUnavailable(false);
+      setRetryMessage('');
+      await Promise.allSettled([
+        bootstrap(),
+        bootstrapCatalog?.(),
+        bootstrapCms?.(),
+      ]);
+    })().finally(() => {
+      restoreInFlightRef.current = null;
+    });
+    restoreInFlightRef.current = run;
+    return run;
   }, [bootstrap, bootstrapCatalog, bootstrapCms, setServiceUnavailable]);
 
   const handleTryAgain = useCallback(async () => {
+    if (retryInFlightRef.current) return;
+    retryInFlightRef.current = true;
     setRetrying(true);
     setRetryMessage('');
     try {
@@ -126,6 +119,7 @@ export default function App() {
         setRetryMessage('Still unable to connect. Please try again in a moment.');
       }
     } finally {
+      retryInFlightRef.current = false;
       setRetrying(false);
     }
   }, [restoreConnection]);
@@ -164,14 +158,11 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      {!bootDismissed && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#F8F8F6]">
-          <ZevranoLoader variant="dark" showWordmark showBar label="Preparing ZAVRENO" />
-        </div>
-      )}
+      <FullScreenLoader visible={!bootReady} label="Preparing ZAVRENO" />
       <ScrollToTop />
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
+      {bootReady && (
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
           <Route element={<StorefrontLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<CatalogPage mode="all" />} />
@@ -234,7 +225,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Route>
         </Routes>
-      </Suspense>
+        </Suspense>
+      )}
       <ToastContainer />
       <ServiceUnavailableOverlay
         visible={serviceUnavailable}
