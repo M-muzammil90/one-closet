@@ -19,7 +19,7 @@ export const INITIAL_NAV_ITEMS: NavItem[] = [
 ];
 export const INITIAL_FOOTER_COLUMNS: FooterColumn[] = [
   { id: 'ft-shop', title: 'Shop', links: [{ id: 'f1', label: 'All Products', path: '/shop' }, { id: 'f2', label: 'Men', path: '/men' }, { id: 'f3', label: 'Women', path: '/women' }, { id: 'f4', label: 'Collections', path: '/collections' }] },
-  { id: 'ft-help', title: 'Help', links: [{ id: 'f5', label: 'Track Order', path: '/track-order' }, { id: 'f6', label: 'Shipping & Returns', path: '/shipping-returns' }, { id: 'f7', label: 'Size Guide', path: '/size-guide' }, { id: 'f8', label: 'Contact', path: '/contact' }] },
+  { id: 'ft-help', title: 'Help', links: [{ id: 'f5', label: 'Track Order', path: '/track-order' }, { id: 'f6', label: 'Shipping Policy', path: '/shipping-policy' }, { id: 'f6b', label: 'Returns & Exchanges', path: '/returns' }, { id: 'f7', label: 'Size Guide', path: '/size-guide' }, { id: 'f8', label: 'Contact', path: '/contact' }] },
   { id: 'ft-brand', title: 'ZAVRENO', links: [{ id: 'f9', label: 'About', path: '/about' }, { id: 'f10', label: 'Fabrics', path: '/fabrics' }, { id: 'f11', label: 'Privacy Policy', path: '/privacy-policy' }] },
 ];
 export const INITIAL_SETTINGS: SiteSettings = {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { ColorSwatch } from '../../components/common/ColorSwatch';
@@ -10,7 +10,7 @@ import { ProductCard } from '../../components/storefront/ProductCard';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore, mapBanner } from '../../store/useCmsStore';
 import { ALL_SIZES, type Department, type SizeCode } from '../../types';
-import { cn, formatPrice } from '../../utils/format';
+import { cn } from '../../utils/format';
 import { publicBrandName } from '../../utils/brand';
 import { withRetry } from '../../services/api';
 import { getBanners, getCategories, getCollections, getProducts } from '../../services/catalog.service';
@@ -282,198 +282,112 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
   const toggleSize = (size: SizeCode) => setSelectedSizes((prev) => prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]);
   const toggleColor = (color: string) => setSelectedColors((prev) => prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color]);
 
+  const chip = (active: boolean) =>
+    cn(
+      'h-8 rounded-lg border text-xs transition-colors',
+      active
+        ? 'border-[#171717] bg-[#171717] text-white'
+        : 'border-neutral-200 bg-white text-[#171717] hover:border-[#171717]'
+    );
+
+  const group = (title: string, children: ReactNode) => (
+    <details open className="group border-t border-neutral-200 py-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-[#171717] [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden="true" className="text-base font-normal text-neutral-500 group-open:hidden">+</span>
+        <span aria-hidden="true" className="hidden text-base font-normal text-neutral-500 group-open:inline">−</span>
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
+  );
+
+  const option = (key: string, label: string, active: boolean, onClick: () => void, count?: number) => (
+    <button
+      key={key}
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-colors',
+        active ? 'bg-[#171717] text-white' : 'text-neutral-700 hover:bg-neutral-100'
+      )}
+    >
+      <span className="truncate">{label}</span>
+      {count !== undefined && <span className="tabular-nums opacity-60">{count}</span>}
+    </button>
+  );
+
   const filterPanel = (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between border-b border-[#E8E3DC] pb-3.5">
-        <div className="flex items-center gap-2">
-          <h3 className="font-display text-sm font-medium text-[#171717]">Filters</h3>
-          {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#171717] px-1.5 text-[10px] font-medium text-white tabular-nums">
-              {activeFilterCount}
-            </span>
-          )}
-        </div>
+    <div>
+      <div className="flex items-center justify-between pb-3">
+        <h3 className="text-sm font-semibold text-[#171717]">
+          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+        </h3>
         {activeFilterCount > 0 && (
-          <button type="button" onClick={clearFilters} className="text-[11px] font-medium text-[#6B6B6B] underline underline-offset-4 hover:text-[#171717]">
-            Reset all
+          <button type="button" onClick={clearFilters} className="text-xs text-neutral-500 underline underline-offset-4 hover:text-[#171717]">
+            Clear all
           </button>
         )}
       </div>
 
-      {mode !== 'category' && (
-        <div>
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Category</h4>
-          <ul className="mt-2.5 space-y-1">
-            <li>
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('all')}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors',
-                  selectedCategory === 'all'
-                    ? 'bg-[#171717] font-medium text-white'
-                    : 'text-[#444441] hover:bg-[#E8E3DC]/70 hover:text-[#171717]'
-                )}
-              >
-                <span>All Categories</span>
-                <span className={cn('tabular-nums text-[11px]', selectedCategory === 'all' ? 'text-white/75' : 'text-[#888883]')}>
-                  {baseProducts.length}
-                </span>
-              </button>
-            </li>
-            {filterableCategories.map((cat) => {
-              const catCount = categoryCounts.get(cat.id) ?? 0;
-              const isSelected = selectedCategory === cat.id;
-              return (
-                <li key={cat.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors',
-                      isSelected
-                        ? 'bg-[#171717] font-medium text-white'
-                        : 'text-[#444441] hover:bg-[#E8E3DC]/70 hover:text-[#171717]'
-                    )}
-                  >
-                    <span className="truncate">{cat.name}</span>
-                    <span className={cn('tabular-nums text-[11px]', isSelected ? 'text-white/75' : 'text-[#888883]')}>
-                      {catCount}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+      {mode !== 'category' &&
+        group('Category', (
+          <div className="space-y-0.5">
+            {option('all', 'All categories', selectedCategory === 'all', () => setSelectedCategory('all'), baseProducts.length)}
+            {filterableCategories.map((cat) =>
+              option(cat.id, cat.name, selectedCategory === cat.id, () => setSelectedCategory(cat.id), categoryCounts.get(cat.id) ?? 0)
+            )}
+          </div>
+        ))}
 
-      {mode !== 'men' && mode !== 'women' && (
-        <div className="border-t border-[#E8E3DC] pt-4">
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Department</h4>
-          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-            {([['all','All'],['men','Men'],['women','Women'],['unisex','Unisex']] as const).map(([val,label]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setSelectedDept(val)}
-                className={cn(
-                  'h-8.5 rounded-lg border text-xs transition-colors',
-                  selectedDept === val
-                    ? 'border-[#171717] bg-[#171717] font-medium text-white'
-                    : 'border-[#E5E5E0] bg-white text-[#444441] hover:border-[#171717]'
-                )}
-              >
+      {mode !== 'men' && mode !== 'women' &&
+        group('Department', (
+          <div className="grid grid-cols-2 gap-1.5">
+            {([['all', 'All'], ['men', 'Men'], ['women', 'Women'], ['unisex', 'Unisex']] as const).map(([val, label]) => (
+              <button key={val} type="button" onClick={() => setSelectedDept(val)} className={chip(selectedDept === val)}>
                 {label}
               </button>
             ))}
           </div>
-        </div>
-      )}
+        ))}
 
-      <div className="border-t border-[#E8E3DC] pt-4">
-        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Size</h4>
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+      {group('Size', (
+        <div className="grid grid-cols-4 gap-1.5">
           {ALL_SIZES.map((size) => (
-            <button
-              key={size}
-              type="button"
-              onClick={() => toggleSize(size)}
-              className={cn(
-                'h-8.5 rounded-lg border text-xs font-medium transition-colors',
-                selectedSizes.includes(size)
-                  ? 'border-[#171717] bg-[#171717] text-white'
-                  : 'border-[#E5E5E0] bg-white text-[#171717] hover:border-[#171717]'
-              )}
-            >
+            <button key={size} type="button" onClick={() => toggleSize(size)} className={chip(selectedSizes.includes(size))}>
               {size}
             </button>
           ))}
         </div>
-      </div>
+      ))}
 
-      {availableColors.length > 0 && (
-        <div className="border-t border-[#E8E3DC] pt-4">
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Color</h4>
-          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+      {availableColors.length > 0 &&
+        group('Color', (
+          <div className="flex flex-wrap gap-1.5">
             {availableColors.map((col) => {
               const active = selectedColors.some((c) => c.toLowerCase() === col.name.toLowerCase());
               return (
-                <button
-                  key={col.name}
-                  type="button"
-                  onClick={() => toggleColor(col.name)}
-                  className={cn(
-                    'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors',
-                    active
-                      ? 'border-[#171717] bg-[#171717] font-medium text-white'
-                      : 'border-[#E5E5E0] bg-white text-[#444441] hover:border-[#171717]'
-                  )}
-                >
+                <button key={col.name} type="button" onClick={() => toggleColor(col.name)} aria-pressed={active} className={cn(chip(active), 'flex items-center gap-1.5 px-2')}>
                   <ColorSwatch hex={col.hex} name={col.name} size="sm" selected={false} interactive={false} />
-                  <span className="truncate">{col.name}</span>
+                  {col.name}
                 </button>
               );
             })}
           </div>
-        </div>
-      )}
+        ))}
 
-      <div className="border-t border-[#E8E3DC] pt-4">
-        <h4 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#1F1F1F]">Price ({settings.currencyCode})</h4>
-        <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-          {PRICE_RANGES.map((range) => {
-            const label =
-              range.id === 'all'
-                ? 'All prices'
-                : range.id === 'under_5000'
-                  ? `< ${formatPrice(5000, settings)}`
-                  : range.id === '5000_8000'
-                    ? '5k â€“ 8k'
-                    : `${formatPrice(8000, settings)}+`;
-            return (
-              <button
-                key={range.id}
-                type="button"
-                onClick={() => setPriceRange(range.id)}
-                className={cn(
-                  'h-8.5 rounded-lg border px-2 text-[11px] transition-colors',
-                  priceRange === range.id
-                    ? 'border-[#171717] bg-[#171717] font-medium text-white'
-                    : 'border-[#E5E5E0] bg-white text-[#444441] hover:border-[#171717]'
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
+      {group(`Price (${settings.currencyCode})`, (
+        <div className="space-y-0.5">
+          {PRICE_RANGES.map((range) =>
+            option(range.id, range.label, priceRange === range.id, () => setPriceRange(range.id))
+          )}
         </div>
-      </div>
+      ))}
 
-      <div className="border-t border-[#E8E3DC] pt-4">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={inStockOnly}
-          onClick={() => setInStockOnly((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 rounded-lg border border-[#E5E5E0] bg-white px-3 py-2 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717]"
-        >
-          <span>In stock only</span>
-          <span
-            className={cn(
-              'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-              inStockOnly ? 'bg-[#8C7258]' : 'bg-[#D8D8D2]'
-            )}
-          >
-            <span
-              className={cn(
-                'inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform',
-                inStockOnly ? 'translate-x-4.5' : 'translate-x-1'
-              )}
-            />
-          </span>
-        </button>
-      </div>
+      <label className="flex cursor-pointer items-center justify-between border-t border-neutral-200 pt-3 text-[13px] font-semibold text-[#171717]">
+        In stock only
+        <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} className="h-4 w-4 accent-[#171717]" />
+      </label>
     </div>
   );
 
@@ -535,16 +449,16 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         jsonLd={catalogJsonLd}
       />
       {pageBanner ? <BannerBlock banner={pageBanner} variant="page_header" /> : (
-        <section className="border-b border-[#E8E3DC] bg-[#F5F5F5]/60 py-8 md:py-10">
+        <section className="border-b border-neutral-200 bg-neutral-50 py-6 md:py-8">
           <div className="mz-container">
-            <nav aria-label="Breadcrumb" className="text-xs text-[#1F1F1F]">
+            <nav aria-label="Breadcrumb" className="text-xs text-neutral-500">
               <Link to="/" className="hover:text-[#171717]">Home</Link>
               <span className="mx-2" aria-hidden="true">/</span>
               {mode === 'collection' && <><Link to="/collections" className="hover:text-[#171717]">Collections</Link><span className="mx-2" aria-hidden="true">/</span></>}
               <span className="text-[#171717]">{pageTitle}</span>
             </nav>
-            <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.015em] text-[#171717] md:text-4xl">{pageTitle}</h1>
-            {pageDescription && <p className="mt-2 max-w-2xl text-sm text-[#444441]">{pageDescription}</p>}
+            <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.015em] text-[#171717] md:text-3xl">{pageTitle}</h1>
+            {pageDescription && <p className="mt-1.5 max-w-2xl text-sm text-neutral-600">{pageDescription}</p>}
           </div>
         </section>
       )}
@@ -562,67 +476,64 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
               <ProductGridSkeleton count={8} />
             </div>
           ) : isMissingEntity ? (
-            <div className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/50 py-16 text-center px-4">
+            <div className="rounded-2xl bg-neutral-100 px-4 py-16 text-center">
               <h2 className="font-display text-xl font-medium text-[#171717]">This {mode === 'category' ? 'category' : 'collection'} is unavailable</h2>
-              <p className="mt-2 text-sm text-[#1F1F1F]">It may have been hidden, renamed, or archived in Admin.</p>
-              <Link to="/shop" className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white hover:bg-[#8C7258]">Browse All Products</Link>
+              <p className="mt-2 text-sm text-neutral-600">It may have been hidden, renamed, or archived in Admin.</p>
+              <Link to="/shop" className="mt-6 inline-flex h-10 items-center rounded-full bg-[#171717] px-6 text-xs font-medium text-white">Browse All Products</Link>
             </div>
           ) : (
             <>
-              <div className="mb-6 flex flex-col gap-3 border-b border-[#E8E3DC] pb-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mb-6 flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#E8E3DC] bg-white px-4 text-xs font-medium text-[#171717] transition-colors hover:border-[#171717] lg:hidden">
+                  <button type="button" onClick={() => setMobileFiltersOpen(true)} className="inline-flex h-9 items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-xs font-medium text-[#171717] hover:border-[#171717] lg:hidden">
                     <SlidersHorizontal className="h-3.5 w-3.5" /> Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                   </button>
-                  <p className="text-xs text-[#77736D] tabular-nums sm:text-sm">
+                  <p className="text-xs tabular-nums text-neutral-500 sm:text-sm">
                     Showing <span className="font-medium text-[#171717]">{filteredProducts.length}</span> {filteredProducts.length === 1 ? 'product' : 'products'}
                   </p>
-                  {activeFilterCount > 0 && (
-                    <button type="button" onClick={clearFilters} className="hidden text-xs font-medium text-[#8C7258] underline underline-offset-4 sm:inline">
-                      Clear filters
-                    </button>
-                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="relative flex-1 sm:w-52 sm:flex-initial">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#777777]" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
                     <input
                       type="search"
                       value={localSearch}
                       onChange={(e) => setLocalSearch(e.target.value)}
                       placeholder="Filter pieces..."
-                      className="h-9 w-full rounded-full border border-[#E8E3DC] bg-[#F7F7F7] pl-8.5 pr-3 text-xs text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:bg-white focus:outline-none"
+                      className="h-9 w-full rounded-full border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-xs text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-2">
-                    <label htmlFor="catalog-sort" className="text-xs text-[#77736D] whitespace-nowrap">Sort by</label>
-                    <select id="catalog-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="h-9 rounded-full border border-[#E8E3DC] bg-white px-3.5 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none">
-                      <option value="featured">Featured</option><option value="newest">Newest</option><option value="price_asc">Price: Low to High</option><option value="price_desc">Price: High to Low</option>
+                    <label htmlFor="catalog-sort" className="whitespace-nowrap text-xs text-neutral-500">Sort by</label>
+                    <select id="catalog-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)} className="h-9 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-medium text-[#171717] focus:border-[#171717] focus:outline-none">
+                      <option value="featured">Featured</option>
+                      <option value="newest">Newest</option>
+                      <option value="price_asc">Price: Low to High</option>
+                      <option value="price_desc">Price: High to Low</option>
                     </select>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
-                <aside className="hidden lg:col-span-3 lg:block">
-                  <div className="sticky top-24 rounded-2xl border border-[#E8E3DC] bg-[#F7F7F7] p-5">
-                    {filterPanel}
-                  </div>
+              <div className="grid grid-cols-1 gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">
+                {/* sticky aside par hi hona chahiye */}
+                <aside className="hidden self-start lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-3 [scrollbar-width:thin]">
+                  {filterPanel}
                 </aside>
-                <div className="lg:col-span-9">
+                <div className="min-w-0">
                   {filteredProducts.length === 0 ? (
-                    <div className="rounded-2xl border border-[#E8E3DC] bg-[#F5F5F5]/50 py-16 text-center px-4">
+                    <div className="rounded-2xl bg-neutral-100 px-4 py-16 text-center">
                       <h2 className="font-display text-lg font-medium text-[#171717]">No garments match your filters</h2>
-                      <p className="mt-1.5 text-sm text-[#1F1F1F]">Try adjusting your search or clearing active filters.</p>
+                      <p className="mt-1.5 text-sm text-neutral-600">Try adjusting your search or clearing active filters.</p>
                       {activeFilterCount > 0 && (
-                        <button type="button" onClick={clearFilters} className="mt-5 inline-flex h-9 items-center rounded-full bg-[#171717] px-5 text-xs font-medium text-white hover:bg-[#8C7258]">
+                        <button type="button" onClick={clearFilters} className="mt-5 inline-flex h-9 items-center rounded-full bg-[#171717] px-5 text-xs font-medium text-white">
                           Reset Filters
                         </button>
                       )}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:gap-x-5 sm:gap-y-6 md:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:gap-x-4 sm:gap-y-6 md:grid-cols-3 xl:grid-cols-4">
                       {filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
                     </div>
                   )}
@@ -633,20 +544,21 @@ export function CatalogPage({ mode, fixedSlug }: CatalogPageProps) {
         </div>
       </section>
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[2px] lg:hidden mz-animate-fade-in" role="dialog" aria-modal="true" aria-label="Filter products" onClick={() => setMobileFiltersOpen(false)}>
+        <div className="mz-animate-fade-in fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[2px] lg:hidden" role="dialog" aria-modal="true" aria-label="Filter products" onClick={() => setMobileFiltersOpen(false)}>
           <div className="flex h-full w-full max-w-xs flex-col bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-[#E8E3DC] px-4 py-3.5">
+            <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5">
               <h2 className="font-display text-base font-medium text-[#171717]">Filters</h2>
-              <button type="button" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters" className="flex h-9 w-9 items-center justify-center rounded-full text-[#171717] hover:bg-[#F5F5F5]"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setMobileFiltersOpen(false)} aria-label="Close filters" className="flex h-9 w-9 items-center justify-center rounded-full text-[#171717] hover:bg-neutral-100"><X className="h-4 w-4" /></button>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-5 mz-scroll">{filterPanel}</div>
-            <div className="border-t border-[#E8E3DC] p-4"><button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-full bg-[#171717] text-xs font-medium text-white hover:bg-[#8C7258]">View {filteredProducts.length} Results</button></div>
+            <div className="mz-scroll flex-1 overflow-y-auto px-4 py-5">{filterPanel}</div>
+            <div className="border-t border-neutral-200 p-4">
+              <button type="button" onClick={() => setMobileFiltersOpen(false)} className="h-11 w-full rounded-full bg-[#171717] text-xs font-medium text-white">
+                View {filteredProducts.length} Results
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 }
-
-
-

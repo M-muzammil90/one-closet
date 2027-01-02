@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { ChevronDown, Heart, Menu, Ruler, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCatalogStore } from '../../store/useCatalogStore';
 import { useCmsStore } from '../../store/useCmsStore';
 import { useShopStore } from '../../store/useShopStore';
@@ -12,18 +12,17 @@ import { BrandLogo } from '../common/BrandLogo';
 import { PageLoader, ZLoader } from '../common/ZevranoLoader';
 
 const iconBtn =
-  'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#171717] transition-colors hover:bg-[#F5F5F5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]';
+  'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#171717] transition-colors hover:bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] sm:h-11 sm:w-11';
 const iconSize = 'h-5 w-5';
 const badge =
-  'absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9px] font-medium leading-none text-white tabular-nums';
-const menuHeading = 'border-b border-[#EEEEEE] pb-3 text-sm font-semibold text-[#171717]';
+  'absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#171717] px-1 text-[9px] font-semibold leading-none text-white tabular-nums';
+const menuHeading = 'text-xs font-medium text-neutral-400';
 const menuLink =
-  'text-sm text-[#444441] underline-offset-4 transition-colors hover:text-[#171717] hover:underline';
+  '-mx-3 flex min-h-9 items-center rounded-lg px-3 text-[15px] text-[#171717] transition-colors hover:bg-neutral-100';
 const overlay =
-  'mz-animate-fade-in absolute inset-x-0 top-full border-t border-[#EEEEEE] bg-white shadow-[0_24px_40px_-20px_rgba(23,23,23,0.18)]';
-const chip = 'rounded-full px-3 py-1.5 transition-colors';
-const mobileSubLink = 'block py-2 text-sm text-[#77736D] hover:text-[#171717]';
-const drawerLink = 'block py-2 text-[#444441]';
+  'mz-animate-fade-in absolute inset-x-0 top-full overflow-y-auto overscroll-contain border-y border-neutral-200 bg-white max-h-[calc(100dvh-7rem)]';
+const chip = 'inline-flex min-h-9 items-center rounded-full px-4 transition-colors';
+const mobileSubLink = 'flex min-h-11 items-center text-sm text-neutral-500 hover:text-[#171717]';
 
 export function Header() {
   const { pathname, search } = useLocation();
@@ -97,6 +96,17 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Screen bari ho jaye (tablet rotate) to mobile menu band, warna page lock reh jata hai
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => {
+      if (desktop.matches) setMobileOpen(false);
+      else setActiveMenuId(null);
+    };
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, []);
+
   useEffect(() => {
     if (searchOpen) {
       const t = window.setTimeout(() => searchInputRef.current?.focus(), 40);
@@ -162,12 +172,17 @@ export function Header() {
     navigate(`/shop?q=${encodeURIComponent(q)}`);
   };
 
+  // Drawer ka koi bhi link (mojooda page wala bhi) menu band kare
+  const closeOnLink = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a')) setMobileOpen(false);
+  };
+
   const collectionCards = (aspect: string) =>
     visibleCollections.slice(0, 2).map((col) => (
       <Link
         key={col.id}
         to={`/collections/${col.slug}`}
-        className={cn('group relative overflow-hidden rounded-xl bg-[#F5F5F5]', aspect)}
+        className={cn('group relative overflow-hidden rounded-xl bg-neutral-100', aspect)}
       >
         <BrandImage
           src={col.image}
@@ -189,12 +204,12 @@ export function Header() {
   return (
     <>
       {showAnnouncement && (
-        <div className="border-b border-[#EEEEEE] bg-white text-[#171717]">
-          <div className="mz-container grid h-9 grid-cols-[2rem_1fr_2rem] items-center text-xs">
+        <div className="bg-[#171717] text-white">
+          <div className="mz-container grid min-h-9 grid-cols-[2rem_minmax(0,1fr)_2rem] items-center py-1 text-[11px] sm:text-xs">
             <span />
             <Link
               to={getSafeLink(settings.announcementLink)}
-              className="truncate text-center tracking-wide underline-offset-4 hover:underline"
+              className="line-clamp-2 text-center underline-offset-4 hover:underline"
             >
               {settings.announcementText}
             </Link>
@@ -202,7 +217,7 @@ export function Header() {
               type="button"
               onClick={dismissAnnouncement}
               aria-label="Dismiss announcement"
-              className="flex h-8 w-8 items-center justify-center justify-self-end text-[#777777] hover:text-[#171717]"
+              className="flex h-8 w-8 items-center justify-center justify-self-end text-white/70 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -212,15 +227,14 @@ export function Header() {
 
       <header
         className={cn(
-          'sticky top-0 z-40 border-b border-[#EEEEEE] bg-white transition-shadow',
-          scrolled && 'shadow-[0_8px_24px_-16px_rgba(23,23,23,0.25)]'
+          'sticky top-0 z-40 border-b border-neutral-200 bg-white'
         )}
         onMouseLeave={scheduleCloseMega}
       >
         <div
           className={cn(
-            'mz-container grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 transition-[height] duration-200 lg:gap-6',
-            scrolled ? 'lg:h-16' : 'lg:h-20'
+            'mz-container grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 sm:h-16 lg:grid-cols-[auto_1fr_auto] lg:gap-6',
+            !scrolled && 'lg:h-20'
           )}
         >
           <div className="justify-self-start lg:hidden">
@@ -238,12 +252,12 @@ export function Header() {
           <BrandLogo
             size="lg"
             iconOnly
-            className="h-11 w-auto justify-self-center lg:h-12 lg:justify-self-start"
+            className="h-9 w-auto justify-self-center sm:h-11 lg:h-12 lg:justify-self-start"
           />
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-6 self-stretch lg:flex xl:gap-10"
+            className="hidden items-center justify-center gap-0.5 self-stretch lg:flex xl:gap-2"
           >
             {visibleNav.map((item) => {
               const isActive =
@@ -263,18 +277,17 @@ export function Header() {
                     aria-expanded={item.hasMegaMenu ? open : undefined}
                     onFocus={() => (item.hasMegaMenu ? openMega(item.id) : setActiveMenuId(null))}
                     className={cn(
-                      'relative flex items-center gap-1 py-2 whitespace-nowrap text-sm font-medium transition-colors',
-                      'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:bg-[#171717] after:transition-transform',
-                      isActive || open
-                        ? 'text-[#171717] after:scale-x-100'
-                        : 'text-[#555550] after:scale-x-0 hover:text-[#171717] hover:after:scale-x-100'
+                      'flex h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors xl:px-4 xl:text-sm',
+                      isActive
+                        ? 'text-[#171717] underline decoration-2 underline-offset-8'
+                        : open
+                          ? 'text-[#171717]'
+                          : 'text-[#171717] hover:text-neutral-500'
                     )}
                   >
                     {item.label}
                     {item.hasMegaMenu && (
-                      <ChevronDown
-                        className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')}
-                      />
+                      <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
                     )}
                   </Link>
                 </div>
@@ -282,11 +295,11 @@ export function Header() {
             })}
           </nav>
 
-          <div className="flex items-center justify-self-end gap-0.5 sm:gap-1">
+          <div className="flex items-center justify-self-end sm:gap-1">
             {user?.role === 'admin' && (
               <Link
                 to="/admin"
-                className="mr-2 hidden h-8 items-center rounded-full border border-[#EEEEEE] px-3 text-xs font-medium text-[#171717] transition-colors hover:bg-[#171717] hover:text-white lg:inline-flex"
+                className="mr-2 hidden h-8 items-center rounded-full border border-neutral-200 px-3 text-xs font-medium text-[#171717] transition-colors hover:bg-[#171717] hover:text-white xl:inline-flex"
               >
                 Admin
               </Link>
@@ -309,9 +322,7 @@ export function Header() {
               className={cn(iconBtn, 'hidden sm:flex')}
             >
               <User className={iconSize} strokeWidth={1.75} />
-              {user && (
-                <span className="absolute bottom-2 right-2 h-1.5 w-1.5 rounded-full bg-[#171717]" />
-              )}
+              {user && <span className="absolute bottom-2 right-2 h-1.5 w-1.5 rounded-full bg-[#171717]" />}
             </Link>
             <Link
               to="/wishlist"
@@ -319,18 +330,16 @@ export function Header() {
               className={cn(iconBtn, 'hidden sm:flex')}
             >
               <Heart className={iconSize} strokeWidth={1.75} />
-              {wishlist.length > 0 && (
-                <span className={cn(badge, 'bg-[#171717]')}>{wishlist.length}</span>
-              )}
+              {wishlist.length > 0 && <span className={badge}>{wishlist.length}</span>}
             </Link>
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
               aria-label={`Shopping bag (${cartCount})`}
-              className={cn(iconBtn, '-mr-1 sm:mr-0')}
+              className={cn(iconBtn, '-mr-2 sm:mr-0')}
             >
               <ShoppingBag className={iconSize} strokeWidth={1.75} />
-              {cartCount > 0 && <span className={cn(badge, 'bg-[#171717]')}>{cartCount}</span>}
+              {cartCount > 0 && <span className={badge}>{cartCount}</span>}
             </button>
           </div>
         </div>
@@ -341,7 +350,7 @@ export function Header() {
             onMouseLeave={scheduleCloseMega}
             className={cn(overlay, 'hidden lg:block')}
           >
-            <div className="mz-container grid grid-cols-12 gap-8 py-8">
+            <div className="mz-container grid grid-cols-12 gap-6 py-7 xl:gap-8">
               {activeNavItem.type === 'collection' ? (
                 <>
                   <div className="col-span-4 space-y-4">
@@ -353,7 +362,7 @@ export function Header() {
                             <span className="text-sm font-medium text-[#171717] underline-offset-4 group-hover:underline">
                               {col.title}
                             </span>
-                            <span className="block text-xs text-[#6B6B6B]">{col.subtitle}</span>
+                            <span className="block text-xs text-neutral-500">{col.subtitle}</span>
                           </Link>
                         </li>
                       ))}
@@ -362,15 +371,13 @@ export function Header() {
                       View all collections
                     </Link>
                   </div>
-                  <div className="col-span-8 grid grid-cols-2 gap-4">
-                    {collectionCards('aspect-[16/10]')}
-                  </div>
+                  <div className="col-span-8 grid grid-cols-2 gap-4">{collectionCards('aspect-[16/10]')}</div>
                 </>
               ) : (
                 <>
                   <div className="col-span-3 space-y-4">
                     <p className={menuHeading}>Shop {activeNavItem.label}</p>
-                    <ul className="space-y-2.5">
+                    <ul className="space-y-0.5">
                       <li>
                         <Link to={activeNavItem.path} className={cn(menuLink, 'font-medium')}>
                           All {activeNavItem.label}
@@ -378,10 +385,7 @@ export function Header() {
                       </li>
                       {categoriesFor(activeNavItem.department).map((cat) => (
                         <li key={cat.id}>
-                          <Link
-                            to={`/category/${cat.slug}?dept=${activeNavItem.department ?? 'all'}`}
-                            className={menuLink}
-                          >
+                          <Link to={`/category/${cat.slug}?dept=${activeNavItem.department ?? 'all'}`} className={menuLink}>
                             {cat.name}
                           </Link>
                         </li>
@@ -390,12 +394,9 @@ export function Header() {
                   </div>
                   <div className="col-span-3 space-y-4">
                     <p className={menuHeading}>Featured Edits</p>
-                    <ul className="space-y-2.5">
+                    <ul className="space-y-0.5">
                       <li>
-                        <Link
-                          to={`/shop?dept=${activeNavItem.department ?? 'all'}&sort=newest`}
-                          className={menuLink}
-                        >
+                        <Link to={`/shop?dept=${activeNavItem.department ?? 'all'}&sort=newest`} className={menuLink}>
                           New Arrivals
                         </Link>
                       </li>
@@ -413,9 +414,7 @@ export function Header() {
                       </li>
                     </ul>
                   </div>
-                  <div className="col-span-6 grid grid-cols-2 gap-4">
-                    {collectionCards('aspect-[4/3]')}
-                  </div>
+                  <div className="col-span-6 grid grid-cols-2 gap-4">{collectionCards('aspect-[4/3]')}</div>
                 </>
               )}
             </div>
@@ -423,53 +422,46 @@ export function Header() {
         )}
 
         {searchOpen && (
-          <div className={cn(overlay, 'max-h-[80vh] overflow-y-auto')}>
-            <div className="mz-container py-5 sm:py-6">
-              <form onSubmit={handleSearchSubmit} role="search" className="flex items-center gap-3">
-                <Search className="h-4 w-4 shrink-0" />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products, categories, or colors"
-                  aria-label="Search products"
-                  className="w-full border-b border-[#EEEEEE] bg-transparent py-2 text-base text-[#171717] placeholder:text-[#777777] focus:border-[#171717] focus:outline-none sm:text-sm"
-                />
+          <div className={overlay}>
+            <div className="mz-container py-4 sm:py-6">
+              <form onSubmit={handleSearchSubmit} role="search" className="flex items-center gap-2 sm:gap-3">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    enterKeyHint="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search products"
+                    aria-label="Search products"
+                    className="h-11 w-full rounded-full border border-transparent bg-neutral-100 pl-11 pr-4 text-base text-[#171717] focus:border-[#171717] focus:bg-white focus:outline-none sm:text-sm"
+                  />
+                </div>
                 {searchQuery && catalogStatus.products === 'loading' && (
                   <ZLoader size="xs" variant="inline" label="Searching" />
                 )}
                 {searchQuery && (
                   <button
                     type="submit"
-                    className="h-9 shrink-0 rounded-full bg-[#171717] px-4 text-xs font-medium text-white transition-colors hover:bg-[#444444]"
+                    className="hidden h-11 shrink-0 rounded-full bg-[#171717] px-6 text-xs font-semibold text-white sm:block"
                   >
                     Search
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label="Close search"
-                  className={iconBtn}
-                >
+                <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search" className={iconBtn}>
                   <X className="h-4 w-4" />
                 </button>
               </form>
 
               {!searchQuery.trim() ? (
-                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="mr-1">Browse</span>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
                   {navCategories.slice(0, 6).map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/category/${cat.slug}`}
-                      className={cn(chip, 'border border-[#EEEEEE] bg-[#F7F7F7] hover:border-[#171717]')}
-                    >
+                    <Link key={cat.id} to={`/category/${cat.slug}`} className={cn(chip, 'border border-neutral-200 hover:border-[#171717]')}>
                       {cat.name}
                     </Link>
                   ))}
-                  <Link to="/shop" className={cn(chip, 'bg-[#171717] text-white hover:bg-[#171717]')}>
+                  <Link to="/shop" className={cn(chip, 'bg-[#171717] text-white')}>
                     All products
                   </Link>
                 </div>
@@ -478,7 +470,7 @@ export function Header() {
                   <PageLoader variant="inline" delayMs={0} label="Searching ZAVRENO catalog…" />
                 </div>
               ) : searchResults.length === 0 ? (
-                <p className="mt-5 text-sm">
+                <p className="mt-5 break-words text-sm">
                   Nothing matched &ldquo;{searchQuery}&rdquo;. Try a different word or{' '}
                   <Link to="/shop" className="underline underline-offset-4">
                     browse all products
@@ -486,10 +478,10 @@ export function Header() {
                   .
                 </p>
               ) : (
-                <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
                   {searchResults.map((product) => (
-                    <Link key={product.id} to={`/product/${product.slug}`} className="group block">
-                      <div className="aspect-[3/4] overflow-hidden rounded-xl bg-[#F5F5F5]">
+                    <Link key={product.id} to={`/product/${product.slug}`} className="group block min-w-0">
+                      <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-neutral-100">
                         <BrandImage
                           src={product.images[0]?.url}
                           alt={product.title}
@@ -520,32 +512,46 @@ export function Header() {
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="flex h-full w-[86%] max-w-[360px] flex-col rounded-r-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="flex h-[100dvh] w-[86%] max-w-[380px] flex-col rounded-r-2xl bg-white shadow-2xl"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeOnLink(e);
+            }}
           >
-            <div className="flex h-16 items-center justify-between border-b border-[#EEEEEE] px-4">
+            <div className="flex h-16 shrink-0 items-center justify-between px-5">
               <BrandLogo size="lg" iconOnly className="h-10 w-auto" />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation menu"
-                className={cn(iconBtn, '-mr-2')}
+                className={cn(iconBtn, '-mr-2 bg-neutral-100')}
               >
                 <X className={iconSize} />
               </button>
             </div>
 
-            <div className="mz-scroll flex-1 overflow-y-auto px-4 py-3">
-              <ul className="divide-y divide-[#EEEEEE]">
+            <div className="shrink-0 px-5 pb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex h-12 w-full items-center gap-3 rounded-full bg-neutral-100 px-4 text-sm text-neutral-500"
+              >
+                <Search aria-hidden="true" className="h-4 w-4" />
+                Search products
+              </button>
+            </div>
+
+            <div className="mz-scroll flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
+              <ul className="divide-y divide-neutral-200">
                 {visibleNav.map((item) => {
                   const expanded = expandedMobileId === item.id;
                   return (
-                    <li key={item.id} className="py-1">
+                    <li key={item.id}>
                       <div className="flex items-center justify-between">
-                        <Link
-                          to={getSafeLink(item.path)}
-                          className="flex-1 py-3 text-[15px] font-medium text-[#171717]"
-                        >
+                        <Link to={getSafeLink(item.path)} className="flex-1 py-4 font-display text-xl font-medium text-[#171717]">
                           {item.label}
                         </Link>
                         {item.hasMegaMenu && (
@@ -554,16 +560,14 @@ export function Header() {
                             onClick={() => setExpandedMobileId(expanded ? null : item.id)}
                             aria-label={`Toggle ${item.label} menu`}
                             aria-expanded={expanded}
-                            className="flex h-11 w-11 items-center justify-center"
+                            className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100"
                           >
-                            <ChevronDown
-                              className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')}
-                            />
+                            <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
                           </button>
                         )}
                       </div>
                       {item.hasMegaMenu && expanded && (
-                        <ul className="space-y-0.5 pb-3 pl-3">
+                        <ul className="mb-3 rounded-2xl bg-neutral-50 px-4 py-2">
                           {item.type === 'collection' ? (
                             visibleCollections.map((col) => (
                               <li key={col.id}>
@@ -575,16 +579,13 @@ export function Header() {
                           ) : (
                             <>
                               <li>
-                                <Link to={item.path} className="block py-2 text-sm font-medium">
+                                <Link to={item.path} className="flex min-h-11 items-center text-sm font-medium">
                                   All {item.label}
                                 </Link>
                               </li>
                               {categoriesFor(item.department).map((cat) => (
                                 <li key={cat.id}>
-                                  <Link
-                                    to={`/category/${cat.slug}?dept=${item.department ?? 'all'}`}
-                                    className={mobileSubLink}
-                                  >
+                                  <Link to={`/category/${cat.slug}?dept=${item.department ?? 'all'}`} className={mobileSubLink}>
                                     {cat.name}
                                   </Link>
                                 </li>
@@ -598,25 +599,26 @@ export function Header() {
                 })}
               </ul>
 
-              <div className="mt-5 space-y-1 border-t border-[#EEEEEE] pt-4 text-sm">
-                <Link to={user ? '/account' : '/login'} className={drawerLink}>
-                  {user ? `Account (${user.name})` : 'Sign in or register'}
-                </Link>
-                <Link to="/wishlist" className={drawerLink}>
-                  Wishlist ({wishlist.length})
-                </Link>
-                <Link to="/size-guide" className={drawerLink}>
-                  Size guide
-                </Link>
-                {user?.role === 'admin' && (
-                  <Link to="/admin" className={cn(drawerLink, 'font-medium')}>
-                    Admin dashboard
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {[
+                  { to: user ? '/account' : '/login', label: user ? 'Account' : 'Sign in', icon: User },
+                  { to: '/wishlist', label: `Wishlist (${wishlist.length})`, icon: Heart },
+                  { to: '/size-guide', label: 'Size guide', icon: Ruler },
+                ].map(({ to, label, icon: Icon }) => (
+                  <Link key={to} to={to} className="flex min-h-[76px] flex-col items-center justify-center gap-2 rounded-2xl border border-neutral-200 px-1 text-center text-xs font-medium text-[#171717]">
+                    <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.6} />
+                    {label}
                   </Link>
-                )}
+                ))}
               </div>
+              {user?.role === 'admin' && (
+                <Link to="/admin" className="mt-2 flex h-11 items-center justify-center rounded-full bg-[#171717] text-sm font-semibold text-white">
+                  Admin dashboard
+                </Link>
+              )}
             </div>
 
-            <div className="border-t border-[#EEEEEE] bg-white px-4 py-3 text-[11px]">
+            <div className="shrink-0 border-t border-neutral-200 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 text-[11px] text-neutral-500">
               {settings.brandName || 'ZAVRENO'} Contemporary Apparel
             </div>
           </div>

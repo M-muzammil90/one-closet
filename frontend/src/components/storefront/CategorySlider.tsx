@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -18,12 +18,12 @@ interface CategorySliderProps {
   previewMode?: boolean;
 }
 
+// Image ke bilkul darmiyan (neeche wale naam ki jagah nikaal kar)
 const arrowButton =
-  'flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E5E5] text-[#171717] transition-colors duration-300 hover:border-[#171717] hover:bg-[#171717] hover:text-white';
+  'absolute top-[calc(50%-20px)] z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#171717] shadow-[0_4px_16px_rgba(0,0,0,0.18)] transition-all duration-200 hover:bg-[#171717] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] disabled:pointer-events-none disabled:opacity-0';
 
 export function CategorySlider({
   categories,
-  eyebrow = 'The collection',
   heading = 'Explore Categories',
   subheading = 'Discover pieces designed for everyday expression.',
   buttonText = 'View all',
@@ -31,53 +31,33 @@ export function CategorySlider({
   previewMode = false,
 }: CategorySliderProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<Array<HTMLAnchorElement | null>>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-
+  const [edges, setEdges] = useState({ start: true, end: true });
   const count = categories.length;
 
-  const scrollToSlide = useCallback(
-    (index: number) => {
-      const container = trackRef.current;
-      if (!container || count === 0) return;
+  const updateEdges = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    setEdges({
+      start: track.scrollLeft <= 8,
+      end: track.scrollLeft >= track.scrollWidth - track.clientWidth - 8,
+    });
+  }, []);
 
-      const safeIndex = ((index % count) + count) % count;
-      const target = cardRefs.current[safeIndex];
-      const first = cardRefs.current[0];
-      if (!target || !first) return;
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener('resize', updateEdges);
+    return () => window.removeEventListener('resize', updateEdges);
+  }, [count, updateEdges]);
 
-      container.scrollTo({
-        left: target.offsetLeft - first.offsetLeft,
-        behavior: 'smooth',
-      });
-      setActiveIndex(safeIndex);
-    },
-    [count]
-  );
-
-  const handleScroll = () => {
-    const container = trackRef.current;
-    const first = cardRefs.current[0];
-    if (!container || !first) return;
-
-    const maxScroll = container.scrollWidth - container.clientWidth;
-    let closest = 0;
-    let minDiff = Infinity;
-
-    for (let index = 0; index < count; index += 1) {
-      const card = cardRefs.current[index];
-      if (!card) continue;
-
-      const left = Math.min(card.offsetLeft - first.offsetLeft, maxScroll);
-      const difference = Math.abs(left - container.scrollLeft);
-
-      if (difference < minDiff) {
-        minDiff = difference;
-        closest = index;
-      }
-    }
-
-    setActiveIndex(closest);
+  const slide = (direction: number) => {
+    const track = trackRef.current;
+    const card = track?.firstElementChild as HTMLElement | null;
+    if (!track || !card) return;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    track.scrollBy({
+      left: direction * (card.offsetWidth + gap),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   };
 
   if (count === 0) return null;
@@ -93,89 +73,67 @@ export function CategorySlider({
   );
 
   return (
-    <section className="overflow-hidden bg-white py-6 sm:py-8 lg:py-10">
+    <section className="bg-white py-6 sm:py-8 lg:py-10">
       <div className="mz-container">
         {/* Heading */}
-        <div className="mb-5 flex items-end justify-between gap-5">
-          <div className="min-w-0">
-           
-            <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.03em] text-[#171717] sm:text-[32px] lg:text-[36px]">
-              {heading}
-            </h2>
-            {subheading && (
-              <p className="mt-2 max-w-[460px] text-sm leading-6 text-[#000000]">
-                {subheading}
-              </p>
-            )}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-6">
-            <div className="hidden sm:block">{viewAll}</div>
-
-            {count > 1 && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeIndex - 1)}
-                  aria-label="Previous category"
-                  className={arrowButton}
-                >
-                  <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSlide(activeIndex + 1)}
-                  aria-label="Next category"
-                  className={arrowButton}
-                >
-                  <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              </div>
-            )}
-          </div>
+        <div className="mb-6 text-center">
+          <h2 className="font-display text-[28px] font-medium leading-tight tracking-[-0.03em] text-[#171717] sm:text-[32px] lg:text-[36px]">
+            {heading}
+          </h2>
+          {subheading && <p className="mt-2 text-sm leading-6 text-[#000000]">{subheading}</p>}
         </div>
 
-        {/* Cards */}
-        <div
-          ref={trackRef}
-          onScroll={handleScroll}
-          className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 lg:gap-5"
-        >
-          {categories.map((category, index) => (
-            <Link
-              key={category.id}
-              ref={(element) => {
-                cardRefs.current[index] = element;
-              }}
-              to={previewMode ? '#' : `/category/${category.slug}`}
-              onClick={previewMode ? (event) => event.preventDefault() : undefined}
-              className={cn(
-                'group block shrink-0 snap-start',
-                'w-[72%] min-[480px]:w-[48%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#171717]'
-              )}
-            >
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#F5F5F5]">
-                <BrandImage
-                  src={category.image}
-                  fallbackSrc={STUDIO_ASSETS.menEditorial}
-                  alt={category.name}
-                  preset="top"
-                  fit="cover"
-                  className="transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
-                />
-              </div>
+        {/* Cards aur side arrows */}
+        <div className="relative">
+          <div
+            ref={trackRef}
+            onScroll={updateEdges}
+            className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-4 lg:gap-5"
+          >
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                to={previewMode ? '#' : `/category/${category.slug}`}
+                onClick={previewMode ? (event) => event.preventDefault() : undefined}
+                className={cn(
+                  'group block shrink-0 snap-start',
+                  'w-[72%] min-[480px]:w-[48%] sm:w-[calc((100%-32px)/3)] lg:w-[calc((100%-60px)/4)]',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#171717]'
+                )}
+              >
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-[#F5F5F5]">
+                  <BrandImage
+                    src={category.image}
+                    fallbackSrc={STUDIO_ASSETS.menEditorial}
+                    alt={category.name}
+                    preset="top"
+                    fit="cover"
+                    className="transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                  />
+                </div>
 
-              <h3 className="mt-3 text-center font-display text-lg font-medium text-[#171717] sm:text-xl">
-                <span className="bg-gradient-to-r from-current to-current bg-[length:0%_1px] bg-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
-                  {category.name}
-                </span>
-              </h3>
-            </Link>
-          ))}
+                <h3 className="mt-3 text-center font-display text-lg font-medium text-[#171717] sm:text-xl">
+                  <span className="bg-gradient-to-r from-current to-current bg-[length:0%_1px] bg-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
+                    {category.name}
+                  </span>
+                </h3>
+              </Link>
+            ))}
+          </div>
+
+          {!(edges.start && edges.end) && (
+            <>
+              <button type="button" onClick={() => slide(-1)} disabled={edges.start} aria-label="Previous category" className={`${arrowButton} left-2 lg:-left-5`}>
+                <ChevronLeft aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+              </button>
+              <button type="button" onClick={() => slide(1)} disabled={edges.end} aria-label="Next category" className={`${arrowButton} right-2 lg:-right-5`}>
+                <ChevronRight aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+              </button>
+            </>
+          )}
         </div>
 
-        {buttonText && <div className="mt-5 text-center sm:hidden">{viewAll}</div>}
+        {buttonText && <div className="mt-6 text-center">{viewAll}</div>}
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { AtSign, Clock, Mail, MapPin, Phone, Plus } from 'lucide-react';
 import { BrandImage } from '../../components/common/BrandImage';
 import { STUDIO_ASSETS } from '../../data/assets';
 import { useCatalogStore } from '../../store/useCatalogStore';
@@ -59,6 +60,9 @@ function Questions({ items }: { items: string[][] }) {
   );
 }
 
+// Apni file ke upar wale imports waise hi rehne dein, sirf AboutPage function replace karein
+// Apni file ke upar wale imports waise hi rehne dein, sirf AboutPage function replace karein
+// Apni file ke upar wale imports waise hi rehne dein, sirf AboutPage function replace karein
 export function AboutPage() {
   const brandName = publicBrandName(useCmsStore((s) => s.settings.brandName));
   const stories = [
@@ -73,73 +77,102 @@ export function AboutPage() {
     ['Delivered to you', 'Pay when your order arrives.'],
   ];
   const benefits = [
-    ['Cash on Delivery', 'Pay when your order arrives.'],
-    ['3-Day Size Exchange', 'Courier charges are paid by the customer.'],
-    ['PKR 250 Delivery', 'One flat charge across Pakistan.'],
+    ['COD', 'Cash on Delivery', 'Pay when your order arrives.'],
+    ['3 days', '3-Day Size Exchange', 'Courier charges are paid by the customer.'],
+    ['PKR 200', 'PKR 200 Delivery', 'One flat charge across Pakistan.'],
   ];
 
+  const wrap = 'mz-container max-w-[1200px]';
+  const title = 'text-balance font-display font-medium tracking-[-0.03em] text-[#171717]';
+
   return (
-    <div className={cn(page, '')}>
+    <div className={cn(page, 'bg-white')}>
       <Seo title={`About ${brandName}`} description={BRAND_DESCRIPTION} canonicalPath="/about" jsonLd={graph(crumbs('About', '/about'))} />
 
-      <header className="mz-container max-w-2xl py-8 text-center md:py-12">
-        <h1 className="text-balance font-display text-2xl font-medium leading-snug md:text-3xl">A quieter kind of everyday luxury</h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#666666]">{BRAND_DESCRIPTION}</p>
-        <Link to="/shop" className={cn(button, 'mt-5')}>Explore the collection</Link>
+      {/* Hero: heading center mein, neeche teen images */}
+      <header className={cn(wrap, 'pt-10 text-center md:pt-16')}>
+        <h1 className={cn(title, 'mx-auto max-w-3xl text-[34px] leading-[1.08] sm:text-5xl lg:text-[58px]')}>
+          A quieter kind of everyday luxury
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-neutral-600 md:text-base">{BRAND_DESCRIPTION}</p>
+        <Link to="/shop" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#171717] px-7 text-sm font-semibold text-white transition-colors hover:bg-black">
+          Explore the collection
+        </Link>
+        <div className="mt-10 grid grid-cols-2 items-end gap-3 md:grid-cols-3 md:gap-5">
+          {stories.map((story, i) => (
+            <div
+              key={story.title}
+              className={cn(
+                'relative overflow-hidden rounded-3xl bg-neutral-100',
+                i === 1 ? 'order-first col-span-2 aspect-[4/3] md:order-none md:col-span-1 md:aspect-[3/4]' : 'aspect-[3/4] md:aspect-[4/5]'
+              )}
+            >
+              <BrandImage src={story.image} alt={`${brandName} editorial`} preset="top" className="absolute inset-0 h-full w-full" />
+            </div>
+          ))}
+        </div>
       </header>
 
-      <div className="mz-container max-w-5xl">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-[#F5F5F5] md:aspect-[3/1]">
-          <BrandImage src={STUDIO_ASSETS.brandBanner} alt={`${brandName} fashion editorial`} preset="center" className="absolute inset-0 h-full w-full" />
-        </div>
-      </div>
-
-      <section className="mz-container grid max-w-5xl gap-4 py-8 md:grid-cols-2 md:gap-10 md:py-12">
-        <h2 className="font-display text-xl font-medium leading-snug">Good clothing doesn’t need to say too much</h2>
-        <p className="text-sm leading-7 text-[#555555]">
+      {/* Statement */}
+      <section className={cn(wrap, 'py-14 text-center md:py-24')}>
+        <h2 className={cn(title, 'mx-auto max-w-3xl text-[26px] leading-tight md:text-[42px]')}>
+          Good clothing doesn’t need to say too much
+        </h2>
+        <p className="mx-auto mt-5 max-w-2xl text-[15px] leading-8 text-neutral-600 md:text-base">
           At {brandName}, we believe everyday clothing deserves more thought. We bring together considered fabrics, effortless silhouettes and timeless colours to create clothing that feels right beyond the moment.
         </p>
       </section>
 
-      <section className="mz-container grid max-w-5xl gap-6 md:grid-cols-3">
+      {/* Stories */}
+      <section className={cn(wrap, 'grid border-t border-neutral-200 md:grid-cols-3')}>
         {stories.map((story) => (
-          <article key={story.title} className="min-w-0">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#F5F5F5] md:aspect-[4/5]">
-              <BrandImage src={story.image} alt={story.title} preset="top" className="absolute inset-0 h-full w-full" />
-            </div>
-            <div>
-              <h3 className="mt-3 text-base font-medium">{story.title}</h3>
-              <p className="mt-1 text-sm leading-6 text-[#666666]">{story.text}</p>
-            </div>
+          <article key={story.title} className="border-b border-neutral-200 py-7 md:border-b-0 md:border-l md:px-8 md:py-10 md:first:border-l-0 md:first:pl-0">
+            <h3 className="text-xl font-semibold tracking-tight text-[#171717]">{story.title}</h3>
+            <p className="mt-2 text-sm leading-7 text-neutral-600">{story.text}</p>
           </article>
         ))}
       </section>
 
-      <section className="mz-container max-w-5xl py-10 md:py-14">
-        <h2 className={h2}>How ordering works</h2>
-        <ol className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map(([title, text], i) => (
-            <li key={title} className="border-t border-[#171717] pt-4">
-              <span className="text-sm text-[#77736D]">{i + 1}</span>
-              <h3 className="mt-2 font-medium">{title}</h3>
-              <p className="mt-1 text-sm leading-6 text-[#666666]">{text}</p>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-12 grid divide-y divide-[#EAEAEA] rounded-lg border border-[#EAEAEA] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {benefits.map(([title, text]) => (
-            <div key={title} className="p-5">
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-[#666666]">{text}</p>
+      {/* Ordering: timeline */}
+      <section className={cn(wrap, 'pt-10 md:pt-16')}>
+        <div className="rounded-3xl bg-[#F4F4F2] p-6 sm:p-10 lg:p-12">
+          <h2 className={cn(title, 'text-center text-2xl md:text-[32px]')}>How ordering works</h2>
+          <ol className="mt-9 grid gap-7 lg:grid-cols-4 lg:gap-4">
+            {steps.map(([name, text], i) => (
+              <li key={name} className="relative flex gap-4 lg:flex-col lg:items-center lg:text-center">
+                {i < steps.length - 1 && (
+                  <span aria-hidden="true" className="absolute left-[calc(50%+2rem)] top-5 hidden h-px w-[calc(100%-3rem)] bg-neutral-300 lg:block" />
+                )}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#171717] text-sm font-semibold text-white">{i + 1}</span>
+                <div>
+                  <h3 className="text-base font-semibold text-[#171717]">{name}</h3>
+                  <p className="mt-1 text-sm leading-6 text-neutral-600">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Benefits */}
+      <section className={cn(wrap, 'py-4 pb-12 md:pb-20')}>
+        <div className="grid divide-y divide-white/15 rounded-3xl bg-[#171717] px-6 text-center text-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-0">
+          {benefits.map(([figure, name, text]) => (
+            <div key={name} className="px-4 py-8">
+              <p aria-hidden="true" className="text-3xl font-semibold tracking-tight lg:text-4xl">{figure}</p>
+              <h3 className="mt-3 text-sm font-semibold">{name}</h3>
+              <p className="mt-1 text-sm leading-6 text-neutral-400">{text}</p>
             </div>
           ))}
         </div>
-        <p className="mt-8 text-center text-sm text-[#666666]">Have a question? <Link to="/contact" className="font-semibold text-[#171717] underline underline-offset-4">Get in touch</Link></p>
+        <p className="mt-10 text-center text-sm text-neutral-600">
+          Have a question?{' '}
+          <Link to="/contact" className="font-semibold text-[#171717] underline underline-offset-4">Get in touch</Link>
+        </p>
       </section>
     </div>
   );
 }
-
 export function SizeGuidePage() {
   const sizeGuides = useCatalogStore((s) => s.sizeGuides);
   const [unit, setUnit] = useState<'cm' | 'in'>('cm');
@@ -188,6 +221,8 @@ export function SizeGuidePage() {
   );
 }
 
+// Upar ke imports mein ye line add karein (Link pehle se na ho to wo bhi):
+// import { AtSign, Clock, Mail, MapPin, Phone, Plus } from 'lucide-react';
 export function ContactPage() {
   const settings = useCmsStore((s) => s.settings);
   const [form, setForm] = useState({ name: '', email: '', message: '' });
@@ -217,46 +252,110 @@ export function ContactPage() {
     settings.instagramHandle && `Instagram ${settings.instagramHandle}`,
     settings.tiktokHandle && `TikTok ${settings.tiktokHandle}`,
   ].filter(Boolean).join(', ');
+
   const details = [
-    ['Email', settings.contactEmail],
-    ['Phone', settings.contactPhone],
-    ['Studio', settings.studioCity],
-    ['Hours', settings.supportHours],
-    ['Social', social],
-  ].filter(([, value]) => value);
+    { icon: Mail, label: 'Email us', value: settings.contactEmail, href: `mailto:${settings.contactEmail}` },
+    { icon: Phone, label: 'Call us', value: settings.contactPhone, href: `tel:${(settings.contactPhone || '').replace(/[^\d+]/g, '')}` },
+    { icon: MapPin, label: 'Studio', value: settings.studioCity, href: '' },
+    { icon: Clock, label: 'Support hours', value: settings.supportHours, href: '' },
+  ].filter((item) => item.value);
+
+  const faqs = [
+    ['How can I pay?', 'We offer Cash on Delivery. You pay when your order arrives.'],
+    ['Can I exchange my size?', 'Yes. Unworn items can be exchanged within 3 days. Courier charges both ways are paid by the customer.'],
+    ['What is the delivery charge?', `Delivery across Pakistan is a flat PKR ${settings.flatShippingFee || 250}.${settings.freeShippingThreshold > 0 ? ` Orders above PKR ${settings.freeShippingThreshold.toLocaleString()} ship free.` : ''}`],
+    ['How is my order verified?', 'A code is sent to your email. Enter it at checkout to confirm your order.'],
+  ];
+
+  const input =
+    'mt-2 w-full rounded-xl border border-transparent bg-[#F4F4F2] px-4 text-base text-[#171717] placeholder:text-neutral-400 focus:border-[#171717] focus:bg-white focus:outline-none sm:text-sm';
+  const wrap = 'mz-container max-w-[1200px]';
 
   return (
-    <div className={cn(page, 'pb-14')}>
+    <div className={cn(page, 'bg-white pb-14')}>
       <Seo title="Contact" description="Contact our studio team for sizing assistance, order inquiries, or wholesale conversations." canonicalPath="/contact" jsonLd={graph({ '@type': 'ContactPage', name: 'Contact ZAVRENO', url: absolute('/contact') }, crumbs('Contact', '/contact'))} />
-      <PageHeader title="Contact us" text="Ask us about sizing, orders or wholesale. We reply by email." />
-      <div className={cn(wrap, 'mt-8 grid gap-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
-        <form onSubmit={handleSubmit} className="rounded-xl border border-[#E5E5E5] p-5 sm:p-7">
-          <h2 className="text-lg font-semibold">Send us a message</h2>
-          <p className="mt-1 text-sm text-[#666666]">All fields are required.</p>
-          {error && <p role="alert" className="mt-4 rounded-lg bg-[#FDF2F2] px-4 py-3 text-sm text-[#8B2E2E]">{error}</p>}
-          {sent && <p role="status" className="mt-4 rounded-lg bg-[#F1F7F1] px-4 py-3 text-sm text-[#2F6B3A]">Thank you. Your message has been received.</p>}
+
+      <header className={cn(wrap, 'py-9 text-center md:py-14')}>
+        <h1 className="font-display text-[34px] font-medium leading-tight tracking-[-0.03em] text-[#171717] md:text-[48px]">Contact us</h1>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-neutral-600 md:text-base">
+          Ask us about sizing, orders or wholesale. We reply by email.
+        </p>
+      </header>
+
+      {/* Contact cards */}
+      {details.length > 0 && (
+        <ul className={cn(wrap, 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4')}>
+          {details.map(({ icon: Icon, label, value, href }) => (
+            <li key={label} className="flex min-w-0 items-center gap-4 rounded-2xl border border-neutral-200 p-5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#171717] text-white">
+                <Icon aria-hidden="true" size={19} strokeWidth={1.6} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-neutral-500">{label}</p>
+                {href ? (
+                  <a href={href} className="mt-0.5 block break-words text-sm font-semibold text-[#171717] underline-offset-4 hover:underline">{value}</a>
+                ) : (
+                  <p className="mt-0.5 break-words text-sm font-semibold text-[#171717]">{value}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Form aur sawalat */}
+      <div className={cn(wrap, 'mt-10 grid gap-10 md:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14')}>
+        <form onSubmit={handleSubmit} className="h-fit rounded-3xl border border-neutral-200 p-5 sm:p-8">
+          <h2 className="text-xl font-semibold tracking-tight text-[#171717]">Send us a message</h2>
+          <p className="mt-1 text-sm text-neutral-500">All fields are required.</p>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-[#FDF2F2] px-4 py-3 text-sm text-[#8B2E2E]">{error}</p>}
+          {sent && <p role="status" className="mt-4 rounded-xl bg-[#F1F7F1] px-4 py-3 text-sm text-[#2F6B3A]">Thank you. Your message has been received.</p>}
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {(['name', 'email'] as const).map((key) => (
               <label key={key} className="block text-sm font-medium">
                 {key === 'name' ? 'Full name' : 'Email address'}
-                <input type={key === 'email' ? 'email' : 'text'} autoComplete={key} placeholder={key === 'name' ? 'Your name' : 'you@example.com'} required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={field} />
+                <input type={key === 'email' ? 'email' : 'text'} autoComplete={key} placeholder={key === 'name' ? 'Your name' : 'you@example.com'} required value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={cn(input, 'h-12')} />
               </label>
             ))}
             <label className="block text-sm font-medium sm:col-span-2">
               Message
-              <textarea required rows={6} placeholder="Tell us how we can help. Include your order number if you have one." value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={cn(field, 'h-auto resize-y py-3')} />
+              <textarea required rows={6} placeholder="Tell us how we can help. Include your order number if you have one." value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={cn(input, 'resize-y py-3')} />
             </label>
           </div>
-          <button type="submit" disabled={sending} className={cn(button, 'mt-5 w-full rounded-lg')}>{sending ? 'Sending…' : 'Send message'}</button>
+          <button type="submit" disabled={sending} className="mt-5 min-h-12 w-full rounded-full bg-[#171717] text-sm font-semibold text-white transition-colors hover:bg-black disabled:opacity-50">
+            {sending ? 'Sending…' : 'Send message'}
+          </button>
         </form>
-        <dl className="h-fit divide-y divide-[#EAEAEA]">
-          {details.map(([label, value]) => (
-            <div key={label} className="py-4 first:pt-0">
-              <dt className="text-xs text-[#77736D]">{label}</dt>
-              <dd className="mt-1 break-words text-sm font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
+
+        <section aria-labelledby="faq-heading">
+          <h2 id="faq-heading" className="font-display text-2xl font-medium tracking-[-0.02em] text-[#171717]">Common questions</h2>
+          <div className="mt-3 divide-y divide-neutral-200">
+            {faqs.map(([question, answer]) => (
+              <details key={question} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-[#171717] [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <Plus aria-hidden="true" size={18} className="shrink-0 transition-transform group-open:rotate-45" />
+                </summary>
+                <p className="mt-2 text-sm leading-7 text-neutral-600">{answer}</p>
+              </details>
+            ))}
+          </div>
+
+          <div className="mt-6 rounded-3xl bg-[#171717] p-6 text-white">
+            <h3 className="text-lg font-semibold">Not sure about your size?</h3>
+            <p className="mt-1 text-sm leading-6 text-neutral-300">Check the measurements before you order.</p>
+            <Link to="/size-guide" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-[#171717]">
+              View size guide
+            </Link>
+          </div>
+
+          {social && (
+            <p className="mt-5 flex items-center gap-2 break-words text-sm text-neutral-600">
+              <AtSign aria-hidden="true" size={16} className="shrink-0" />
+              {social}
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );
